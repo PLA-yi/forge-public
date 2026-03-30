@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.pyc
+*.egg-info/
+.venv/
+venv/
+celerybeat-schedule
+celerybeat-schedule.db
+
+# Node
+node_modules/
+.next/
+/out/
+/build/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env & secrets
+.env
+.env.*
+*.pem
+
+# IDE
+.DS_Store
+.idea/
+.vscode/
+
+# Claude Code
+.claude/
+
+# Misc
+*.log
+npm-debug.log*

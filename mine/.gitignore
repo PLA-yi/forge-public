@@ -1,0 +1,12 @@
+__pycache__/
+*.pyc
+.env
+*.env.local
+*.egg-info/
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/
+celerybeat-schedule
+celerybeat-schedule.db

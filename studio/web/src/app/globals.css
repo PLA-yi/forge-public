@@ -1,0 +1,152 @@
+@import "tailwindcss";
+
+/* Enable class-based dark mode: applies dark: variants when html.dark */
+@custom-variant dark (&:where(.dark, .dark *));
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: #f5f6fa;
+  color: #1a1a2e;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif;
+  transition: background 0.3s ease, color 0.3s ease;
+}
+
+html.dark body {
+  background: #0c0c14;
+  color: #e2e4ed;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #d0d5e0; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #b0b6c3; }
+
+html.dark ::-webkit-scrollbar-thumb { background: #2a2a3a; }
+html.dark ::-webkit-scrollbar-thumb:hover { background: #3a3a4e; }
+
+/* Hide TradingView attribution logo */
+#tv-attr-logo, .tv-attr-logo {
+  display: none !important;
+  visibility: hidden !important;
+  width: 0 !important;
+  height: 0 !important;
+  overflow: hidden !important;
+}
+
+/* Canvas dot grid */
+.canvas-grid {
+  background-image: radial-gradient(circle, #d0d5e0 0.8px, transparent 0.8px);
+  background-size: 20px 20px;
+}
+
+.fade-in { animation: fadeIn 0.2s ease-out; }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+/* FORGE loading - hammer strike */
+.animate-forge-hammer {
+  animation: hammerStrike 1s cubic-bezier(0.22, 0.68, 0.36, 1) infinite;
+}
+@keyframes hammerStrike {
+  0% { transform: rotate(-40deg); }
+  35% { transform: rotate(-40deg); }
+  50% { transform: rotate(5deg); }
+  55% { transform: rotate(0deg); }
+  65% { transform: rotate(-8deg); }
+  100% { transform: rotate(-40deg); }
+}
+
+.animate-forge-glow {
+  animation: metalGlow 1s ease-in-out infinite;
+}
+@keyframes metalGlow {
+  0%, 40%, 100% { fill: #f59e0b; filter: none; }
+  50%, 60% { fill: #fbbf24; filter: drop-shadow(0 0 6px #f59e0b); }
+}
+
+.animate-forge-spark1 {
+  animation: sparkBurst1 1s ease-out infinite;
+}
+@keyframes sparkBurst1 {
+  0%, 45% { opacity: 0; transform: translate(0, 0) scale(0); }
+  55% { opacity: 1; transform: translate(-12px, -10px) scale(1.3); }
+  80% { opacity: 0.3; transform: translate(-20px, -22px) scale(0.5); }
+  100% { opacity: 0; transform: translate(-25px, -30px) scale(0); }
+}
+
+.animate-forge-spark2 {
+  animation: sparkBurst2 1s ease-out infinite;
+}
+@keyframes sparkBurst2 {
+  0%, 45% { opacity: 0; transform: translate(0, 0) scale(0); }
+  55% { opacity: 1; transform: translate(10px, -8px) scale(1.2); }
+  80% { opacity: 0.3; transform: translate(18px, -20px) scale(0.4); }
+  100% { opacity: 0; transform: translate(22px, -28px) scale(0); }
+}
+
+.animate-forge-spark3 {
+  animation: sparkBurst3 1s ease-out infinite;
+}
+@keyframes sparkBurst3 {
+  0%, 45% { opacity: 0; transform: translate(0, 0) scale(0); }
+  52% { opacity: 1; transform: translate(0, -12px) scale(1.5); }
+  75% { opacity: 0.2; transform: translate(2px, -26px) scale(0.3); }
+  100% { opacity: 0; transform: translate(3px, -32px) scale(0); }
+}
+
+/* AI insight card - shifting gradient background */
+.animate-bg-shift {
+  background: linear-gradient(135deg, #0f172a, #1e3a5f, #3478f6, #8b5cf6, #1e3a5f, #0f172a);
+  background-size: 400% 400%;
+  animation: bgShift 8s ease infinite;
+}
+@keyframes bgShift {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+/* Text shimmer flow */
+.animate-text-shimmer {
+  animation: textShimmer 4s ease-in-out infinite;
+}
+@keyframes textShimmer {
+  0% { background-position: 100% 50%; }
+  50% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+/* Floating dots */
+.animate-float {
+  animation: floatDot 3s ease-in-out infinite;
+}
+@keyframes floatDot {
+  0%, 100% { transform: translateY(0); opacity: 0.3; }
+  50% { transform: translateY(-8px); opacity: 0.8; }
+}
+
+@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }
+@keyframes scaleIn { from { opacity: 0; transform: scale(0.95) } to { opacity: 1; transform: scale(1) } }
+
+.canvas-grid {
+  background-image: radial-gradient(circle, #d0d0d0 0.8px, transparent 0.8px);
+  background-size: 24px 24px;
+}
+
+html.dark .canvas-grid {
+  background-image: radial-gradient(circle, #1e1e2e 0.8px, transparent 0.8px);
+}
+
+/* Smooth theme transition for cards and borders */
+* {
+  transition-property: background-color, border-color, box-shadow;
+  transition-duration: 0.2s;
+  transition-timing-function: ease;
+}
