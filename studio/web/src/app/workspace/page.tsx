@@ -373,7 +373,9 @@ export default function WorkspacePage() {
  useEffect(() => { if (user && category) loadFeed(); }, [user, category]);
 
  const todayParams = () => {
- const today = new Date().toISOString().slice(0, 10);
+ // 本地时区日期，避免 toISOString 在 UTC+N 把日期退一天
+ const d = new Date();
+ const today = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
  return { since: today + 'T00:00:00', until: today + 'T23:59:59' };
  };
 

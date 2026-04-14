@@ -32,7 +32,13 @@ function timeAgo(iso: string | null) {
 
 function dateRange(tab: string): { since: string; until?: string } {
   const today = new Date(); today.setHours(0,0,0,0);
-  const fmt = (d: Date) => d.toISOString().split('T')[0];
+  // 本地时区日期格式化，避免 toISOString() 在 UTC+N 时区把日期退一天
+  const fmt = (d: Date) => {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  };
   if (tab === 'daily') {
     return { since: fmt(today) };
   }
@@ -304,7 +310,7 @@ export default function Page() {
                       {tab === 'weekly' ? '本周回顾' : '本月盘点'}
                     </span>
                     <span style={{ fontSize: 10, color: S.gray }}>
-                      {dateRange(tab).since} — {dateRange(tab).until || new Date().toISOString().split('T')[0]}
+                      {dateRange(tab).since} — {dateRange(tab).until || (() => { const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; })()}
                     </span>
                   </div>
                   {/* Period changes - AI weekly/monthly changes */}
