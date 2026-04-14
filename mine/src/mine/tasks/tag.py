@@ -14,6 +14,19 @@ logger = logging.getLogger(__name__)
 
 SYSTEM_PROMPT = """你是FORGE数据引擎的标签分析模块。判断文章是否与AI/人工智能相关，并对AI领域文章做分类和标签提取。仅输出JSON。"""
 
+BATCH_SYSTEM_PROMPT = """你是FORGE数据引擎的批量标签分析模块。对多篇文章逐一判断是否与AI相关并分类。输出一个JSON数组，每个元素对应一篇文章。"""
+
+BATCH_USER_TEMPLATE = """对以下 {count} 篇文章逐一分析，输出一个JSON数组（长度={count}），每个元素包含:
+{{"idx": 序号, "is_ai_related": bool, "title_zh": "中文标题", "category": "分类", "tags": ["标签"], "content_signal": 0.0-1.0}}
+
+分类选项: model_release, paper, product_launch, funding, policy, open_source, tutorial, opinion, industry_report, api_update, tool_review, market_data
+标签库: [LLM, NLP, CV, 多模态, 语音AI, AI Agent, RAG, 具身智能, AI安全, AI芯片, AI Infra, 开源模型, AI编程, AI绘画, AI视频, 数字人, 企业AI, AI医疗, AI教育, AI金融, AI电商, 融资, 政策法规, 独立开发, Prompt工程, AI变现, AI工作流]
+
+规则: title_zh中文保留原样，英文翻译; is_ai_related=false时content_signal=0.0; content_signal: 1.0=重大 0.7=高影响 0.5=中等 0.3=一般 0.1=低
+
+文章列表:
+{articles}"""
+
 USER_PROMPT_TEMPLATE = """来源: {source_name}
 标题: {title}
 正文: {content_first_800_chars}
@@ -143,5 +156,111 @@ def tag_article(self, raw_article_id: str):
         session.add(tagged)
         session.commit()
         logger.info(f"Tagged article {raw_article_id}: {category}, signal={content_signal}, importance={importance}")
+
+    engine.dispose()
+
+
+def call_llm_batch(articles: list[tuple]) -> list[dict]:
+    """批量 LLM 调用：一次处理多篇文章。articles = [(raw, source), ...]"""
+    from mine.services.llm_pool import call_with_failover
+
+    article_texts = []
+    for i, (raw, source) in enumerate(articles):
+        snippet = (raw.content or "")[:500]
+        source_name = source.name if source else raw.source_id
+        article_texts.append(f"[{i}] 来源: {source_name}\n标题: {raw.title}\n正文: {snippet}")
+
+    user_msg = BATCH_USER_TEMPLATE.format(
+        count=len(articles),
+        articles="\n\n".join(article_texts),
+    )
+
+    def _do(client):
+        return client.chat.completions.create(
+            model=settings.openai_model_light,
+            messages=[
+                {"role": "system", "content": BATCH_SYSTEM_PROMPT},
+                {"role": "user", "content": user_msg},
+            ],
+            temperature=0.1,
+        )
+
+    response = call_with_failover(_do, max_attempts=3)
+    raw_text = response.choices[0].message.content.strip()
+    if "```" in raw_text:
+        raw_text = raw_text.split("```")[1]
+        if raw_text.startswith("json"):
+            raw_text = raw_text[4:]
+        raw_text = raw_text.strip()
+    results = json.loads(raw_text)
+    if not isinstance(results, list):
+        results = [results]
+    return results
+
+
+@celery.task(name="mine.tasks.tag_batch", bind=True, max_retries=2)
+def tag_batch(self, raw_article_ids: list[str]):
+    """批量标签：一次 LLM 调用处理多篇文章（最多 5 篇），大幅降低成本 + 提升吞吐。"""
+    if not raw_article_ids:
+        return
+
+    engine = create_engine(settings.database_url_sync)
+    with Session(engine) as session:
+        # 加载未打标的文章
+        articles = []
+        for rid in raw_article_ids:
+            raw = session.get(RawArticle, rid)
+            if not raw:
+                continue
+            existing = session.execute(
+                select(TaggedArticle).where(TaggedArticle.raw_article_id == rid)
+            ).scalar_one_or_none()
+            if existing:
+                continue
+            source = session.get(DataSource, raw.source_id)
+            articles.append((raw, source))
+
+        if not articles:
+            logger.info(f"tag_batch skip: all {len(raw_article_ids)} already tagged or missing")
+            engine.dispose()
+            return
+
+        # 批量 LLM 调用；失败则降级为单篇
+        try:
+            results = call_llm_batch(articles)
+        except Exception as e:
+            logger.error(f"tag_batch LLM failed ({len(articles)} articles), fallback to single: {e}")
+            for rid in raw_article_ids:
+                tag_article.delay(rid)
+            engine.dispose()
+            return
+
+        tagged_count = 0
+        for result in results:
+            idx = result.get("idx", 0)
+            if not isinstance(idx, int) or idx < 0 or idx >= len(articles):
+                continue
+            raw, source = articles[idx]
+            source_tier = source.tier if source else "t2"
+
+            is_ai = result.get("is_ai_related", True)
+            signal = max(0.0, min(1.0, float(result.get("content_signal", 0.3))))
+            if not is_ai:
+                signal = 0.0
+
+            tagged = TaggedArticle(
+                raw_article_id=str(raw.id),
+                title_zh=result.get("title_zh") or raw.title,
+                category=(result.get("category") or "opinion").split("|")[0].strip(),
+                tags=result.get("tags", []),
+                content_signal=signal,
+                importance_score=calc_importance(source_tier, signal, raw.published_at),
+                is_ai_related=is_ai,
+            )
+            session.add(tagged)
+            tagged_count += 1
+
+        session.commit()
+        logger.info(f"tag_batch done: {tagged_count}/{len(articles)} articles tagged in 1 LLM call")
 
     engine.dispose()

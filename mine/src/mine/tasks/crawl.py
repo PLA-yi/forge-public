@@ -104,9 +104,19 @@ def crawl_source(self, source_id: str):
         session.commit()
         logger.info(f"Crawled {source_id}: {len(items)} fetched, {new_count} new articles")
 
-        # Trigger tagging after commit so articles exist in DB
-        from mine.tasks.tag import tag_article
-        for article_id in new_ids:
-            tag_article.delay(article_id)
+        # 触发批量标签（每 5 篇一批，大幅提升 LLM 吞吐量）
+        if new_ids:
+            from mine.tasks.tag import tag_batch, tag_article
+            BATCH_SIZE = 5
+            for i in range(0, len(new_ids), BATCH_SIZE):
+                batch = new_ids[i:i + BATCH_SIZE]
+                if len(batch) >= 2:
+                    tag_batch.delay(batch)
+                else:
+                    tag_article.delay(batch[0])
+            logger.info(
+                f"Dispatched tagging for {source_id}: {len(new_ids)} articles in "
+                f"{(len(new_ids) + BATCH_SIZE - 1) // BATCH_SIZE} batches"
+            )
 
     engine.dispose()
