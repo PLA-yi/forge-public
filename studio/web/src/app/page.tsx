@@ -825,7 +825,7 @@ export default function Page() {
               <div style={{ padding: '20px 24px 16px', borderBottom: `1px solid ${S.border}` }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                   <div>
-                    <div style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700, color: S.navy }}>{tab === 'daily' ? 'AI 昨日日报' : tab === 'weekly' ? '本周要闻' : '本月要闻'}</div>
+                    <div style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700, color: S.navy }}>{tab === 'daily' ? 'AI 日报' : tab === 'weekly' ? '本周要闻' : '本月要闻'}</div>
                     <div style={{ fontSize: 11, color: S.gray, marginTop: 2 }}>{tab === 'daily' ? (briefing?.date || '') : `${dateRange(tab).since} — ${dateRange(tab).until || ''}`}</div>
                   </div>
                   {briefing?.total_articles && <div style={{ fontSize: 11, color: S.gray }}>共 {briefing.total_articles} 篇</div>}
@@ -874,12 +874,52 @@ export default function Page() {
                         <span style={{ fontSize: 14, fontWeight: 700, color: S.navy }}>{sec.title || sec.category}</span>
                         {sec.article_count && <span style={{ fontSize: 10, color: S.gray }}>{sec.article_count}篇</span>}
                       </div>
-                      <p style={{ fontSize: 13, color: '#444', lineHeight: 1.8, margin: '0 0 0 32px' }}>{sec.content}</p>
+                      <p style={{ fontSize: 13, color: '#444', lineHeight: 1.8, margin: '0 0 8px 32px' }}>{sec.content}</p>
+                      {sec.articles && sec.articles.length > 0 && (
+                        <div style={{ marginLeft: 32, marginTop: 6 }}>
+                          {sec.articles.slice(0, 5).map((art: any, ai: number) => (
+                            <div
+                              key={art.id}
+                              onClick={() => {
+                                setHoveredArticle(art);
+                                setKeywordArticles(null);
+                                setDetailLoading(true);
+                                setArticleDetail(null);
+                                setSummaryText('');
+                                setSummaryLoading(false);
+                                setTranslatedText('');
+                                setTranslateLoading(false);
+                                api.getArticle(art.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false));
+                              }}
+                              style={{
+                                display: 'flex',
+                                gap: 8,
+                                alignItems: 'flex-start',
+                                padding: '6px 0',
+                                borderTop: ai === 0 ? `1px dashed ${S.border}` : 'none',
+                                cursor: 'pointer',
+                                fontSize: 12,
+                                color: S.navy,
+                              }}
+                              onMouseEnter={(e) => (e.currentTarget.style.color = S.coral)}
+                              onMouseLeave={(e) => (e.currentTarget.style.color = S.navy)}
+                            >
+                              <span style={{ color: S.gray, minWidth: 14, fontSize: 10, paddingTop: 2 }}>{ai + 1}.</span>
+                              <span style={{ flex: 1, lineHeight: 1.5 }}>
+                                {art.title && art.title.length > 48 ? art.title.slice(0, 48) + '…' : art.title}
+                                {typeof art.importance_score === 'number' && (
+                                  <span style={{ marginLeft: 6, fontSize: 10, color: S.gray }}>{(art.importance_score * 10).toFixed(1)}</span>
+                                )}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
               ) : (
-                <div style={{ padding: 24, color: S.gray, fontSize: 13 }}>暂无昨日日报数据</div>
+                <div style={{ padding: 24, color: S.gray, fontSize: 13 }}>暂无日报数据</div>
               )}
             </div>
           )}

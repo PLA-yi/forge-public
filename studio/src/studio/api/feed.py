@@ -506,7 +506,11 @@ async def get_daily_briefing(
     )).scalar_one_or_none()
 
     if existing and existing.content:
-        return existing.content
+        # 向后兼容：旧缓存的 sections 里没有 articles 字段 → 忽略缓存重新生成
+        secs = existing.content.get("sections") or []
+        if secs and isinstance(secs[0], dict) and "articles" in secs[0]:
+            return existing.content
+        # 旧缓存 fall through 重新生成
 
     # Fetch yesterday's articles
     all_articles = []
@@ -590,6 +594,25 @@ async def get_daily_briefing(
             "summary": "日报生成失败，请稍后重试",
             "sections": []
         }
+
+    # 为每个 section 补充 top 5 文章列表（按 importance_score 排序）
+    for sec in result.get("sections", []) or []:
+        cat = sec.get("category")
+        cat_arts = sorted(
+            groups.get(cat, []),
+            key=lambda x: x.get("importance_score", 0),
+            reverse=True,
+        )[:5]
+        sec["articles"] = [
+            {
+                "id": a.get("id"),
+                "title": a.get("title"),
+                "url": a.get("url"),
+                "importance_score": a.get("importance_score"),
+                "source_id": a.get("source_id"),
+            }
+            for a in cat_arts
+        ]
 
     content = {
         "date": yesterday.isoformat(),
