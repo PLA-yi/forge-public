@@ -542,30 +542,31 @@ async def get_daily_briefing(
     # Sort groups by article count desc
     sorted_groups = sorted(groups.items(), key=lambda x: len(x[1]), reverse=True)
 
-    # Build prompt for each category
+    # Build prompt for each category (prompt 同时展示 英文 key + 中文 label)
     category_blocks = []
     for cat, arts in sorted_groups[:8]:
         label = CATEGORY_LABELS.get(cat, cat)
         titles = [f"- {a['title']} (重要性:{a.get('importance_score',0):.1f})" for a in sorted(arts, key=lambda x: x.get('importance_score',0), reverse=True)[:10]]
-        category_blocks.append(f"## {label}（{len(arts)}篇）\n" + "\n".join(titles))
+        category_blocks.append(f"## [{cat}] {label}（{len(arts)}篇）\n" + "\n".join(titles))
 
     all_blocks = "\n\n".join(category_blocks)
 
-    prompt = f"""你是 FORGE 平台的资深 AI 行业编辑。请根据以下 {yesterday.isoformat()} 的 AI 资讯，生成一份「AI 昨日日报」。
+    prompt = f"""你是 FORGE 平台的资深 AI 行业编辑。请根据以下 {yesterday.isoformat()} 的 AI 资讯，生成一份「AI 日报」。
 
 {all_blocks}
 
 严格要求：
 1. 必须用中文
-2. 按分类输出，每个分类写 2-4 句话总结该领域昨天发生的关键事件和趋势
+2. 按分类输出，每个分类写 2-4 句话总结该领域发生的关键事件和趋势
 3. 只总结有实质内容的分类，跳过文章太少或不重要的分类
 4. 语气专业、简洁，像科技媒体主编写的晨报
 5. 最后用一句话给出整体趋势判断
-6. 输出格式严格为 JSON：
+6. "category" 字段必须使用上面 [方括号] 里的英文 key (例如 model_release / paper / open_source)，不要翻译成中文
+7. 输出格式严格为 JSON：
 {{
   "summary": "一句话整体趋势",
   "sections": [
-    {{"category": "分类名", "title": "该分类小标题(8字以内)", "content": "2-4句总结", "article_count": 数量}}
+    {{"category": "英文key如model_release", "title": "该分类小标题(8字以内)", "content": "2-4句总结", "article_count": 数量}}
   ]
 }}
 只输出 JSON，不要其他内容。"""
@@ -596,10 +597,26 @@ async def get_daily_briefing(
         }
 
     # 为每个 section 补充 top 5 文章列表（按 importance_score 排序）
+    # LLM 可能返回中文 label 或英文 key，两种都兼容
+    reverse_labels = {v: k for k, v in CATEGORY_LABELS.items()}
     for sec in result.get("sections", []) or []:
-        cat = sec.get("category")
+        cat_raw = sec.get("category") or ""
+        # 解析 category key: 先直接匹配，再反向查中文 label，再按 sec.title 匹配
+        cat_key = cat_raw if cat_raw in groups else reverse_labels.get(cat_raw)
+        if not cat_key:
+            # 兜底：按 title 模糊匹配到哪个分组的文章最多
+            sec_title = (sec.get("title") or "").lower()
+            best_match = None
+            best_count = 0
+            for k, label in CATEGORY_LABELS.items():
+                if label in cat_raw or k in sec_title or label in sec_title:
+                    if len(groups.get(k, [])) > best_count:
+                        best_match = k
+                        best_count = len(groups.get(k, []))
+            cat_key = best_match or cat_raw
+
         cat_arts = sorted(
-            groups.get(cat, []),
+            groups.get(cat_key, []),
             key=lambda x: x.get("importance_score", 0),
             reverse=True,
         )[:5]
