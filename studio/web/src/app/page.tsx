@@ -617,9 +617,41 @@ export default function Page() {
             <div style={{ height: '100%', overflow: 'auto' }}>
               {/* Article header */}
               <div style={{ padding: '24px 24px 0', borderBottom: `1px solid ${S.border}`, paddingBottom: 20 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
-                  <span style={{ background: S.coral, color: '#fff', padding: '3px 10px', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em' }}>{CAT[hoveredArticle.category] || hoveredArticle.category}</span>
-                  <span style={{ fontSize: 10, color: S.gray, letterSpacing: '0.05em' }}>{hoveredArticle.source_id.replace(/^[GC]-/, '').replace(/-/g, ' ')}</span>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <span style={{ background: S.coral, color: '#fff', padding: '3px 10px', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em' }}>{CAT[hoveredArticle.category] || hoveredArticle.category}</span>
+                    <span style={{ fontSize: 10, color: S.gray, letterSpacing: '0.05em' }}>{hoveredArticle.source_id.replace(/^[GC]-/, '').replace(/-/g, ' ')}</span>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setHoveredArticle(null);
+                      setArticleDetail(null);
+                      setKeywordArticles(null);
+                      setSummaryText('');
+                      setSummaryLoading(false);
+                      setTranslatedText('');
+                      setTranslateLoading(false);
+                    }}
+                    title={`返回${tab === 'daily' ? '日报' : tab === 'weekly' ? '周报' : '月报'}`}
+                    style={{
+                      padding: '4px 10px',
+                      background: 'transparent',
+                      border: `1px solid ${S.border}`,
+                      borderRadius: 2,
+                      fontSize: 11,
+                      fontWeight: 600,
+                      color: S.gray,
+                      cursor: 'pointer',
+                      letterSpacing: '0.05em',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 4,
+                    }}
+                    onMouseEnter={(e) => { e.currentTarget.style.color = S.navy; e.currentTarget.style.borderColor = S.navy; }}
+                    onMouseLeave={(e) => { e.currentTarget.style.color = S.gray; e.currentTarget.style.borderColor = S.border; }}
+                  >
+                    ← 返回{tab === 'daily' ? '日报' : tab === 'weekly' ? '周报' : '月报'}
+                  </button>
                 </div>
                 <h3 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, lineHeight: 1.35, margin: '0 0 12px', color: S.navy }}>{hoveredArticle.title}</h3>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 11, color: S.gray }}>
