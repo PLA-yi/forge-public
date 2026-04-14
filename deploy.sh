@@ -16,7 +16,7 @@ cd "$FORGE_ROOT"
 
 # 每个 stack 下需要 rebuild 的业务服务（跳过 postgres/redis/nginx/rsshub/autoheal 等官方镜像）
 MINE_SERVICES="mine-api mine-scheduler mine-worker mine-tagger mine-ops-worker"
-STUDIO_SERVICES="studio-api studio-web"
+STUDIO_SERVICES="studio-api web"
 
 STACKS=()
 NO_BUILD=0
