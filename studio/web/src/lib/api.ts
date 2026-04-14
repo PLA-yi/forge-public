@@ -47,6 +47,9 @@ export const api = {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
     return request(`/feed/digest${qs}`).then(r => r.json());
   },
+  getPeriodInsight: (period: string) => fetch(`${API_BASE}/feed/period-insight?period=${period}`).then(r => r.json()),
+  getPeriodChanges: (period: string) => fetch(`${API_BASE}/feed/period-changes?period=${period}`).then(r => r.json()),
+  getDailyBriefing: () => fetch(`${API_BASE}/feed/daily-briefing`).then(r => r.json()),
   getDailyInsight: () => fetch(`${API_BASE}/feed/daily-insight`).then(r => r.json()),
   getFeed: (params?: Record<string, string>) => {
     const qs = params ? '?' + new URLSearchParams(params).toString() : '';
@@ -57,6 +60,8 @@ export const api = {
     request(`/article/${id}/action?action=${action}`, { method: 'POST' }).then(r => r.json()),
   search: (params: Record<string, string>) =>
     request('/search?' + new URLSearchParams(params).toString()).then(r => r.json()),
+  expandSearch: (body: { article_ids?: string[]; query?: string; categories?: string[]; max_web?: number; max_archive?: number }) =>
+    request('/search/expand', { method: 'POST', body: JSON.stringify(body) }).then(r => r.json()),
 
   // Bookmarks
   getBookmarks: (params?: Record<string, string>) => {

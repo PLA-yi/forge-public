@@ -144,6 +144,7 @@
     <div class="tab" data-tab="monitor">系统监控</div>
     <div class="tab" data-tab="x-tokens">X Tokens</div>
     <div class="tab" data-tab="apify-keys">Apify Keys</div>
+    <div class="tab" data-tab="twscrape">Twscrape 账号</div>
     <div class="tab" data-tab="add-source">+ 添加数据源</div>
   </div>
 
@@ -261,6 +262,47 @@
     <table>
       <thead><tr><th>ID</th><th>Key</th><th>备注</th><th>状态</th><th>上次使用</th><th>添加时间</th><th>操作</th></tr></thead>
       <tbody id="apifyKeysBody"></tbody>
+    </table>
+  </div>
+
+  
+  <!-- Twscrape Accounts Panel -->
+  <div class="panel" id="panel-twscrape">
+    <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+      <h3 style="color:#fff;flex:1">Twscrape 账号池 <span id="twscrapeSummary" style="font-size:13px;color:#888;font-weight:400"></span></h3>
+      <button class="btn btn-ghost" onclick="loginAllTwscrape()" id="twscrapeLoginAllBtn">登录全部</button>
+      <button class="btn btn-ghost" onclick="probeTwscrape()" id="twscrapeProbeBtn">测试拉 @elonmusk</button>
+    </div>
+    <p style="font-size:12px;color:#666;margin-bottom:16px">
+      twscrape 会自动登录并持久化 cookie, 单账号挂了自动切下一个. <b>强烈建议用小号或养号</b> —
+      登录密码会存在 <code style="color:#6c5ce7">/opt/forge/mine/data/twscrape_accounts.db</code>.
+    </p>
+    <div style="background:#1a1a24;border:1px solid #2a2a3e;border-radius:8px;padding:16px;margin-bottom:16px">
+      <div style="color:#e17055;font-size:13px;margin-bottom:10px">⚠️ 服务器 IP 被 Cloudflare 拦截, 只能 Cookie 模式. <b>只要两个字段:</b></div>
+      <ol style="font-size:12px;color:#aaa;margin:0 0 12px 20px;line-height:1.8">
+        <li>浏览器登录 <a href="https://x.com" target="_blank" style="color:#6c5ce7">x.com</a></li>
+        <li>F12 → Application → Cookies → <code style="color:#6c5ce7">https://x.com</code></li>
+        <li>在 cookies 列表里找 <code style="color:#00b894">auth_token</code> 和 <code style="color:#00b894">ct0</code> 两行</li>
+        <li>分别双击 Value 列全选复制, 贴到下面两个框</li>
+      </ol>
+      <div style="display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center;margin-bottom:10px;max-width:800px">
+        <label style="color:#888;font-size:12px;text-align:right">X 用户名</label>
+        <input id="twUsername" placeholder="yi_wei93753 (不带 @, 仅本地识别)" style="width:100%">
+
+        <label style="color:#888;font-size:12px;text-align:right"><code style="color:#00b894">auth_token</code></label>
+        <input id="twAuthToken" placeholder="粘贴 auth_token 的 Value (40位 hex)" style="width:100%;font-family:monospace">
+
+        <label style="color:#888;font-size:12px;text-align:right"><code style="color:#00b894">ct0</code></label>
+        <input id="twCt0" placeholder="粘贴 ct0 的 Value (~160位 hex)" style="width:100%;font-family:monospace">
+      </div>
+      <div>
+        <button class="btn btn-primary" onclick="addTwscrapeAccountCookies()">从 Cookies 导入</button>
+        <span style="font-size:11px;color:#666;margin-left:8px">一旦包含 ct0, 账号立即 active, 无需 login</span>
+      </div>
+    </div>
+    <table>
+      <thead><tr><th>用户名</th><th>已登录</th><th>活跃</th><th>上次使用</th><th>总请求数</th><th>错误信息</th><th>操作</th></tr></thead>
+      <tbody id="twscrapeBody"></tbody>
     </table>
   </div>
 
@@ -438,7 +480,7 @@ async function loadSources() {
 // --- Articles ---
 async function loadArticles(page = 1) {
   currentPage = page;
-  const params = new URLSearchParams({ page, limit: 20 });
+  const params = new URLSearchParams({ page, limit: 100 });
   const dateVal = document.getElementById('filterDate').value;
   const cat = document.getElementById('filterCategory').value;
   const src = document.getElementById('filterSource').value;
@@ -471,10 +513,12 @@ async function loadArticles(page = 1) {
     </tr>`).join('');
 
     const pag = document.getElementById('articlesPagination');
+    const startIdx = (page - 1) * 100 + 1;
+    const endIdx = startIdx + data.items.length - 1;
     pag.innerHTML = '';
     if (page > 1) pag.innerHTML += `<button class="btn btn-ghost" onclick="loadArticles(${page - 1})">上一页</button>`;
-    pag.innerHTML += `<span style="color:#888;font-size:13px">第 ${page} 页</span>`;
-    if (data.items.length === 20) pag.innerHTML += `<button class="btn btn-ghost" onclick="loadArticles(${page + 1})">下一页</button>`;
+    pag.innerHTML += `<span style="color:#888;font-size:13px;margin:0 12px">第 ${page} 页 · 显示 ${startIdx}-${endIdx} 条</span>`;
+    if (data.items.length === 100) pag.innerHTML += `<button class="btn btn-ghost" onclick="loadArticles(${page + 1})">下一页</button>`;
   } catch (e) { console.error('Articles error:', e); }
 }
 
@@ -647,6 +691,7 @@ document.querySelectorAll('.tab').forEach(tab => {
     if (tab.dataset.tab === 'monitor') loadMonitor();
     if (tab.dataset.tab === 'x-tokens') loadXTokens();
     if (tab.dataset.tab === 'apify-keys') loadApifyKeys();
+    if (tab.dataset.tab === 'twscrape') loadTwscrape();
   });
 });
 
@@ -914,6 +959,160 @@ async function deleteApifyKey(id) {
 }
 
 init();
+
+
+// --- Twscrape Accounts ---
+async function loadTwscrape() {
+  try {
+    const data = await fetch(API + '/twscrape/accounts').then(r => r.json());
+    document.getElementById('twscrapeSummary').textContent =
+      `(共 ${data.total} 个, 已登录 ${data.logged_in}, 活跃 ${data.active})`;
+    const tbody = document.getElementById('twscrapeBody');
+    if (data.accounts.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#666;padding:24px">还没有账号, 上方添加一个</td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.accounts.map(a => `
+      <tr>
+        <td><b>${a.username}</b></td>
+        <td>${a.logged_in ? '<span style="color:#00b894">✓</span>' : '<span style="color:#e17055">✗</span>'}</td>
+        <td>${a.active ? '<span style="color:#00b894">●</span>' : '<span style="color:#666">○</span>'}</td>
+        <td style="font-size:12px;color:#888">${a.last_used || '-'}</td>
+        <td>${a.total_req}</td>
+        <td style="font-size:11px;color:#e17055;max-width:200px;word-break:break-word">${(a.error_msg && a.error_msg !== 'None') ? a.error_msg : ''}</td>
+        <td>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px" onclick="reloginTwscrape('${a.username}')">重新登录</button>
+          <button class="btn btn-ghost" style="font-size:11px;padding:4px 8px;color:#e17055" onclick="deleteTwscrapeAccount('${a.username}')">删除</button>
+        </td>
+      </tr>
+    `).join('');
+  } catch (e) {
+    document.getElementById('twscrapeBody').innerHTML = '<tr><td colspan="7" style="color:#e17055">加载失败: ' + e.message + '</td></tr>';
+  }
+}
+
+async function addTwscrapeAccountCookies() {
+  const username = document.getElementById('twUsername').value.trim();
+  const authToken = document.getElementById('twAuthToken').value.trim();
+  const ct0 = document.getElementById('twCt0').value.trim();
+  if (!username || !authToken || !ct0) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">用户名 / auth_token / ct0 都必填</span>';
+    return;
+  }
+  const cookies = `auth_token=${authToken}; ct0=${ct0}`;
+  try {
+    const r = await fetch(API + '/twscrape/accounts', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username, cookies}),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'add failed');
+    const status = d.active ? '<span style="color:#00b894">✓ 已激活</span>' : '<span style="color:#e17055">未激活 (cookies 可能有问题)</span>';
+    document.getElementById('twscrapeResult').innerHTML = '✓ ' + username + ' 添加成功, ' + status;
+    document.getElementById('twUsername').value = '';
+    document.getElementById('twAuthToken').value = '';
+    document.getElementById('twCt0').value = '';
+    loadTwscrape();
+  } catch (e) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">✗ ' + e.message + '</span>';
+  }
+}
+
+async function addTwscrapeAccount() {
+  const username = document.getElementById('twUsername').value.trim();
+  const password = document.getElementById('twPassword').value;
+  const email = document.getElementById('twEmail').value.trim();
+  const email_password = document.getElementById('twEmailPass').value;
+  if (!username || !password || !email || !email_password) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">4 个字段都必填</span>';
+    return;
+  }
+  try {
+    const r = await fetch(API + '/twscrape/accounts', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({username, password, email, email_password}),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'add failed');
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#00b894">✓ 添加 ' + username + ' (未登录, 点"登录全部")</span>';
+    document.getElementById('twUsername').value = '';
+    document.getElementById('twPassword').value = '';
+    document.getElementById('twEmail').value = '';
+    document.getElementById('twEmailPass').value = '';
+    loadTwscrape();
+  } catch (e) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">✗ ' + e.message + '</span>';
+  }
+}
+
+async function loginAllTwscrape() {
+  const btn = document.getElementById('twscrapeLoginAllBtn');
+  btn.disabled = true;
+  btn.textContent = '登录中...';
+  document.getElementById('twscrapeResult').innerHTML = '<span style="color:#888">登录已启动, 后台运行, 约 30s~2min, 自动刷新状态</span>';
+  try {
+    await fetch(API + '/twscrape/login-all', {method: 'POST'});
+    // poll status for 120s
+    let tries = 0;
+    const iv = setInterval(async () => {
+      tries++;
+      await loadTwscrape();
+      if (tries > 24) {
+        clearInterval(iv);
+        btn.disabled = false;
+        btn.textContent = '登录全部';
+      }
+    }, 5000);
+  } catch (e) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">✗ ' + e.message + '</span>';
+    btn.disabled = false;
+    btn.textContent = '登录全部';
+  }
+}
+
+async function reloginTwscrape(username) {
+  document.getElementById('twscrapeResult').innerHTML = '<span style="color:#888">重新登录 ' + username + '...</span>';
+  try {
+    const r = await fetch(API + '/twscrape/accounts/' + encodeURIComponent(username) + '/relogin', {method: 'POST'});
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'relogin failed');
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#00b894">✓ ' + username + ' logged_in=' + d.logged_in + '</span>';
+    loadTwscrape();
+  } catch (e) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">✗ ' + e.message + '</span>';
+  }
+}
+
+async function deleteTwscrapeAccount(username) {
+  if (!confirm('删除账号 ' + username + '?')) return;
+  try {
+    await fetch(API + '/twscrape/accounts/' + encodeURIComponent(username), {method: 'DELETE'});
+    loadTwscrape();
+  } catch (e) {
+    alert('删除失败: ' + e.message);
+  }
+}
+
+async function probeTwscrape() {
+  document.getElementById('twscrapeResult').innerHTML = '<span style="color:#888">测试拉 elonmusk 最近 5 条...</span>';
+  try {
+    const r = await fetch(API + '/twscrape/probe/elonmusk?limit=5');
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || 'probe failed');
+    let html = '<div style="color:#00b894;margin-bottom:6px">✓ 拉到 ' + d.count + ' 条推文</div>';
+    html += '<div style="font-size:12px;color:#ccc;font-family:monospace;max-height:300px;overflow-y:auto">';
+    for (const t of d.tweets) {
+      html += '<div style="padding:6px;border-bottom:1px solid #222"><span style="color:#6c5ce7">[' + (t.date || '') + ']</span> ' + t.text + '</div>';
+    }
+    html += '</div>';
+    document.getElementById('twscrapeResult').innerHTML = html;
+  } catch (e) {
+    document.getElementById('twscrapeResult').innerHTML = '<span style="color:#e17055">✗ ' + e.message + '</span>';
+  }
+}
+
 </script>
 </body>
 </html>

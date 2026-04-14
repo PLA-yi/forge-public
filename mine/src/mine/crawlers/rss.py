@@ -5,8 +5,10 @@ from email.utils import parsedate_to_datetime
 
 import feedparser
 from readability import Document
+import trafilatura
 
 from mine.crawlers.base import BaseCrawler, CrawledItem
+from mine.utils.lang import detect_lang
 
 logger = logging.getLogger(__name__)
 
@@ -57,13 +59,15 @@ class RssCrawler(BaseCrawler):
             content = self._extract_content(entry)
             author = entry.get("author")
             published_at = self._parse_date(entry)
-            language = feed.feed.get("language", "en")
+            feed_lang_hint = feed.feed.get("language")
 
-            # Always try to fetch full text (RSS often only has summaries)
-            if url:
+            # Try to fetch full text unless skip_fulltext is set
+            if url and not self.config.get("skip_fulltext", False):
                 fulltext = self._fetch_fulltext(url)
                 if fulltext and len(fulltext) > len(content):
                     content = fulltext
+
+            language = detect_lang(f"{title} {content}", feed_lang_hint)
 
             items.append(CrawledItem(
                 url=url,
@@ -71,20 +75,39 @@ class RssCrawler(BaseCrawler):
                 content=content,
                 author=author,
                 published_at=published_at,
-                language=language[:10] if language else None,
+                language=language,
                 media_type="article",
             ))
 
         return items
 
     def _fetch_fulltext(self, url: str) -> str | None:
-        """Fetch full article text: try Jina Reader first, fallback to readability."""
-        # 1. Try Jina Reader API (handles JS-rendered sites)
+        """Fetch full article text: trafilatura > Jina > readability."""
+        # 1. Try trafilatura (best accuracy, fast)
+        traf_result = self._fetch_via_trafilatura(url)
+        if traf_result:
+            return traf_result
+        # 2. Try Jina Reader API (handles JS-rendered sites)
         jina_result = self._fetch_via_jina(url)
         if jina_result:
             return jina_result
-        # 2. Fallback: readability (static HTML extraction)
+        # 3. Fallback: readability (static HTML extraction)
         return self._fetch_via_readability(url)
+
+    def _fetch_via_trafilatura(self, url: str) -> str | None:
+        """Fetch full text via trafilatura (best F1 score for article extraction)."""
+        try:
+            resp = self.fetch(url, timeout=15, headers={
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            })
+            resp.raise_for_status()
+            text = trafilatura.extract(resp.text, include_comments=False, include_tables=False, favor_precision=True)
+            if text and len(text) >= 200:
+                return text
+            logger.debug(f"Trafilatura result too short ({len(text or '')} chars) for {url}")
+        except Exception as e:
+            logger.debug(f"Trafilatura fetch failed for {url}: {e}")
+        return None
 
     def _fetch_via_jina(self, url: str) -> str | None:
         """Fetch full text via Jina Reader API (handles JS rendering)."""

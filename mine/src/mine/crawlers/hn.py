@@ -49,10 +49,19 @@ class HnApiCrawler(BaseCrawler):
             score = story.get("score", 0)
             descendants = story.get("descendants", 0)
 
+            # Fetch full article text from the linked URL
+            content = text
+            if url and not url.startswith("https://news.ycombinator.com"):
+                fulltext = self._fetch_fulltext(url)
+                if fulltext and len(fulltext) > len(content or ""):
+                    content = fulltext
+            if not content or len(content) < 50:
+                content = f"HN Score: {score}, Comments: {descendants}"
+
             items.append(CrawledItem(
                 url=url,
                 title=title,
-                content=text or f"HN Score: {score}, Comments: {descendants}",
+                content=content,
                 author=story.get("by"),
                 published_at=published_at,
                 language="en",
@@ -61,3 +70,34 @@ class HnApiCrawler(BaseCrawler):
             ))
 
         return items
+
+    def _fetch_fulltext(self, url: str) -> str | None:
+        """Fetch full article text via trafilatura, then Jina fallback."""
+        # 1. Try trafilatura
+        try:
+            import trafilatura
+            resp = self.fetch(url, timeout=15, headers={
+                "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36",
+            })
+            resp.raise_for_status()
+            text = trafilatura.extract(resp.text, include_comments=False, include_tables=False, favor_precision=True)
+            if text and len(text) >= 200:
+                return text
+        except Exception as e:
+            logger.debug(f"Trafilatura failed for {url}: {e}")
+
+        # 2. Fallback to Jina Reader
+        try:
+            from mine.config import settings
+            headers = {"Accept": "text/markdown"}
+            if settings.jina_api_key:
+                headers["Authorization"] = f"Bearer {settings.jina_api_key}"
+            resp = self.fetch(f"https://r.jina.ai/{url}", timeout=60, headers=headers)
+            resp.raise_for_status()
+            text = resp.text.strip()
+            if len(text) >= 200:
+                return text
+        except Exception as e:
+            logger.debug(f"Jina failed for {url}: {e}")
+
+        return None

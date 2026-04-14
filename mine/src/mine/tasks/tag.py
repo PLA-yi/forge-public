@@ -56,7 +56,7 @@ def calc_importance(source_tier: str, content_signal: float, published_at: datet
 
 
 def call_llm(source_name: str, title: str, content: str | None) -> dict:
-    client = OpenAI(api_key=settings.openai_api_key, base_url=settings.openai_base_url)
+    from mine.services.llm_pool import call_with_failover
 
     content_snippet = (content or "")[:800]
     user_msg = USER_PROMPT_TEMPLATE.format(
@@ -65,15 +65,17 @@ def call_llm(source_name: str, title: str, content: str | None) -> dict:
         content_first_800_chars=content_snippet,
     )
 
-    response = client.chat.completions.create(
-        model=settings.openai_model_light,
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": user_msg},
-        ],
-        temperature=0.1,
-    )
+    def _do(client):
+        return client.chat.completions.create(
+            model=settings.openai_model_light,
+            messages=[
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_msg},
+            ],
+            temperature=0.1,
+        )
 
+    response = call_with_failover(_do, max_attempts=3)
     raw_text = response.choices[0].message.content.strip()
     # Extract JSON from possible markdown code block
     if "```" in raw_text:
@@ -119,7 +121,7 @@ def tag_article(self, raw_article_id: str):
 
         is_ai_related = result.get("is_ai_related", True)
         title_zh = result.get("title_zh") or raw.title
-        category = result.get("category", "opinion").split("|")[0].strip()
+        category = (result.get("category") or "opinion").split("|")[0].strip()
         tags = result.get("tags", [])
         content_signal = float(result.get("content_signal", 0.3))
         content_signal = max(0.0, min(1.0, content_signal))

@@ -11,6 +11,9 @@ class Settings(BaseSettings):
 
     # LLM
     openai_api_key: str = ""
+    # comma-separated pool. Takes precedence over openai_api_key when non-empty.
+    # example: OPENAI_API_KEYS="sk-1,sk-2,sk-3"
+    openai_api_keys: str = ""
     openai_base_url: str = "https://aihubmix.com/v1"
     openai_model: str = "gemini-3.1-pro-preview-search"
     openai_model_light: str = "gemini-3.1-flash-lite-preview"
@@ -35,6 +38,11 @@ class Settings(BaseSettings):
     rate_limit_window: int = 10
 
     # App
+    # Ops / health
+    studio_api_url: str = "http://studio-api:8001"
+    alert_webhook_url: str = ""
+    alert_min_interval: int = 1800
+
     app_name: str = "FORGE Mine"
     debug: bool = False
 

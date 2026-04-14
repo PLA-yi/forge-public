@@ -20,8 +20,8 @@ export default function SettingsPage() {
 
   useEffect(() => {
     if (user) {
-      setDisplayName(user.display_name);
-      setTags(user.interest_tags || []);
+      setDisplayName(user?.display_name);
+      setTags(user?.interest_tags || []);
     }
   }, [user]);
 
@@ -32,7 +32,7 @@ export default function SettingsPage() {
     setTimeout(() => setSaved(false), 2000);
   };
 
-  if (!user) return null;
+  // auth guard removed
 
   return (
     <div>
@@ -47,7 +47,7 @@ export default function SettingsPage() {
           </div>
           <div>
             <label className="text-xs text-[#8c8ca1] dark:text-[#888] mb-1 block">邮箱</label>
-            <input value={user.email} disabled className="w-full bg-[#f5f6fa] dark:bg-[#0c0c14] border border-[#ececf0] dark:border-[#1e1e2e] rounded-lg px-3 py-2 text-sm text-[#b0b0c0] dark:text-[#666]" />
+            <input value={user?.email} disabled className="w-full bg-[#f5f6fa] dark:bg-[#0c0c14] border border-[#ececf0] dark:border-[#1e1e2e] rounded-lg px-3 py-2 text-sm text-[#b0b0c0] dark:text-[#666]" />
           </div>
           <div>
             <label className="text-xs text-[#8c8ca1] dark:text-[#888] mb-2 block">兴趣标签</label>

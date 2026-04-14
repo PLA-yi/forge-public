@@ -1,10 +1,13 @@
 services:
   studio-postgres:
+    restart: unless-stopped
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: studio
       POSTGRES_PASSWORD: studio
       POSTGRES_DB: studio
+      TZ: Asia/Shanghai
+      PGTZ: Asia/Shanghai
     volumes:
       - pgdata:/var/lib/postgresql/data
     ports:
@@ -16,6 +19,7 @@ services:
       retries: 5
 
   redis:
+    restart: unless-stopped
     image: redis:7-alpine
     ports:
       - "6380:6379"
@@ -26,42 +30,76 @@ services:
       retries: 5
 
   qdrant:
+    restart: unless-stopped
     image: qdrant/qdrant:latest
     ports:
       - "6333:6333"
     volumes:
       - qdrant_data:/qdrant/storage
 
+  searxng:
+    restart: unless-stopped
+    image: searxng/searxng:latest
+    environment:
+      TZ: Asia/Shanghai
+      BASE_URL: http://searxng:8080/
+      INSTANCE_NAME: forge-search
+    volumes:
+      - /mnt/data/searxng:/etc/searxng:rw
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
   studio-api:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
     build: .
     command: uvicorn studio.main:app --host 0.0.0.0 --port 8001 --reload
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c 'import urllib.request,sys; sys.exit(0 if urllib.request.urlopen("http://localhost:8001/health",timeout=5).status==200 else 1)'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
     volumes:
       - ./src:/app/src
     ports:
       - "8001:8001"
     env_file: .env
     environment:
+      TZ: Asia/Shanghai
       DATABASE_URL: postgresql+asyncpg://studio:studio@studio-postgres:5432/studio
       DATABASE_URL_SYNC: postgresql+psycopg2://studio:studio@studio-postgres:5432/studio
       MINE_API_URL: http://mine-api:8000/mine/v1
+      MINE_READONLY_DB_URL: postgresql+asyncpg://mine:mine@mine-postgres-1:5432/mine
+      SEARXNG_URL: http://searxng:8080
     depends_on:
       studio-postgres:
         condition: service_healthy
       redis:
+        condition: service_healthy
+      searxng:
         condition: service_healthy
     networks:
       - default
       - mine_network
 
   web:
+    restart: unless-stopped
     build:
       context: ./web
       args:
-        NEXT_PUBLIC_API_URL: http://45.78.193.207:3010/api/v1
+        NEXT_PUBLIC_API_URL: http://47.77.183.24:3010/api/v1
     depends_on:
       - studio-api
 
   nginx:
+    restart: unless-stopped
     image: nginx:alpine
     ports:
       - "3010:80"

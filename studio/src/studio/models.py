@@ -1,6 +1,6 @@
 import uuid
 
-from sqlalchemy import Boolean, Date, Float, Integer, String, Text, Time, func
+from sqlalchemy import UniqueConstraint, Boolean, Date, Float, Integer, String, Text, Time, func
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB, TIMESTAMP, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
@@ -90,6 +90,9 @@ class GeneratedContent(Base):
 
 class DailyBrief(Base):
     __tablename__ = "daily_briefs"
+    __table_args__ = (
+        UniqueConstraint("brief_date", "user_id", name="daily_briefs_brief_date_user_id_key"),
+    )
 
     id = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     user_id = mapped_column(UUID(as_uuid=True), nullable=False)

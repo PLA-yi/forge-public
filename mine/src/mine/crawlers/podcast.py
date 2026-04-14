@@ -5,6 +5,7 @@ from email.utils import parsedate_to_datetime
 import feedparser
 
 from mine.crawlers.base import BaseCrawler, CrawledItem
+from mine.utils.lang import detect_lang
 
 
 class PodcastRssCrawler(BaseCrawler):
@@ -40,7 +41,7 @@ class PodcastRssCrawler(BaseCrawler):
                 content = re.sub(r"\s+", " ", content).strip()
 
             published_at = self._parse_date(entry)
-            language = feed.feed.get("language", "en")
+            language = detect_lang(f"{title} {content}", feed.feed.get("language"))
 
             items.append(CrawledItem(
                 url=url,
@@ -48,7 +49,7 @@ class PodcastRssCrawler(BaseCrawler):
                 content=content,
                 author=entry.get("author") or feed.feed.get("author"),
                 published_at=published_at,
-                language=language[:10] if language else None,
+                language=language,
                 media_type="podcast",
                 raw_metadata={
                     "show": show_name,

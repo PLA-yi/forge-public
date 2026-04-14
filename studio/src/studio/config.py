@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     llm_model: str = "gemini-3.1-pro-preview-search"
     llm_model_light: str = "gemini-3.1-flash-lite-preview"
     embedding_model: str = "text-embedding-3-small"
+    briefing_api_key: str = ""
+    briefing_model: str = "gemini-3.1-flash-lite-preview"
 
     # Qdrant
     qdrant_host: str = "qdrant"

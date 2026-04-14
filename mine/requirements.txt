@@ -29,3 +29,5 @@ structlog==24.4.0
 
 # Utils
 simhash==2.1.2
+trafilatura
+twscrape>=0.17.0

@@ -13,6 +13,8 @@ from mine.crawlers.podcast import PodcastRssCrawler
 from mine.crawlers.email_imap import EmailImapCrawler
 from mine.crawlers.web_scrape import WebScrapeCrawler
 from mine.crawlers.apify_twitter import ApifyTwitterCrawler
+from mine.crawlers.juejin import JuejinApiCrawler
+from mine.crawlers.twscrape_crawler import TwscrapeCrawler
 from mine.models import DataSource, RawArticle
 from mine.utils.dedup import fingerprint_text, is_near_duplicate
 
@@ -27,6 +29,8 @@ CRAWLER_MAP = {
     "email_imap": EmailImapCrawler,
     "web_scrape": WebScrapeCrawler,
     "apify_twitter": ApifyTwitterCrawler,
+    "juejin_api": JuejinApiCrawler,
+    "twscrape": TwscrapeCrawler,
 }
 
 

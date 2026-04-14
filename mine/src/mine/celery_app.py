@@ -19,15 +19,35 @@ celery.conf.update(
     worker_prefetch_multiplier=1,
     task_routes={
         "mine.tasks.tag_article": {"queue": "tagging"},
+        "mine.tasks.scheduler_heartbeat": {"queue": "ops"},
+        "mine.tasks.health_probe": {"queue": "ops"},
+        "mine.tasks.trigger_daily_briefing": {"queue": "ops"},
+        "mine.tasks.rescue_untagged": {"queue": "ops"},
     },
     beat_schedule={
         "dispatch-crawl-all": {
             "task": "mine.tasks.crawl_dispatch",
-            "schedule": 300.0,  # every 5 minutes, check which sources need crawling
+            "schedule": 300.0,
         },
         "twitter-health-check": {
             "task": "mine.tasks.twitter_health_check",
-            "schedule": 1800.0,  # every 30 minutes, check Twitter cookie health
+            "schedule": 1800.0,
+        },
+        "scheduler-heartbeat": {
+            "task": "mine.tasks.scheduler_heartbeat",
+            "schedule": 60.0,
+        },
+        "health-probe": {
+            "task": "mine.tasks.health_probe",
+            "schedule": 300.0,
+        },
+        "rescue-untagged-daily": {
+            "task": "mine.tasks.rescue_untagged",
+            "schedule": __import__("celery.schedules", fromlist=["crontab"]).crontab(hour=2, minute=0),
+        },
+        "trigger-daily-briefing": {
+            "task": "mine.tasks.trigger_daily_briefing",
+            "schedule": __import__("celery.schedules", fromlist=["crontab"]).crontab(hour=16, minute=30),
         },
     },
 )

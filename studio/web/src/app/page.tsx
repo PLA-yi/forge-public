@@ -1,942 +1,897 @@
 'use client';
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef, useMemo } from 'react';
 import { api } from '@/lib/api';
-import { useTheme } from '@/lib/theme';
 
-// ============ Types ============
 interface Article {
   id: string; title: string; url: string; source_id: string;
   category: string; tags: string[]; importance_score: number;
-  content_signal?: number; published_at: string | null;
-  author?: string;
+  content_signal?: number; published_at: string | null; author?: string; image_url?: string | null;
 }
 interface Stats { total: number; today: number; categories: Record<string, number>; }
-interface Workspace {
-  id: string; name: string;
-  cards: { id: string; type: string; article?: { title?: string }; categoryLabel?: string; label?: string; x: number; y: number }[];
-}
 
-const CAT_LABELS: Record<string, string> = {
-  paper: '论文', model_release: '模型发布', open_source: '开源项目',
-  funding: '融资动态', product_launch: '产品发布', opinion: '观点洞察',
-  industry_report: '行业报告', tutorial: '教程资源', policy: '政策法规',
-  market_data: '市场数据', api_update: 'API 更新', tool_review: '工具测评',
+const CAT: Record<string, string> = {
+  paper:'论文', model_release:'模型发布', open_source:'开源项目', funding:'融资动态',
+  product_launch:'产品发布', opinion:'观点洞察', industry_report:'行业报告', tutorial:'教程资源',
+  policy:'政策法规', market_data:'市场数据', api_update:'API 更新', tool_review:'工具测评',
 };
-const CAT_ICONS: Record<string, string> = {
-  paper: '📄', model_release: '🤖', open_source: '💻',
-  funding: '💰', product_launch: '🚀', opinion: '💡',
-  industry_report: '📊', tutorial: '📚', policy: '⚖️',
-  market_data: '📈', api_update: '🔌', tool_review: '🔧',
+const CAT_EN: Record<string, string> = {
+  paper:'论文', model_release:'模型发布', open_source:'开源项目', funding:'融资动态',
+  product_launch:'产品发布', opinion:'观点洞察', industry_report:'行业报告',
+  tutorial:'教程资源', policy:'政策法规', market_data:'市场数据',
+  api_update:'API 更新', tool_review:'工具测评',
 };
-
-function CategoryIcon({ category, size = 44 }: { category: string; size?: number }) {
-  const color = CAT_COLORS[category] || '#3478f6';
-  const r = size * 0.22;
-  const icons: Record<string, React.ReactNode> = {
-    paper: <><rect x="13" y="8" width="18" height="24" rx="2" fill="#fff" stroke={color} strokeWidth="1.5"/><line x1="16" y1="14" x2="28" y2="14" stroke={color} strokeWidth="1.2" opacity="0.5"/><line x1="16" y1="18" x2="26" y2="18" stroke={color} strokeWidth="1.2" opacity="0.5"/><line x1="16" y1="22" x2="24" y2="22" stroke={color} strokeWidth="1.2" opacity="0.5"/><path d="M13 10V8h4l-4 4V10z" fill={color} opacity="0.2"/></>,
-    model_release: <><circle cx="22" cy="20" r="9" fill="#fff" stroke={color} strokeWidth="1.5"/><circle cx="22" cy="20" r="4" fill={color} opacity="0.3"/><circle cx="22" cy="20" r="1.5" fill={color}/><path d="M22 11v3M22 26v3M13 20h3M28 20h3" stroke={color} strokeWidth="1.2"/></>,
-    open_source: <><path d="M22 10l10 8-4 12H16L12 18z" fill="#fff" stroke={color} strokeWidth="1.5" strokeLinejoin="round"/><circle cx="22" cy="19" r="3.5" fill={color} opacity="0.25"/><path d="M22 15.5v-3M18.5 19H14M25.5 19H30" stroke={color} strokeWidth="1" opacity="0.5"/></>,
-    funding: <><ellipse cx="22" cy="24" rx="9" ry="5" fill="#fff" stroke={color} strokeWidth="1.5"/><ellipse cx="22" cy="20" rx="9" ry="5" fill="#fff" stroke={color} strokeWidth="1.5"/><ellipse cx="22" cy="16" rx="9" ry="5" fill="#fff" stroke={color} strokeWidth="1.5"/><ellipse cx="22" cy="16" rx="9" ry="5" fill={color} opacity="0.15"/><text x="22" y="19" textAnchor="middle" fill={color} fontSize="8" fontWeight="700">$</text></>,
-    product_launch: <><path d="M22 8l3 6h-6l3-6z" fill={color} opacity="0.3"/><rect x="18" y="14" width="8" height="16" rx="3" fill="#fff" stroke={color} strokeWidth="1.5"/><circle cx="22" cy="26" r="1.5" fill={color} opacity="0.4"/><path d="M20 14l2-6 2 6" fill={color} opacity="0.15"/></>,
-    opinion: <><circle cx="22" cy="18" r="9" fill="#fff" stroke={color} strokeWidth="1.5"/><circle cx="22" cy="18" r="5" fill={color} opacity="0.15"/><path d="M22 13v5l3.5 3.5" stroke={color} strokeWidth="1.5" strokeLinecap="round"/><circle cx="22" cy="30" r="1.5" fill={color} opacity="0.4"/></>,
-    industry_report: <><rect x="12" y="10" width="20" height="20" rx="3" fill="#fff" stroke={color} strokeWidth="1.5"/><rect x="15" y="20" width="3" height="7" rx="1" fill={color} opacity="0.6"/><rect x="20" y="16" width="3" height="11" rx="1" fill={color} opacity="0.4"/><rect x="25" y="13" width="3" height="14" rx="1" fill={color} opacity="0.7"/></>,
-    tutorial: <><rect x="11" y="10" width="22" height="18" rx="2" fill="#fff" stroke={color} strokeWidth="1.5"/><rect x="11" y="10" width="7" height="18" rx="2" fill={color} opacity="0.15"/><line x1="21" y1="15" x2="29" y2="15" stroke={color} strokeWidth="1" opacity="0.4"/><line x1="21" y1="19" x2="28" y2="19" stroke={color} strokeWidth="1" opacity="0.4"/><line x1="21" y1="23" x2="26" y2="23" stroke={color} strokeWidth="1" opacity="0.4"/></>,
-    policy: <><path d="M22 8l10 5v8c0 5-4 8-10 11-6-3-10-6-10-11v-8l10-5z" fill="#fff" stroke={color} strokeWidth="1.5" strokeLinejoin="round"/><path d="M22 12l6 3v5c0 3-2.5 5-6 7-3.5-2-6-4-6-7v-5l6-3z" fill={color} opacity="0.12"/><path d="M19 19l2 2 4-4" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/></>,
-    market_data: <><rect x="12" y="10" width="20" height="20" rx="3" fill="#fff" stroke={color} strokeWidth="1.5"/><polyline points="15,25 19,20 23,22 29,14" fill="none" stroke={color} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/><circle cx="29" cy="14" r="1.5" fill={color}/></>,
-    api_update: <><rect x="12" y="12" width="20" height="16" rx="3" fill="#fff" stroke={color} strokeWidth="1.5"/><text x="22" y="23" textAnchor="middle" fill={color} fontSize="7" fontWeight="700" fontFamily="monospace">&lt;/&gt;</text><circle cx="16" cy="16" r="1" fill={color} opacity="0.5"/><circle cx="19" cy="16" r="1" fill={color} opacity="0.3"/></>,
-    tool_review: <><circle cx="22" cy="20" r="10" fill="#fff" stroke={color} strokeWidth="1.5"/><path d="M18 20a4 4 0 0 1 8 0" fill="none" stroke={color} strokeWidth="1.5" strokeLinecap="round"/><circle cx="22" cy="20" r="1.5" fill={color}/><line x1="22" y1="20" x2="25" y2="16" stroke={color} strokeWidth="1.5" strokeLinecap="round"/><line x1="15" y1="26" x2="29" y2="26" stroke={color} strokeWidth="1" opacity="0.3"/></>,
-  };
-  return (
-    <svg width={size} height={size} viewBox="0 0 44 40" fill="none" style={{ filter: 'drop-shadow(0 2px 4px rgba(0,0,0,0.08))' }}>
-      <defs>
-        <linearGradient id={`cg-${category}`} x1="0" y1="0" x2={size} y2={size} gradientUnits="userSpaceOnUse">
-          <stop stopColor={color} stopOpacity="0.08"/>
-          <stop offset="1" stopColor={color} stopOpacity="0.18"/>
-        </linearGradient>
-      </defs>
-      <rect width="44" height="40" rx={r} fill={`url(#cg-${category})`}/>
-      {icons[category] || <text x="22" y="25" textAnchor="middle" fontSize="18">📰</text>}
-    </svg>
-  );
-}
-const CAT_COLORS: Record<string, string> = {
-  paper: '#8b5cf6', model_release: '#ef4444', open_source: '#10b981',
-  funding: '#f59e0b', product_launch: '#3b82f6', opinion: '#6366f1',
-  industry_report: '#0ea5e9', tutorial: '#14b8a6', policy: '#64748b',
-  market_data: '#f97316', api_update: '#8b5cf6', tool_review: '#ec4899',
-};
-
-type Tab = 'dashboard' | 'workspace' | 'knowledge';
 
 function timeAgo(iso: string | null) {
   if (!iso) return '';
   const diff = (Date.now() - new Date(iso).getTime()) / 1000;
+  if (diff < 60) return '刚刚';
   if (diff < 3600) return Math.floor(diff / 60) + '分钟前';
   if (diff < 86400) return Math.floor(diff / 3600) + '小时前';
   return Math.floor(diff / 86400) + '天前';
 }
 
-function srcLabel(id: string) { return id.replace(/^[GC]-/, '').replace(/-/g, ' '); }
-
-function mdToHtml(md: string): string {
-  let html = md.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  html = html.replace(/```(\w*)\n([\s\S]*?)```/g, (_, _lang, code) => `<pre><code>${code.trim()}</code></pre>`);
-  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-  html = html.replace(/!\[([^\]]*)\]\(([^)]+)\)/g, '<img src="$2" alt="$1">');
-  html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
-  html = html.replace(/^#{6}\s+(.+)$/gm, '<h6>$1</h6>');
-  html = html.replace(/^#{5}\s+(.+)$/gm, '<h5>$1</h5>');
-  html = html.replace(/^#{4}\s+(.+)$/gm, '<h4>$1</h4>');
-  html = html.replace(/^#{3}\s+(.+)$/gm, '<h3>$1</h3>');
-  html = html.replace(/^#{2}\s+(.+)$/gm, '<h2>$1</h2>');
-  html = html.replace(/^#{1}\s+(.+)$/gm, '<h1>$1</h1>');
-  html = html.replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>');
-  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
-  html = html.replace(/\*(.+?)\*/g, '<em>$1</em>');
-  html = html.replace(/^---$/gm, '<hr>');
-  html = html.replace(/^[\-\*]\s+(.+)$/gm, '<li>$1</li>');
-  html = html.replace(/(<li>.*<\/li>\n?)+/g, m => `<ul>${m}</ul>`);
-  html = html.replace(/^>\s+(.+)$/gm, '<blockquote>$1</blockquote>');
-  html = html.split(/\n{2,}/).map(block => {
-    block = block.trim();
-    if (!block) return '';
-    if (/^<(h[1-6]|ul|ol|pre|blockquote|hr|img)/i.test(block)) return block;
-    return `<p>${block.replace(/\n/g, '<br>')}</p>`;
-  }).join('\n');
-  return html;
+function dateRange(tab: string): { since: string; until?: string } {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const fmt = (d: Date) => d.toISOString().split('T')[0];
+  if (tab === 'daily') {
+    return { since: fmt(today) };
+  }
+  if (tab === 'weekly') {
+    // This calendar week BEFORE today (Mon..today, exclusive of today)
+    const day = today.getDay();
+    const daysFromMon = day === 0 ? 6 : day - 1;
+    const thisMon = new Date(today); thisMon.setDate(today.getDate() - daysFromMon);
+    return { since: fmt(thisMon), until: fmt(today) };
+  }
+  // Monthly: 1st of this month to start of THIS week (excludes this week)
+  const thisMonth1 = new Date(today.getFullYear(), today.getMonth(), 1);
+  const day2 = today.getDay();
+  const daysFromMon2 = day2 === 0 ? 6 : day2 - 1;
+  const thisMon2 = new Date(today); thisMon2.setDate(today.getDate() - daysFromMon2);
+  return { since: fmt(thisMonth1), until: fmt(thisMon2) };
+}
+function sinceDate(tab: string): string {
+  return dateRange(tab).since;
 }
 
-// ============ ROOT ============
-export default function HomePage() {
-  const { theme, toggleTheme } = useTheme();
-  const [tab, setTab] = useState<Tab>(() => {
-    if (typeof window !== 'undefined') {
-      const saved = localStorage.getItem('forge_tab') as Tab | null;
-      if (saved && ['dashboard', 'workspace', 'knowledge'].includes(saved)) {
-        localStorage.removeItem('forge_tab');
-        return saved;
-      }
-    }
-    return 'dashboard';
-  });
-  const [stats, setStats] = useState<Stats | null>(null);
+const S = {
+  bg: '#f7f5f2', navy: '#1a2332', gray: '#6b7280', coral: '#c75c3a',
+  border: '#e5e2dc', card: '#fff', accent: '#1e293b', green: '#2d5a3d',
+  serif: "Georgia, 'Times New Roman', serif",
+  sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
+};
+
+export default function Page() {
   const [articles, setArticles] = useState<Article[]>([]);
-  const [dailyData, setDailyData] = useState<{ time: string; value: number }[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState<Stats|null>(null);
+  const [insight, setInsight] = useState('');
+  const [insightRecommended, setInsightRecommended] = useState<any[]>([]);
+  const [periodInsight, setPeriodInsight] = useState('');
+  const [periodChanges, setPeriodChanges] = useState<any>(null);
+  const [tab, setTab] = useState<'daily'|'weekly'|'monthly'>('daily');
+  const [sideTab, setSideTabState] = useState('aggregation');
+  const [sideTabReady, setSideTabReady] = useState(false);
+  const setSideTab = (v: string) => { setSideTabState(v); if (typeof window !== 'undefined') localStorage.setItem('forge_side_tab', v); };
+  const [catFilter, setCatFilter] = useState<string|null>(null);
+  const [search, setSearch] = useState('');
+  const [articleCount, setArticleCount] = useState(0);
+  const [allArticles, setAllArticles] = useState<Article[]>([]);
+  const [hoveredArticle, setHoveredArticle] = useState<Article|null>(null);
+  const [articleDetail, setArticleDetail] = useState<any>(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [briefing, setBriefing] = useState<any>(null);
+  const [briefingLoading, setBriefingLoading] = useState(true);
+  const [keywordArticles, setKeywordArticles] = useState<{keyword:string, items:Article[]}|null>(null);
+  const [summaryText, setSummaryText] = useState('');
+  const [summaryLoading, setSummaryLoading] = useState(false);
+  const [translatedText, setTranslatedText] = useState('');
+  const [translateLoading, setTranslateLoading] = useState(false);
+  const [toastMsg, setToastMsg] = useState('');
 
-  const [feedPage, setFeedPage] = useState(1);
-  const [feedTotal, setFeedTotal] = useState(0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [selectedDate, setSelectedDate] = useState(''); // '' = all, 'YYYY-MM-DD' = specific day
-
-  const fetchData = (date?: string) => {
-    const dateToUse = date !== undefined ? date : selectedDate;
-    const feedParams: Record<string, string> = { limit: '50', page: '1' };
-    if (dateToUse) {
-      feedParams.since = dateToUse + 'T00:00:00';
-      // Add until for next day to get only that day's articles
-      const nextDay = new Date(dateToUse);
-      nextDay.setDate(nextDay.getDate() + 1);
-      feedParams.until = nextDay.toISOString().slice(0, 10) + 'T00:00:00';
-    }
-    Promise.all([
-      api.getStats().catch(() => null),
-      api.getFeed(feedParams).catch(() => ({ items: [], total: 0 })),
-      api.getDailyStats(30).catch(() => []),
-    ]).then(([s, feed, daily]) => {
-      if (s) setStats(s);
-      const items = feed.items || [];
-      const uniqueItems: Article[] = [];
-      const seenIds = new Set<string>();
-      for (const a of items) {
-        if (!seenIds.has(a.id)) { seenIds.add(a.id); uniqueItems.push(a); }
-      }
-      setArticles(uniqueItems);
-      setFeedTotal(feed.total || 0);
-      setFeedPage(1);
-      if (Array.isArray(daily)) {
-        setDailyData(daily.map((d: { date: string; count: number }) => ({ time: d.date, value: d.count })));
-      }
-      setLoading(false);
-    }).catch(() => setLoading(false));
-  };
-
-  const handleDateChange = (date: string) => {
-    setSelectedDate(date);
-    setLoading(true);
-    fetchData(date);
-  };
-
-  const loadMore = () => {
-    if (loadingMore || articles.length >= feedTotal) return;
-    setLoadingMore(true);
-    const nextPage = feedPage + 1;
-    const feedParams: Record<string, string> = { limit: '50', page: String(nextPage) };
-    if (selectedDate) {
-      feedParams.since = selectedDate + 'T00:00:00';
-      const nextDay = new Date(selectedDate);
-      nextDay.setDate(nextDay.getDate() + 1);
-      feedParams.until = nextDay.toISOString().slice(0, 10) + 'T00:00:00';
-    }
-    api.getFeed(feedParams).then(feed => {
-      setArticles(prev => {
-        const existingIds = new Set(prev.map(a => a.id));
-        const newItems = (feed.items || []).filter((a: Article) => !existingIds.has(a.id));
-        return [...prev, ...newItems];
-      });
-      setFeedPage(nextPage);
-      setFeedTotal(feed.total || feedTotal);
-    }).catch(() => {}).finally(() => setLoadingMore(false));
-  };
-
+  // Restore sideTab from localStorage on mount BEFORE any UI renders
   useEffect(() => {
-    const timeout = setTimeout(() => setLoading(false), 8000);
-    fetchData('');
-    const interval = setInterval(() => fetchData(), 60000);
-    return () => { clearTimeout(timeout); clearInterval(interval); };
+    try {
+      const saved = localStorage.getItem('forge_side_tab');
+      if (saved && saved !== sideTab) setSideTabState(saved);
+    } catch {}
+    setSideTabReady(true);
   }, []);
+  const [phaseIdx, setPhaseIdx] = useState(4);
+  const [heroIdx, setHeroIdx] = useState(0);
+  const [heroFade, setHeroFade] = useState(true);
 
-  const tabs: { id: Tab; label: string }[] = [
-    { id: 'dashboard', label: '全球AI动态' },
-    { id: 'workspace', label: '工作区' },
-    { id: 'knowledge', label: '知识库' },
+  const PHASES = [
+    { label: '规则系统', pct: 8, title: '规则与专家系统时代', desc: '基于人工编写的 if-else 规则和知识库，AI 只能处理预定义场景。代表：MYCIN 医疗诊断系统、国际象棋程序。', keywords: '专家系统 · 知识库 · 符号推理 · 决策树' },
+    { label: '机器学习', pct: 24, title: '统计机器学习时代', desc: '从数据中自动学习模式，无需显式编程。SVM、随机森林、推荐系统开始大规模商用。', keywords: '监督学习 · 特征工程 · SVM · 随机森林' },
+    { label: '深度学习', pct: 40, title: '深度学习革命', desc: 'CNN/RNN 突破图像和语音识别瓶颈，GPU 算力驱动模型规模跃升。AlphaGo 击败人类棋手。', keywords: 'CNN · RNN · GPU · AlphaGo · ImageNet' },
+    { label: '基础大模型', pct: 56, title: '基础大模型涌现', desc: 'Transformer 架构统一 NLP/CV，GPT/BERT 开启预训练+微调范式，涌现出通用语言理解能力。', keywords: 'Transformer · GPT · BERT · 预训练 · 涌现' },
+    { label: '智能体 AI', pct: 72, title: '智能体 AI 与基础大模型时代', desc: 'AI 正从单一模型推理走向多智能体协作，具身智能开始落地。基础模型能力持续突破，开源与闭源路线分化加剧。端侧推理与云端协同成为新战场。', keywords: '多智能体 · 具身智能 · 开闭源分化 · 端云协同' },
+    { label: '通用智能', pct: 92, title: '通用人工智能（AGI）', desc: '尚未到达。目标：AI 具备跨领域的通用推理、自主学习和创造能力，达到或超越人类认知水平。', keywords: '跨领域推理 · 自主学习 · 意识 · 对齐问题' },
   ];
+  const currentPhase = PHASES[phaseIdx];
 
-  return (
-    <div className="h-screen flex flex-col bg-[#f5f6fa] dark:bg-[#0c0c14]" style={{ fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', system-ui, sans-serif" }}>
-
-      {/* ===== Top Bar ===== */}
-      <header className="shrink-0 h-[60px] bg-white dark:bg-[#12121c] border-b border-[#ececf0] dark:border-[#1e1e2e] flex items-center px-6 gap-6 z-10">
-        <span className="flex items-center gap-2 whitespace-nowrap">
-          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-            <rect width="32" height="32" rx="8" fill="url(#forge-g)" />
-            <path d="M9 23V9h10v3.5H13v3h5v3h-5v4.5H9z" fill="#fff" fillOpacity="0.95" />
-            <path d="M20 13l3-1.5v10L20 23v-10z" fill="#fff" fillOpacity="0.6" />
-            <defs><linearGradient id="forge-g" x1="0" y1="0" x2="32" y2="32"><stop stopColor="#3478f6"/><stop offset="1" stopColor="#8b5cf6"/></linearGradient></defs>
-          </svg>
-          <span className="text-[20px] font-bold tracking-tight" style={{ background: 'linear-gradient(135deg, #3478f6, #8b5cf6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>FORGE</span>
-        </span>
-        <nav className="flex items-center gap-1 ml-2">
-          {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)}
-              className={`px-3 py-1.5 rounded-md text-[13px] transition-colors ${
-                tab === t.id ? 'bg-[#f0f1f5] dark:bg-[#1a1a28] text-[#1a1a2e] dark:text-white font-medium' : 'text-[#8c8ca1] dark:text-[#888] hover:text-[#1a1a2e]'
-              }`}>{t.label}</button>
-          ))}
-        </nav>
-        <div className="flex-1" />
-        <div className="relative w-[200px]">
-          <svg className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#b0b0c0] dark:text-[#666]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input type="text" placeholder="搜索见解..."
-            className="w-full pl-8 pr-3 py-1.5 bg-[#f5f6fa] dark:bg-[#0c0c14] rounded-lg text-[12px] text-[#1a1a2e] dark:text-white placeholder-[#b0b0c0] dark:placeholder-[#555] outline-none border border-transparent focus:border-[#d0d0e0]" />
-        </div>
-        <div className="flex items-center gap-2 ml-2">
-          <button onClick={toggleTheme} title={theme === 'dark' ? '切换到亮色模式' : '切换到暗色模式'}
-            className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c8ca1] dark:text-[#888] hover:text-[#1a1a2e] dark:hover:text-white hover:bg-[#f0f1f5] dark:hover:bg-[#1a1a28] transition-colors">
-            {theme === 'dark' ? (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-            ) : (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
-            )}
-          </button>
-          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c8ca1] dark:text-[#888] hover:bg-[#f0f1f5] dark:hover:bg-[#1a1a28] transition-colors">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-          </button>
-          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-[#8c8ca1] dark:text-[#888] hover:bg-[#f0f1f5] dark:hover:bg-[#1a1a28] transition-colors">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </button>
-        </div>
-      </header>
-
-      {/* ===== Content ===== */}
-      <main className="flex-1 overflow-y-auto">
-        {tab === 'dashboard' && <DashboardView stats={stats} articles={articles} dailyData={dailyData} loading={loading} feedTotal={feedTotal} loadingMore={loadingMore} onLoadMore={loadMore} selectedDate={selectedDate} onDateChange={handleDateChange} />}
-        {tab === 'workspace' && (() => { window.location.href = '/workspace'; return null; })()}
-        {tab === 'knowledge' && <KnowledgeView />}
-      </main>
-    </div>
-  );
-}
-
-// ============ HELPERS ============
-function chunkArray<T>(arr: T[], size: number): T[][] {
-  const result: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) result.push(arr.slice(i, i + size));
-  return result.length > 0 ? result : [[]];
-}
-
-// ============ ROTATING PANEL ============
-function RotatingPanel({ title, pages, interval }: { title: string; pages: React.ReactNode[]; interval: number }) {
-  const [idx, setIdx] = useState(0);
-  const [fade, setFade] = useState(true);
-
-  useEffect(() => {
-    if (pages.length <= 1) return;
-    const timer = setInterval(() => {
-      setFade(false);
-      setTimeout(() => {
-        setIdx(prev => (prev + 1) % pages.length);
-        setFade(true);
-      }, 500);
-    }, interval);
-    return () => clearInterval(timer);
-  }, [pages.length, interval]);
-
-  return (
-    <div className="bg-white dark:bg-[#12121c] rounded-2xl border border-[#ececf0] dark:border-[#1e1e2e] p-4">
-      <div className="flex items-center justify-between mb-3">
-        <p className="text-[13px] font-bold text-[#1a1a2e] dark:text-white">{title}</p>
-        {pages.length > 1 && (
-          <div className="flex gap-1">
-            {pages.map((_, i) => (
-              <div key={i} className={`w-1.5 h-1.5 rounded-full transition-colors ${i === idx ? 'bg-[#3478f6]' : 'bg-[#e4e6ee]'}`} />
-            ))}
-          </div>
-        )}
-      </div>
-      <div className="relative overflow-hidden" style={{ perspective: '800px' }}>
-        <div className="transition-all duration-700 ease-in-out"
-          style={{
-            transform: fade ? 'rotateX(0deg)' : 'rotateX(90deg)',
-            transformOrigin: 'top center',
-            opacity: fade ? 1 : 0,
-          }}>
-          {pages[idx]}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============ TRENDING CHART ============
-function TrendingChart({ data }: { data: { time: string; value: number }[] }) {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const chartRef = useRef<any>(null);
-  const seriesRef = useRef<any>(null);
-  const [ready, setReady] = useState(false);
-
-  // Dynamically import and create chart
-  useEffect(() => {
-    if (!containerRef.current) return;
-    let cancelled = false;
-
-    import('lightweight-charts').then((mod) => {
-      if (cancelled || !containerRef.current) return;
-
-      const chart = mod.createChart(containerRef.current, {
-        height: containerRef.current.clientHeight || 200,
-        autoSize: true,
-        layout: {
-          background: { type: mod.ColorType.Solid, color: 'transparent' },
-          textColor: '#b0b0c0',
-          fontFamily: "-apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif",
-          fontSize: 11,
-        },
-        grid: { vertLines: { visible: false }, horzLines: { color: '#f0f1f5', style: 0 } },
-        rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.1, bottom: 0.05 } },
-        timeScale: { borderVisible: false, fixLeftEdge: true, fixRightEdge: true },
-        handleScroll: { mouseWheel: true, pressedMouseMove: true },
-        handleScale: { mouseWheel: true, pinch: true },
-        crosshair: {
-          vertLine: { color: '#3478f620', width: 1, style: 0, labelBackgroundColor: '#3478f6' },
-          horzLine: { color: '#3478f620', width: 1, style: 0, labelBackgroundColor: '#3478f6' },
-        },
-      });
-
-      const series = chart.addSeries(mod.AreaSeries, {
-        lineColor: '#3478f6', lineWidth: 2,
-        topColor: 'rgba(52, 120, 246, 0.18)', bottomColor: 'rgba(52, 120, 246, 0.02)',
-        crosshairMarkerRadius: 5, crosshairMarkerBorderColor: '#3478f6',
-        crosshairMarkerBackgroundColor: '#fff', crosshairMarkerBorderWidth: 2,
-      });
-
-      chartRef.current = chart;
-      seriesRef.current = series;
-      setReady(true);
-
-      // Remove logo
-      setTimeout(() => containerRef.current?.querySelector('#tv-attr-logo')?.remove(), 200);
-    });
-
-    return () => {
-      cancelled = true;
-      if (chartRef.current) {
-        try { chartRef.current.remove(); } catch {}
-        chartRef.current = null;
-        seriesRef.current = null;
-      }
-    };
-  }, []);
-
-  // Update data
-  useEffect(() => {
-    if (ready && seriesRef.current && data.length > 0) {
-      try {
-        seriesRef.current.setData(data);
-        chartRef.current?.timeScale().fitContent();
-      } catch {}
-    }
-  }, [data, ready]);
-
-  return <div ref={containerRef} className="mt-2 flex-1" style={{ width: '100%', minHeight: 160 }} />;
-}
-
-// ============ DASHBOARD ============
-function DashboardView({ stats, articles, dailyData, loading, feedTotal, loadingMore, onLoadMore, selectedDate, onDateChange }: { stats: Stats | null; articles: Article[]; dailyData: { time: string; value: number }[]; loading: boolean; feedTotal: number; loadingMore: boolean; onLoadMore: () => void; selectedDate: string; onDateChange: (date: string) => void }) {
-  const todayCount = stats?.today || (dailyData.length > 0 ? dailyData[dailyData.length - 1].value : 0);
-
-  const [dailyInsight, setDailyInsight] = useState('');
-  useEffect(() => {
-    api.getDailyInsight().then(d => {
-      if (d.insight) setDailyInsight(d.insight);
-    }).catch(() => {});
-  }, []);
-
-  const tagCount: Record<string, number> = {};
-  articles.forEach(a => a.tags.forEach(t => { tagCount[t] = (tagCount[t] || 0) + 1; }));
-  const trending = Object.entries(tagCount).sort((a, b) => b[1] - a[1]).slice(0, 9);
-  const insights = articles.filter(a => a.importance_score >= 0.5).slice(0, 6);
-
-  const [trendFilter, setTrendFilter] = useState(0);
-  const [selectedArticle, setSelectedArticle] = useState<any>(null);
-  const [articleLoading, setArticleLoading] = useState(false);
-  const [translatedContent, setTranslatedContent] = useState<string | null>(null);
-  const [translating, setTranslating] = useState(false);
-  const TREND_CAT_MAP: Record<number, string[]> = {
-    0: [], // 全部
-    1: ['model_release'], // 模型
-    2: ['paper', 'open_source', 'api_update', 'tutorial'], // 技术
-    3: ['product_launch', 'tool_review'], // 产品
-    4: ['funding', 'industry_report', 'market_data', 'policy'], // 商业
-    5: [], // 推特发言 - filter by X/Twitter source
+  // Load all data (unfiltered) for heat/keywords/topstory
+  const loadAll = async () => {
+    try {
+      // Fetch daily briefing for right panel
+      api.getDailyBriefing().then(d => { setBriefing(d); setBriefingLoading(false); }).catch(() => setBriefingLoading(false));
+      if (tab !== 'daily') {
+        api.getPeriodInsight(tab).then((d: any) => setPeriodInsight(d.insight || '')).catch(() => {});
+        api.getPeriodChanges(tab).then((d: any) => setPeriodChanges(d)).catch(() => {});
+      } else { setPeriodInsight(''); setPeriodChanges(null); }
+      const [allData, statsData, insightData] = await Promise.all([
+        api.getFeed({ limit: '500', page: '1', ...dateRange(tab) } as any),
+        api.getStats(),
+        api.getDailyInsight().catch(() => ({ insight: '', article_count: 0 })),
+      ]);
+      setAllArticles(allData.items || []);
+      setStats(statsData);
+      setInsight(insightData.insight || ''); setInsightRecommended(insightData.recommended || []);
+    } catch {}
   };
-  const filteredArticles = trendFilter === 0
-    ? articles
-    : trendFilter === 5
-    ? articles.filter(a => a.source_id.startsWith('G-X-') || a.source_id.startsWith('C-X-'))
-    : articles.filter(a => TREND_CAT_MAP[trendFilter]?.includes(a.category));
+  // Load filtered data for article grid
+  const loadFiltered = async () => {
+    try {
+      const feedData = await api.getFeed({ limit: '500', page: '1', ...dateRange(tab), ...(catFilter ? { category: catFilter } : {}) } as any);
+      setArticles(feedData.items || []);
+      setArticleCount(feedData.total || 0);
+    } catch {}
+  };
 
-  if (loading) return (
-    <div className="flex flex-col items-center justify-center h-full gap-5">
-      <svg width="56" height="48" viewBox="0 0 56 48" fill="none" className="animate-forge-anvil">
-        <path d="M12 30h32l3 6H9z" fill="url(#al)" />
-        <path d="M16 24h24a2 2 0 0 1 2 2v4H14v-4a2 2 0 0 1 2-2z" fill="url(#al)" />
-        <path d="M6 28c0-2 3-4 8-4h2v4z" fill="#3478f6" opacity="0.6" />
-        <rect x="18" y="36" width="20" height="4" rx="1" fill="#d0d5e0" />
-        <defs><linearGradient id="al" x1="9" y1="24" x2="47" y2="36"><stop stopColor="#3478f6"/><stop offset="1" stopColor="#8b5cf6"/></linearGradient></defs>
-      </svg>
-      <p className="text-[13px] font-medium" style={{ background: 'linear-gradient(135deg, #3478f6, #8b5cf6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-        正在锻造数据...
-      </p>
-    </div>
-  );
+  useEffect(() => { loadAll(); const t = setInterval(loadAll, 60000); return () => clearInterval(t); }, [tab]);
+  useEffect(() => { loadFiltered(); }, [tab, catFilter]);
+
+  // These use allArticles (unfiltered) - stable regardless of category filter
+  const topStories = useMemo(() => [...allArticles].filter(a => a.importance_score >= 0.5).slice(0, 8), [allArticles]);
+  const hero = topStories[heroIdx % Math.max(topStories.length, 1)] || allArticles[0];
+  const topHeat = useMemo(() => [...allArticles].sort((a,b) => b.importance_score - a.importance_score).slice(0, 5), [allArticles]);
+  const topKeywords = useMemo(() => {
+    const kw: Record<string, number> = {};
+    allArticles.forEach(a => a.tags?.forEach(t => { kw[t] = (kw[t] || 0) + 1; }));
+    return Object.entries(kw).sort((a,b) => b[1] - a[1]).slice(0, 20);
+  }, [allArticles]);
+  // These use articles (filtered by category)
+  const gridArticles = useMemo(() => {
+    let list = articles;
+    if (search.trim()) {
+      const q = search.trim().toLowerCase();
+      list = list.filter(a => 
+        a.title.toLowerCase().includes(q) ||
+        (a.tags && a.tags.some(t => t.toLowerCase().includes(q))) ||
+        (a.source_id && a.source_id.toLowerCase().includes(q))
+      );
+    }
+    return list;  // no cap; show all fetched articles
+  }, [articles, search]);
+  const cats = useMemo(() => stats ? Object.entries(stats.categories).sort((a,b) => b[1] - a[1]) : [], [stats]);
+
+  // Avoid flash of wrong tab on mount
+  if (!sideTabReady) {
+    return <div style={{ background: S.bg, minHeight: '100vh' }} />;
+  }
 
   return (
-    <div className="overflow-y-auto h-full p-6">
-      {/* Row 1: Index Card + Right Panel */}
-      <div className="flex gap-5 mb-6">
-        {/* Index Card */}
-        <div className="flex-1 min-w-0 bg-white dark:bg-[#12121c] rounded-2xl border border-[#ececf0] dark:border-[#1e1e2e] p-6 overflow-hidden flex flex-col">
-          <div className="flex items-start justify-between mb-6">
-            <div>
-              <h2 className="text-[26px] font-bold leading-tight"
-                style={{ background: 'linear-gradient(135deg, #1a1a2e, #3478f6, #8b5cf6)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-                AI 行业热度指数
-              </h2>
-            </div>
-            <div className="text-right">
-              <p className="text-[40px] font-bold text-[#3478f6] leading-none tabular-nums">{todayCount}</p>
-              <p className="text-[11px] text-[#b0b0c0] dark:text-[#666] mt-1">今日热点数量</p>
-            </div>
+    <div style={{ background: S.bg, minHeight: '100vh', fontFamily: S.sans, color: S.navy, display: 'flex' }}>
+      {/* ===== LEFT NAV (Column 1) ===== */}
+      <aside style={{ width: 170, minHeight: '100vh', borderRight: `1px solid ${S.border}`, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flexShrink: 0 }}>
+        {/* Logo */}
+        <div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '14px 20px', borderBottom: `1px solid ${S.border}` }}>
+            <svg width="24" height="24" viewBox="0 0 32 32" fill="none" stroke={S.navy} strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter">
+              <rect x="2" y="2" width="28" height="28" rx="2"/>
+              <path d="M9 22V10h10M9 16h8" fill="none"/>
+              <line x1="22" y1="10" x2="22" y2="22"/>
+            </svg>
+            <span style={{ fontFamily: S.serif, fontWeight: 800, fontSize: 17, letterSpacing: 3 }}>FORGE</span>
           </div>
-          <TrendingChart data={dailyData} />
-        </div>
-
-        {/* Right Panel */}
-        <div className="w-[260px] shrink-0 flex flex-col gap-4">
-          {/* AI 今日一句 */}
-          <div className="rounded-2xl overflow-hidden p-5 relative flex flex-col items-center justify-center text-center animate-bg-shift min-h-[100px]">
-            <div className="absolute inset-0 opacity-10">
-              {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="absolute w-1.5 h-1.5 bg-white dark:bg-[#12121c] rounded-full animate-float"
-                  style={{ left: `${10 + i * 15}%`, top: `${20 + (i % 3) * 25}%`, animationDelay: `${i * 0.8}s` }} />
-              ))}
-            </div>
-            <p className="relative text-[13px] text-white/90 leading-relaxed animate-text-shimmer bg-[length:200%_100%]"
-              style={{ backgroundImage: 'linear-gradient(90deg, rgba(255,255,255,0.9) 0%, rgba(200,220,255,1) 50%, rgba(255,255,255,0.9) 100%)', WebkitBackgroundClip: 'text', backgroundClip: 'text', color: 'transparent' }}>
-              {dailyInsight || '正在生成今日 AI 洞察...'}
-            </p>
-          </div>
-
-          {/* Hot News - rotate every 10s */}
-          <RotatingPanel title="AI 超级热门消息" interval={10000}
-            pages={chunkArray(insights, 2).map((group, pi) => (
-              <div key={pi} className="space-y-2.5">
-                {group.map((a) => (
-                  <div key={a.id} className="cursor-pointer hover:bg-[#f0f1f5] dark:hover:bg-[#1a1a28] rounded-lg p-1 -m-1 transition-colors" onClick={() => {
-                    setTranslatedContent(null); setTranslating(false); setArticleLoading(true);
-                    api.getArticle(a.id).then(detail => { setSelectedArticle(detail); setArticleLoading(false); }).catch(() => setArticleLoading(false));
-                  }}>
-                    <p className="text-[12px] font-semibold text-[#e53e3e] mb-1 line-clamp-1">{a.title}</p>
-                    <p className="text-[11px] text-[#8c8ca1] dark:text-[#888] leading-relaxed line-clamp-2">{srcLabel(a.source_id)}</p>
-                  </div>
-                ))}
-              </div>
-            ))}
-          />
-
-          {/* Keywords - rotate every 10s */}
-          <RotatingPanel title="AI 超级关键词" interval={10000}
-            pages={chunkArray(trending, 3).map((group, pi) => (
-              <div key={pi} className="space-y-1.5">
-                {group.map(([tag], i) => (
-                  <div key={tag} className="flex items-center gap-2.5 py-2 px-2.5 bg-[#fafbfd] dark:bg-[#14141e] rounded-lg">
-                    <span className="w-5 h-5 rounded-full border border-[#e4e6ee] flex items-center justify-center text-[9px] font-bold text-[#3478f6] bg-white dark:bg-[#12121c]">
-                      {String(pi * 3 + i + 1).padStart(2, '0')}
-                    </span>
-                    <span className="text-[12px] text-[#5a5a72] dark:text-[#aaa] flex-1"># {tag}</span>
-                    <svg className="w-3.5 h-3.5 text-[#34c759]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="2.5"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>
-                  </div>
-                ))}
-              </div>
-            ))}
-          />
-        </div>
-      </div>
-
-      {/* Articles - full width */}
-      <div className="flex items-center gap-2 mb-3">
-        <h3 className="text-[18px] font-semibold text-[#1a1a2e] dark:text-white">最新趋势动态</h3>
-        <span className="text-[12px] text-[#b0b0c0] dark:text-[#666]">{feedTotal} 条</span>
-      </div>
-      {/* Date chips + Category filter in one row */}
-      <div className="flex items-center justify-between gap-4 mb-4">
-        {/* Left: date chips - compact single-line */}
-        <div className="flex gap-1.5 overflow-x-auto shrink-0">
-          <button onClick={() => onDateChange('')}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] transition-all shrink-0 ${
-              !selectedDate ? 'bg-[#3478f6] text-white shadow-sm' : 'bg-white dark:bg-[#12121c] border border-[#ececf0] dark:border-[#1e1e2e] text-[#5a5a72] dark:text-[#aaa] hover:border-[#3478f6] hover:text-[#3478f6]'
-            }`}>
-            <span className="font-medium">全部</span>
-            <span className={`font-semibold ${!selectedDate ? 'text-white' : 'text-[#1a1a2e] dark:text-white'}`}>
-              {dailyData.slice(-7).reduce((s, d) => s + d.value, 0)}
-            </span>
-          </button>
-          {dailyData.slice(-7).map(d => {
-            const isSelected = selectedDate === d.time;
-            const dayLabel = new Date(d.time + 'T00:00:00').toLocaleDateString('zh-CN', { month: 'numeric', day: 'numeric' });
-            return (
-              <button key={d.time} onClick={() => onDateChange(isSelected ? '' : d.time)}
-                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] transition-all shrink-0 ${
-                  isSelected ? 'bg-[#3478f6] text-white shadow-sm' : 'bg-white dark:bg-[#12121c] border border-[#ececf0] dark:border-[#1e1e2e] text-[#5a5a72] dark:text-[#aaa] hover:border-[#3478f6] hover:text-[#3478f6]'
-                }`}>
-                <span className="font-medium">{dayLabel}</span>
-                <span className={`font-semibold ${isSelected ? 'text-white' : 'text-[#1a1a2e] dark:text-white'}`}>{d.value}</span>
+          {/* Nav items */}
+          <div style={{ paddingTop: 8 }}>
+            {[
+              { key: 'aggregation', label: '信息聚合' },
+              { key: 'processing', label: '信息处理' },
+              { key: 'knowledge', label: '知识库' },
+              { key: 'api', label: '各类接口' },
+            ].map(item => (
+              <button key={item.key} onClick={() => setSideTab(item.key as any)} style={{
+                display: 'block', width: '100%', padding: '11px 20px',
+                background: sideTab === item.key ? '#f0eeea' : 'transparent',
+                color: S.navy,
+                border: 'none', borderLeft: sideTab === item.key ? `3px solid ${S.navy}` : '3px solid transparent',
+                cursor: 'pointer', fontSize: 15, fontWeight: sideTab === item.key ? 800 : 400,
+                fontFamily: S.sans, textAlign: 'left', letterSpacing: '0.03em',
+              }}>
+                {item.label}
               </button>
-            );
-          })}
-        </div>
-        {/* Right: category filter */}
-        <div className="flex items-center gap-1 shrink-0">
-          {['全部', '模型', '技术', '产品', '商业', '推特发言'].map((label, i) => (
-            <button key={label} onClick={() => setTrendFilter(i)}
-              className={`px-3 py-1.5 rounded-lg text-[12px] transition-colors ${
-                trendFilter === i ? 'bg-[#3478f6] text-white font-medium' : 'text-[#8c8ca1] dark:text-[#888] hover:bg-[#f0f1f5] dark:hover:bg-[#1a1a28]'
-              }`}>{label}</button>
-          ))}
-        </div>
-      </div>
-      <div className="space-y-3 pb-6">
-        {filteredArticles.map(a => (
-          <div key={a.id} onClick={() => {
-            setArticleLoading(true);
-            setTranslatedContent(null); setTranslating(false);
-            api.getArticle(a.id).then(detail => { setSelectedArticle(detail); setArticleLoading(false); }).catch(() => setArticleLoading(false));
-          }}
-            className="flex gap-4 bg-white dark:bg-[#12121c] rounded-2xl border border-[#ececf0] dark:border-[#1e1e2e] px-5 py-4 hover:shadow-md hover:border-[#dcdce4] transition-all group cursor-pointer">
-            <div className="shrink-0 mt-0.5">
-              <CategoryIcon category={a.category} />
-            </div>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 mb-1">
-                <span className="text-[10px] font-medium px-2 py-[2px] rounded-full"
-                  style={{ color: CAT_COLORS[a.category] || '#3478f6', background: (CAT_COLORS[a.category] || '#3478f6') + '15' }}>
-                  {CAT_LABELS[a.category] || a.category}
-                </span>
-                <span className="text-[10px] text-[#b0b0c0] dark:text-[#666]">{timeAgo(a.published_at)}</span>
-                {a.importance_score >= 0.6 && (
-                  <span className="text-[10px] font-medium px-1.5 py-[1px] rounded-full bg-[#ef4444]/10 text-[#ef4444]">🔥 热门</span>
-                )}
-              </div>
-              <h4 className="text-[14px] font-medium text-[#1a1a2e] dark:text-white leading-snug line-clamp-2 group-hover:text-[#3478f6] transition-colors mb-1.5">
-                {a.title}
-              </h4>
-              <div className="flex items-center gap-2 text-[11px] text-[#8c8ca1] dark:text-[#888] mb-1.5">
-                <span>{srcLabel(a.source_id)}</span>
-                {a.author && <><span className="text-[#d4d4d8]">·</span><span>{a.author}</span></>}
-                <span className="text-[#d4d4d8]">·</span>
-                <span>重要性 {a.importance_score.toFixed(2)}</span>
-                {a.content_signal != null && <><span className="text-[#d4d4d8]">·</span><span>信号 {a.content_signal.toFixed(2)}</span></>}
-              </div>
-              {a.tags.length > 0 && (
-                <div className="flex flex-wrap gap-1.5">
-                  {a.tags.slice(0, 5).map(t => (
-                    <span key={t} className="text-[10px] px-2 py-[2px] rounded-full bg-[#f0f1f5] dark:bg-[#1a1a28] text-[#666]">{t}</span>
-                  ))}
-                </div>
-              )}
-            </div>
+            ))}
           </div>
-        ))}
-        {articles.length < feedTotal && (
-          <button onClick={onLoadMore} disabled={loadingMore}
-            className="w-full py-3 rounded-xl text-[13px] font-medium text-[#3478f6] bg-[#3478f608] border border-[#3478f620] hover:bg-[#3478f615] transition-colors disabled:opacity-50">
-            {loadingMore ? '加载中...' : `加载更多（已显示 ${filteredArticles.length} / ${feedTotal} 条）`}
-          </button>
+        </div>{/* end top section */}
+
+      </aside>
+
+      {/* ===== RIGHT SECTION (Column 2+3): Header + Content ===== */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+        {/* Header - only show for aggregation */}
+        {sideTab === 'aggregation' && (
+          <header style={{ background: S.bg, borderBottom: `1px solid ${S.border}`, display: 'flex', alignItems: 'center', padding: '10px 32px', height: 52, flexShrink: 0 }}>
+            <nav style={{ display: 'flex', gap: 28, flex: 1 }}>
+              {(['daily','weekly','monthly'] as const).map(t => (
+                <button key={t} onClick={() => setTab(t)} style={{
+                  background: 'none', border: 'none', cursor: 'pointer', fontFamily: S.sans,
+                  fontSize: 14, fontWeight: tab === t ? 600 : 400, color: S.navy, padding: '4px 0',
+                  borderBottom: tab === t ? '2px solid #1a2332' : '2px solid transparent',
+                }}>{t === 'daily' ? '今日' : t === 'weekly' ? '本周' : '本月'}</button>
+              ))}
+            </nav>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div style={{ width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={S.navy} strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><rect x="8" y="3" width="8" height="8"/></svg>
+              </div>
+            </div>
+          </header>
         )}
-        {articles.length > 0 && articles.length >= feedTotal && (
-          <p className="text-center text-[12px] text-[#b0b0c0] dark:text-[#666] py-3">已显示全部 {feedTotal} 条新闻</p>
-        )}
-      </div>
 
-      {/* Article Detail Modal */}
-      {selectedArticle && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={e => { if (e.target === e.currentTarget) setSelectedArticle(null); }}>
-          <div className="bg-white dark:bg-[#12121c] rounded-2xl max-w-[760px] w-full max-h-[85vh] overflow-y-auto shadow-2xl" onClick={e => e.stopPropagation()}>
-            <div className="sticky top-0 bg-white dark:bg-[#12121c] border-b border-[#ececf0] dark:border-[#1e1e2e] px-8 py-5 flex items-start justify-between z-10">
-              <div className="flex-1 min-w-0 pr-4">
-                <h2 className="text-[20px] font-semibold text-[#1a1a2e] dark:text-white leading-snug mb-3">{selectedArticle.title}</h2>
-                <div className="flex items-center gap-3 flex-wrap text-[12px] text-[#8c8ca1] dark:text-[#888]">
-                  <span className="text-[11px] font-medium px-2 py-[2px] rounded-full"
-                    style={{ color: CAT_COLORS[selectedArticle.category] || '#3478f6', background: (CAT_COLORS[selectedArticle.category] || '#3478f6') + '15' }}>
-                    {CAT_LABELS[selectedArticle.category] || selectedArticle.category}
-                  </span>
-                  <span>{srcLabel(selectedArticle.source_id)}</span>
-                  {selectedArticle.author && <span>{selectedArticle.author}</span>}
-                  {selectedArticle.language && <span>{selectedArticle.language === 'en' ? '英文' : selectedArticle.language === 'zh' ? '中文' : selectedArticle.language}</span>}
-                  {selectedArticle.published_at && <span>{new Date(selectedArticle.published_at).toLocaleString('zh-CN')}</span>}
-                </div>
-                <div className="flex items-center gap-3 flex-wrap text-[12px] text-[#8c8ca1] dark:text-[#888] mt-1.5">
-                  <span>重要性 {selectedArticle.importance_score?.toFixed(2)}</span>
-                  {selectedArticle.content_signal != null && <span>内容信号 {selectedArticle.content_signal?.toFixed(2)}</span>}
-                  {selectedArticle.collected_at && <span>采集于 {new Date(selectedArticle.collected_at).toLocaleString('zh-CN')}</span>}
-                  {selectedArticle.tagged_at && <span>标签于 {new Date(selectedArticle.tagged_at).toLocaleString('zh-CN')}</span>}
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0 mt-1">
-                {selectedArticle.content && (selectedArticle.content.replace(/[^a-zA-Z]/g, '').length > selectedArticle.content.length * 0.3) && (
-                  <button onClick={async () => {
-                    if (translatedContent) { setTranslatedContent(null); return; }
-                    setTranslating(true); setTranslatedContent('');
-                    try {
-                      const res = await api.translate(selectedArticle.content);
-                      const reader = res.body?.getReader();
-                      const decoder = new TextDecoder();
-                      let buf = '';
-                      while (reader) {
-                        const { done, value } = await reader.read();
-                        if (done) break;
-                        const chunk = decoder.decode(value);
-                        for (const line of chunk.split('\n')) {
-                          if (line.startsWith('data: ')) {
-                            try {
-                              const d = JSON.parse(line.slice(6));
-                              if (d.text) { buf += d.text; setTranslatedContent(buf); }
-                            } catch {}
-                          }
-                        }
-                      }
-                    } catch {} finally { setTranslating(false); }
-                  }}
-                    className={`px-3 py-1.5 rounded-lg text-[12px] font-medium transition-colors ${translatedContent ? 'bg-[#3478f6] text-white' : 'bg-[#f0f1f5] dark:bg-[#1a1a28] text-[#555] hover:bg-[#e4e6ee] dark:hover:bg-[#24243a]'}`}>
-                    {translating ? '翻译中...' : translatedContent ? '查看原文' : '翻译为中文'}
-                  </button>
-                )}
-                <button onClick={() => setSelectedArticle(null)} className="text-[#8c8ca1] dark:text-[#888] hover:text-[#1a1a2e] text-[22px] leading-none">&times;</button>
-              </div>
-            </div>
-            <div className="px-8 py-6">
-              {selectedArticle.tags?.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-5">
-                  {selectedArticle.tags.map((t: string) => (
-                    <span key={t} className="text-[11px] px-2.5 py-1 rounded-full bg-[#f0f1f5] dark:bg-[#1a1a28] text-[#555]">{t}</span>
-                  ))}
-                </div>
-              )}
-              <div className="text-[15px] leading-[1.9] text-[#333]">
-                {(() => {
-                  const text = translatedContent || selectedArticle.content || '暂无正文';
-                  const hasHtml = /<(p|h[1-6]|ul|ol|blockquote|pre|table)\b/i.test(text);
-                  const proseClass = "prose prose-sm max-w-none [&_p]:mb-4 [&_p]:text-[15px] [&_p]:leading-[1.9] [&_h1]:text-[22px] [&_h1]:font-bold [&_h1]:mt-6 [&_h1]:mb-3 [&_h2]:text-[18px] [&_h2]:font-semibold [&_h2]:mt-6 [&_h2]:mb-3 [&_h3]:text-[16px] [&_h3]:font-semibold [&_h3]:mt-5 [&_h3]:mb-2 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:mb-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:mb-4 [&_li]:mb-1.5 [&_blockquote]:border-l-[3px] [&_blockquote]:border-[#3478f6] [&_blockquote]:pl-4 [&_blockquote]:text-[#666] [&_blockquote]:italic [&_blockquote]:my-4 [&_pre]:bg-[#f5f6fa] [&_pre]:p-4 [&_pre]:rounded-lg [&_pre]:overflow-x-auto [&_pre]:text-[13px] [&_code]:bg-[#f0f1f5] [&_code]:px-1.5 [&_code]:py-0.5 [&_code]:rounded [&_code]:text-[13px] [&_a]:text-[#3478f6] [&_a]:underline [&_img]:max-w-full [&_img]:rounded-lg [&_img]:my-4 [&_hr]:my-6 [&_hr]:border-[#e5e7eb]";
-                  if (hasHtml) {
-                    return <div dangerouslySetInnerHTML={{ __html: text }} className={proseClass} />;
-                  }
-                  // Check for Markdown (from Jina Reader)
-                  const hasMd = /^#{1,6}\s|\*\*|^\- |\!\[|\[.+\]\(.+\)|```/m.test(text);
-                  if (hasMd) {
-                    return <div dangerouslySetInnerHTML={{ __html: mdToHtml(text) }} className={proseClass} />;
-                  }
-                  return text.split(/\n{2,}|\n/).filter((p: string) => p.trim()).map((p: string, i: number) => (
-                    <p key={i} className="mb-4" style={{ textIndent: '2em' }}>{p.trim()}</p>
-                  ));
-                })()}
-              </div>
-              <a href={selectedArticle.url} target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 mt-6 px-5 py-2.5 rounded-lg text-[13px] font-medium text-[#3478f6] bg-[#3478f610] border border-[#3478f630] hover:bg-[#3478f620] transition-colors">
-                🔗 打开原文
-              </a>
+        {/* Content area - fills remaining height */}
+        {sideTab === 'processing' ? (
+          <div style={{ flex: 1, overflow: 'hidden' }}>
+            <iframe src="/workspace?from=aggregation" style={{ width: '100%', height: '100%', border: 'none', display: 'block' }} key={sideTab === 'processing' ? 'open' : 'closed'} />
+          </div>
+        ) : sideTab === 'knowledge' ? (
+          <div style={{ flex: 1, padding: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: S.gray }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 48, marginBottom: 16 }}>📚</div>
+              <div style={{ fontFamily: S.serif, fontSize: 24, fontWeight: 700, color: S.navy, marginBottom: 8 }}>知识库</div>
+              <div style={{ fontSize: 14 }}>管理和检索您的 AI 知识资产，即将上线</div>
             </div>
           </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-// ============ WORKSPACE ============
-function WorkspaceView() {
-  const readLS = (): Workspace[] => {
-    try { return JSON.parse(localStorage.getItem('forge_workspaces') || '[]'); } catch { return []; }
-  };
-  const [wsTab, setWsTab] = useState(0);
-  const workspaces = readLS();
-  const handleNew = () => {
-    const id = `ws-${Date.now()}`;
-    localStorage.setItem('forge_workspaces', JSON.stringify([...workspaces, { id, name: `工作台 ${workspaces.length + 1}`, cards: [], camera: { x: 0, y: 0, z: 1 } }]));
-    localStorage.setItem('forge_active_ws', id);
-    window.location.href = '/workspace';
-  };
-  const openWs = (id: string) => { localStorage.setItem('forge_active_ws', id); window.location.href = '/workspace'; };
-
-  const gradients = [
-    'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-    'linear-gradient(135deg, #0ea5e9 0%, #3478f6 100%)',
-    'linear-gradient(135deg, #f97316 0%, #ef4444 100%)',
-    'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-    'linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%)',
-    'linear-gradient(135deg, #1a1a2e 0%, #3478f6 100%)',
-  ];
-
-  return (
-    <div className="h-full overflow-y-auto">
-      {/* Hero */}
-      <div className="px-8 pt-8 pb-6">
-        <div className="flex items-end justify-between mb-2">
-          <div>
-            <p className="text-[11px] text-[#8c8ca1] dark:text-[#888] uppercase tracking-widest mb-1">Workspace</p>
-            <h2 className="text-[28px] font-bold text-[#1a1a2e] dark:text-white leading-tight">工作区</h2>
+        ) : sideTab === 'api' ? (
+          <div style={{ flex: 1, padding: '60px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: S.gray }}>
+            <div style={{ textAlign: 'center' }}>
+              <div style={{ fontSize: 48, marginBottom: 16 }}>🔌</div>
+              <div style={{ fontFamily: S.serif, fontSize: 24, fontWeight: 700, color: S.navy, marginBottom: 8 }}>各类接口</div>
+              <div style={{ fontSize: 14 }}>API 管理与数据对接配置，即将上线</div>
+            </div>
           </div>
-          <button onClick={handleNew}
-            className="flex items-center gap-2 px-5 py-2.5 text-[13px] font-medium rounded-xl transition-all text-white hover:shadow-lg hover:shadow-[#3478f6]/20"
-            style={{ background: 'linear-gradient(135deg, #3478f6, #8b5cf6)' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><path d="M12 5v14M5 12h14" /></svg>
-            新建工作区
-          </button>
-        </div>
-        <p className="text-[13px] text-[#8c8ca1] dark:text-[#888]">你的 AI 信息工作台，在这里整理、分析、创作</p>
-      </div>
+        ) : (
+        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        <main style={{ flex: 1, padding: '32px 40px', overflow: 'auto' }}>
 
-      {/* Tabs */}
-      <div className="px-8 flex items-center gap-6 border-b border-[#ececf0] dark:border-[#1e1e2e]">
-        {['最近使用', '全部工作区', '已归档'].map((label, i) => (
-          <button key={label} onClick={() => setWsTab(i)}
-            className={`pb-3 text-[13px] transition-colors border-b-2 ${
-              wsTab === i ? 'text-[#1a1a2e] dark:text-white font-medium border-[#3478f6]' : 'text-[#8c8ca1] dark:text-[#888] border-transparent hover:text-[#5a5a72]'
-            }`}>{label}</button>
-        ))}
-        <div className="flex-1" />
-        <div className="flex items-center gap-2 pb-3">
-          <button className="w-8 h-8 rounded-lg bg-[#f0f1f5] dark:bg-[#1a1a28] flex items-center justify-center text-[#8c8ca1] dark:text-[#888] hover:bg-[#e4e6ee] dark:hover:bg-[#24243a] transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-          </button>
-          <button className="w-8 h-8 rounded-lg flex items-center justify-center text-[#b0b0c0] dark:text-[#666] hover:bg-[#f0f1f5] dark:hover:bg-[#1a1a28] transition-colors">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>
-          </button>
-        </div>
-      </div>
+          {/* spacer */}
+          <div style={{ marginBottom: 8 }} />
 
-      {/* Grid */}
-      <div className="px-8 py-6">
-        <div className="grid grid-cols-4 gap-5">
-          {workspaces.map((ws, wi) => (
-            <div key={ws.id} onClick={() => openWs(ws.id)}
-              className="cursor-pointer rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-300 group bg-white dark:bg-[#12121c] border border-[#ececf0] dark:border-[#1e1e2e] hover:border-transparent">
-              {/* Preview */}
-              <div className="h-[180px] relative overflow-hidden">
-                {ws.cards.length === 0 ? (
-                  <div className="w-full h-full flex items-center justify-center" style={{ background: gradients[wi % gradients.length] }}>
-                    <div className="text-white/30">
-                      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          {/* ===== AI Development Pulse ===== */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 300px', gap: 28, marginBottom: 48, alignItems: 'stretch' }}>
+            {/* LEFT COLUMN - single flex column */}
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+
+              {/* Tab-specific hero section */}
+              {tab === 'daily' ? (
+                <>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <span style={{ fontFamily: S.serif, fontSize: 24, fontWeight: 700, color: S.navy }}>AI 发展历程</span>
+                    <span style={{ fontSize: 10, color: S.gray }}>更新于 {new Date().toLocaleDateString('zh-CN')}</span>
+                  </div>
+                  <div style={{ position: 'relative', marginBottom: 12, marginTop: 8, cursor: 'pointer' }}
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      const pct = ((e.clientX - rect.left) / rect.width) * 100;
+                      const closest = PHASES.reduce((prev, curr, idx) => Math.abs(curr.pct - pct) < Math.abs(PHASES[prev].pct - pct) ? idx : prev, 0);
+                      setPhaseIdx(closest);
+                    }}>
+                    <div style={{ height: 10, background: S.border, position: 'relative' }}>
+                      <div style={{ height: '100%', width: `${currentPhase.pct}%`, background: `linear-gradient(90deg, ${S.navy} 0%, ${S.coral} 100%)`, transition: 'width 0.3s' }}/>
+                      <div style={{ position: 'absolute', top: -6, left: `${currentPhase.pct}%`, width: 22, height: 22, background: S.coral, borderRadius: 5, border: '3px solid #fff', boxShadow: '0 0 0 1.5px ' + S.coral, transform: 'translateX(-50%)', transition: 'left 0.3s', cursor: 'grab' }}/>
                     </div>
                   </div>
-                ) : (
-                  <div className="w-full h-full relative" style={{ background: gradients[wi % gradients.length] }}>
-                    <div className="absolute inset-2 bg-white/95 rounded-lg overflow-hidden" style={{ transform: 'scale(0.9)', transformOrigin: 'center' }}>
-                      <div className="p-3" style={{ transform: 'scale(0.4)', transformOrigin: 'top left' }}>
-                        {ws.cards.slice(0, 8).map(card => (
-                          <div key={card.id} className="absolute rounded bg-white dark:bg-[#12121c] border border-[#e4e6ee] shadow-sm"
-                            style={{ left: card.x + 100, top: card.y + 40, width: card.type === 'category' ? 380 : 240, height: 70 }}>
-                            <div className="px-2.5 py-2">
-                              <div className="w-14 h-1.5 bg-[#e4e6ee] rounded-full mb-1" />
-                              <div className="w-20 h-1 bg-[#f0f1f5] dark:bg-[#1a1a28] rounded-full" />
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, letterSpacing: '0.05em', fontWeight: 600, marginBottom: 24 }}>
+                    {PHASES.map((p, i) => (
+                      <span key={p.label} onClick={() => setPhaseIdx(i)} style={{ cursor: 'pointer', transition: 'color 0.2s', color: i === phaseIdx ? S.coral : i < phaseIdx ? S.navy : '#ccc', fontWeight: i === phaseIdx ? 800 : 600 }}>{p.label}</span>
+                    ))}
+                  </div>
+                  <div style={{ background: S.accent, borderRadius: 2, padding: '24px 28px', marginBottom: 24, color: '#fff', transition: 'all 0.3s' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 14 }}>
+                      <span style={{ background: phaseIdx === 4 ? S.coral : '#4a5568', color: '#fff', padding: '4px 12px', borderRadius: 2, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}>{phaseIdx === 4 ? '当前阶段' : phaseIdx < 4 ? '已过去' : '未来'}</span>
+                      <span style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700 }}>{currentPhase.title}</span>
+                    </div>
+                    <p style={{ fontSize: 14, opacity: 0.85, lineHeight: 1.7, margin: '0 0 16px' }}>{currentPhase.desc}</p>
+                    <div style={{ fontSize: 12, opacity: 0.6 }}>关键词: {currentPhase.keywords}</div>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Weekly/Monthly retrospective hero */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                    <span style={{ fontFamily: S.serif, fontSize: 24, fontWeight: 700, color: S.navy }}>
+                      {tab === 'weekly' ? '本周回顾' : '本月盘点'}
+                    </span>
+                    <span style={{ fontSize: 10, color: S.gray }}>
+                      {dateRange(tab).since} — {dateRange(tab).until || new Date().toISOString().split('T')[0]}
+                    </span>
+                  </div>
+                  {/* Period changes - AI weekly/monthly changes */}
+                  <div style={{ background: S.accent, borderRadius: 2, padding: '28px 32px', marginBottom: 24, color: '#fff' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                      <span style={{ background: S.coral, color: '#fff', padding: '4px 12px', borderRadius: 2, fontSize: 10, fontWeight: 700, letterSpacing: '0.1em' }}>
+                        {tab === 'weekly' ? '过去 7 天' : '过去 30 天'}
+                      </span>
+                      <span style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700 }}>
+                        {tab === 'weekly' ? 'AI 领域周变化' : 'AI 领域月变化'}
+                      </span>
+                    </div>
+                    {periodChanges?.headline && (
+                      <p style={{ fontFamily: S.serif, fontStyle: 'italic', fontSize: 15, lineHeight: 1.6, margin: '0 0 20px', opacity: 0.95, paddingBottom: 16, borderBottom: '1px solid rgba(255,255,255,0.15)' }}>
+                        &ldquo;{periodChanges.headline}&rdquo;
+                      </p>
+                    )}
+                    {periodChanges?.changes?.length > 0 ? (
+                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 20 }}>
+                        {periodChanges.changes.map((ch: any, i: number) => (
+                          <div key={i} style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                            <span style={{ fontFamily: S.serif, fontSize: 22, fontWeight: 700, color: S.coral, lineHeight: 1, minWidth: 30 }}>{String(i + 1).padStart(2, '0')}</span>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 0, color: '#fff' }}>{ch.title}</div>
                             </div>
                           </div>
                         ))}
                       </div>
+                    ) : (
+                      <div style={{ fontSize: 12, opacity: 0.6, fontStyle: 'italic' }}>正在生成{tab === 'weekly' ? '本周' : '本月'}变化总结...</div>
+                    )}
+                  </div>
+                </>
+              )}
+
+              {/* {tab === "daily" ? "AI 今日关键词" : tab === "weekly" ? "本周热词" : "本月热词"} */}
+              <div style={{ marginBottom: 28 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                  <span style={{ fontSize: 11, fontWeight: 700, color: S.gray }}>{tab === "daily" ? "AI 今日关键词" : tab === "weekly" ? "本周热词" : "本月热词"}</span>
+                  <span style={{ fontSize: 10, color: S.gray }}>({stats?.today || 0} articles)</span>
+                </div>
+                <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {topKeywords.map(([kw, cnt], i) => {
+                    const maxCnt = topKeywords[0]?.[1] || 1;
+                    const intensity = Math.max(0.15, (cnt as number) / (maxCnt as number));
+                    return (
+                      <div key={kw} onClick={() => {
+                        setHoveredArticle(null);
+                        const matched = allArticles.filter(a => a.tags?.includes(kw as string)).sort((a,b) => b.importance_score - a.importance_score);
+                        setKeywordArticles({ keyword: kw as string, items: matched });
+                      }} style={{
+                        padding: '6px 12px', borderRadius: 2, cursor: 'pointer',
+                        background: i < 3 ? S.coral : `rgba(26,35,50,${intensity})`,
+                        color: i < 3 || intensity > 0.4 ? '#fff' : S.navy,
+                        fontSize: 12, fontWeight: 600, letterSpacing: '0.02em',
+                        transition: 'all 0.15s',
+                      }}>
+                        {kw} {cnt as number}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* TOP STORY */}
+              {hero && (
+                <div style={{ borderTop: `1px solid ${S.border}`, paddingTop: 28 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
+                    <span style={{ fontSize: 11, letterSpacing: '0.12em', fontWeight: 700, color: S.gray }}>TOP STORY</span>
+                    <span style={{ background: S.accent, color: '#fff', padding: '2px 8px', borderRadius: 2, fontSize: 9, fontWeight: 700 }}>{CAT_EN[hero.category] || hero.category}</span>
+                    <span style={{ fontSize: 11, color: S.gray }}>{timeAgo(hero.published_at)}</span>
+                    <span style={{ fontSize: 10, color: S.gray, marginLeft: 'auto' }}>{hero.source_id.replace(/^[GC]-/, '').replace(/-/g, ' ')}</span>
+                  </div>
+                  <h2 style={{ fontFamily: S.serif, fontSize: 32, fontWeight: 700, lineHeight: 1.2, margin: '0 0 20px', minHeight: '2.4em', display: 'flex', alignItems: 'center' }}>{hero.title}</h2>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
+                    {hero.tags?.slice(0, 5).map(tag => (
+                      <span key={tag} style={{ fontSize: 13, color: S.coral, border: `1px solid ${S.coral}33`, padding: '4px 12px', borderRadius: 2 }}>{tag}</span>
+                    ))}
+                    <span style={{ fontSize: 13, color: S.gray, marginLeft: 8 }}>Heat: {(hero.importance_score * 10).toFixed(1)}/10</span>
+                  </div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    <button onClick={() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); api.getArticle(hero.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }} style={{ padding: '10px 24px', background: S.accent, color: '#fff', borderRadius: 2, fontSize: 14, fontWeight: 700, cursor: 'pointer', border: 'none' }}>阅读</button>
+                    <button onClick={() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(true); api.getArticle(hero.id).then(d => { setArticleDetail({...d, _showSummary: true}); setDetailLoading(false); const txt = d.content || hero.title || ''; const apiBase = (typeof window !== 'undefined' && window.location.origin) || ''; window.fetch(apiBase + '/api/v1/generate/article', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ model: 'gemini-3.1-flash-lite-preview', prompt: '\u8bf7\u7528\u4e2d\u6587\u7528 3-5 \u53e5\u8bdd\u6458\u8981\u4ee5\u4e0b\u5185\u5bb9\u7684\u6838\u5fc3\u8981\u70b9\uff0c\u7b80\u6d01\u4e13\u4e1a\uff1a\n\n' + txt.slice(0, 4000) }) }).then(r => r.body!.getReader()).then(async reader => { let result = ''; const decoder = new TextDecoder(); while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); for (const line of chunk.split('\n')) { if (line.startsWith('data: ')) { try { const dd = JSON.parse(line.slice(6)); if (dd.text) { result += dd.text; setSummaryText(result); } } catch {} } } } setSummaryLoading(false); }).catch(() => setSummaryLoading(false)); }).catch(() => setDetailLoading(false)); }} style={{ padding: '10px 18px', border: `1.5px solid ${S.navy}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.navy, background: 'transparent' }}>内容摘要</button>
+                    <a href="/workspace" style={{ padding: '10px 18px', border: `1.5px solid ${S.border}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.gray, background: 'transparent', textDecoration: 'none' }}>信息处理</a>
+                    <button style={{ padding: '10px 18px', border: `1.5px solid ${S.border}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.gray, background: 'transparent' }}>☆ 收藏</button>
+                  </div>
+                </div>
+              )}
+
+              {/* Pager - pushed to bottom via marginTop auto */}
+              <div style={{ marginTop: 'auto', paddingTop: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <button onClick={() => setHeroIdx(prev => (prev - 1 + topStories.length) % topStories.length)} style={{ width: 28, height: 28, borderRadius: 4, border: `1px solid ${S.border}`, background: 'transparent', cursor: 'pointer', fontSize: 14, color: S.navy, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>&#8249;</button>
+                  <span style={{ fontSize: 11, color: S.gray }}>{heroIdx + 1} / {topStories.length}</span>
+                  <button onClick={() => setHeroIdx(prev => (prev + 1) % topStories.length)} style={{ width: 28, height: 28, borderRadius: 4, border: `1px solid ${S.border}`, background: 'transparent', cursor: 'pointer', fontSize: 14, color: S.navy, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>&#8250;</button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Heat Score + Insight - sticky */}
+            <div style={{ display: 'flex', flexDirection: "column", gap: 20, height: "100%" }}>
+              {/* 热度排行 */}
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 4, padding: 20 }}>
+                <h3 style={{ fontFamily: S.serif, fontStyle: 'italic', fontSize: 16, margin: '0 0 16px', fontWeight: 600 }}>热度排行</h3>
+                {topHeat.map((a, i) => (
+                  <a key={a.id} href={a.url} onClick={(e) => { e.preventDefault(); setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }} style={{ display: 'flex', gap: 10, marginBottom: 14, textDecoration: 'none', color: S.navy, alignItems: 'flex-start', cursor: 'pointer' }}>
+                    <span style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, color: S.coral, lineHeight: 1, minWidth: 24 }}>
+                      {String(i + 1).padStart(2, '0')}
+                    </span>
+                    <div>
+                      <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.3, marginBottom: 2 }}>{a.title.length > 50 ? a.title.slice(0, 50) + '...' : a.title}</div>
+                      <div style={{ fontSize: 11, color: S.gray }}>热度: {(a.importance_score * 10).toFixed(1)}/10</div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+
+              {/* AI 每日洞察 */}
+              {insight && tab === 'daily' && (
+                <div style={{ background: S.coral, borderRadius: 4, padding: 20, color: '#fff', display: 'flex', flexDirection: "column", flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <span style={{ fontSize: 14 }}>✦</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em' }}>AI 每日洞察</span>
+                  </div>
+                  <p style={{ fontFamily: S.serif, fontStyle: 'italic', fontSize: 15, lineHeight: 1.6, margin: '0 0 14px', opacity: 0.95 }}>
+                    &ldquo;{insight}&rdquo;
+                  </p>
+                  {(() => {
+                    const heatIds = new Set(topHeat.map(h => h.id));
+                    const pick = insightRecommended.find((r: any) => !heatIds.has(r.id)) || insightRecommended[0];
+                    if (!pick) return null;
+                    return (
+                      <div style={{ borderTop: '1px solid rgba(255,255,255,0.25)', paddingTop: 14, marginTop: 16 }}>
+                        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 10, opacity: 0.85 }}>推荐内容</div>
+                        <div onClick={() => { const fakeArticle = { id: pick.id, title: pick.title, url: '', source_id: pick.source_id, category: pick.category, tags: [], importance_score: pick.importance_score, published_at: null }; setHoveredArticle(fakeArticle as any); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); api.getArticle(pick.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                          style={{ cursor: 'pointer' }}>
+                          <div style={{ fontFamily: S.serif, fontSize: 13, fontWeight: 700, lineHeight: 1.4, marginBottom: 6, color: '#fff' }}>{pick.title}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, opacity: 0.8 }}>
+                            <span>{pick.category_label}</span>
+                            <span>·</span>
+                            <span>重要度 {(pick.importance_score * 10).toFixed(1)}</span>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+                    <span style={{ fontSize: 10, opacity: 0.75 }}>基于 {stats?.today || 0} 篇文章分析</span>
+                  </div>
+                </div>
+              )}
+              {/* Weekly/Monthly summary card */}
+              {tab !== 'daily' && articles.length > 0 && (
+                <div style={{ background: S.coral, borderRadius: 4, padding: 20, color: '#fff', display: 'flex', flexDirection: "column", flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+                    <span style={{ fontSize: 14 }}>✦</span>
+                    <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em' }}>{tab === 'weekly' ? '本周亮点' : '本月亮点'}</span>
+                  </div>
+                  <p style={{ fontFamily: S.serif, fontStyle: 'italic', fontSize: 15, lineHeight: 1.6, margin: '0 0 14px', opacity: 0.95 }}>
+                    &ldquo;{periodInsight || (tab === 'weekly' ? '正在生成本周洞察...' : '正在生成本月洞察...')}&rdquo;
+                  </p>
+                  <div style={{ borderTop: '1px solid rgba(255,255,255,0.25)', paddingTop: 14, marginTop: 16 }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 10, opacity: 0.85 }}>推荐内容</div>
+                    {(() => {
+                      const heatIds = new Set(topHeat.map(h => h.id));
+                      const pick = articles.find(a => !heatIds.has(a.id)) || articles[0];
+                      if (!pick) return null;
+                      return (
+                        <div onClick={() => { setHoveredArticle(pick); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); api.getArticle(pick.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                          style={{ cursor: 'pointer' }}>
+                          <div style={{ fontFamily: S.serif, fontSize: 13, fontWeight: 700, lineHeight: 1.4, marginBottom: 6, color: '#fff' }}>{pick.title}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, opacity: 0.8 }}>
+                            <span>{CAT[pick.category] || pick.category}</span>
+                            <span>·</span>
+                            <span>重要度 {(pick.importance_score * 10).toFixed(1)}</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+                  </div>
+                  <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid rgba(255,255,255,0.2)' }}>
+                    <span style={{ fontSize: 10, opacity: 0.75 }}>统计基于 {articles.length} 篇文章</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* ===== 分类浏览 ===== */}
+          <div style={{ marginBottom: 24, display: 'flex', alignItems: 'center', gap: 16 }}>
+            <h2 style={{ fontFamily: S.serif, fontSize: 24, fontWeight: 700, margin: 0 }}>分类浏览</h2>
+            <button onClick={() => setCatFilter(null)} style={{
+              padding: '6px 18px', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid',
+              background: !catFilter ? S.green : 'transparent', color: !catFilter ? '#fff' : S.navy,
+              borderColor: !catFilter ? S.green : S.border,
+            }}>全部</button>
+            {cats.slice(0, 6).map(([key]) => (
+              <button key={key} onClick={() => setCatFilter(catFilter === key ? null : key)} style={{
+                padding: '6px 18px', borderRadius: 4, fontSize: 12, fontWeight: 600, cursor: 'pointer', border: '1px solid',
+                background: catFilter === key ? S.green : 'transparent', color: catFilter === key ? '#fff' : S.navy,
+                borderColor: catFilter === key ? S.green : S.border,
+              }}>{CAT[key] || key}</button>
+            ))}
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', marginBottom: 20 }}>
+            <div style={{ fontSize: 12, color: S.gray }}>
+              {search.trim() ? gridArticles.length : articleCount} 篇文章 &middot; {tab === 'daily' ? '今日' : tab === 'weekly' ? '本周' : '本月'}
+            </div>
+            <div style={{ position: 'relative', marginLeft: 'auto' }}>
+              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="搜索文章..." style={{
+                padding: '7px 34px 7px 34px', border: `1px solid ${S.border}`, borderRadius: 2, fontSize: 13,
+                background: '#fff', width: 220, outline: 'none', fontFamily: S.sans, color: S.navy,
+              }}/>
+              {search && (
+                <button onClick={() => setSearch('')} style={{ position: 'absolute', right: 8, top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', fontSize: 14, color: S.gray, padding: 0, width: 18, height: 18, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>×</button>
+              )}
+              <svg style={{ position: 'absolute', left: 11, top: '50%', transform: 'translateY(-50%)' }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5"><circle cx="11" cy="11" r="7"/><line x1="16.5" y1="16.5" x2="21" y2="21"/></svg>
+            </div>
+          </div>
+
+          {/* Article Grid */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 16, marginBottom: 60 }}>
+            {gridArticles.map((a, i) => (
+                <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer"
+                  onClick={(e) => { e.preventDefault(); setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false);
+                    api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false));
+                  }}
+                  style={{
+                  background: S.card, border: `1px solid ${S.border}`,
+                  borderRadius: 4, padding: '20px', overflow: 'hidden',
+                  textDecoration: 'none', color: S.navy,
+                  display: 'flex', flexDirection: 'column',
+                  transition: 'box-shadow 0.15s', cursor: 'pointer',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+                    <span style={{ fontSize: 10, letterSpacing: '0.08em', color: S.coral, fontWeight: 700 }}>
+                      {CAT[a.category] || a.category}
+                    </span>
+                    <span style={{ fontSize: 10, color: S.gray }}>
+                      {a.source_id.replace(/^[GC]-/, '').replace(/-/g, ' ')}
+                    </span>
+                  </div>
+                  <div style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, lineHeight: 1.35, marginBottom: 10, flex: 1 }}>
+                    {a.title.length > 60 ? a.title.slice(0, 60) + '...' : a.title}
+                  </div>
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 12 }}>
+                    {a.tags?.slice(0, 3).map(tag => (
+                      <span key={tag} style={{ fontSize: 10, color: S.gray, border: `1px solid ${S.border}`, padding: '2px 8px', borderRadius: 2 }}>{tag}</span>
+                    ))}
+                  </div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: 10, borderTop: `1px solid ${S.border}` }}>
+                    <span style={{ fontSize: 10, color: S.gray }}>{timeAgo(a.published_at)}</span>
+                    <span style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10, color: S.gray }}>
+                      <span style={{ display: 'inline-block', width: 30, height: 3, background: S.border, borderRadius: 2, overflow: 'hidden' }}>
+                        <span style={{ display: 'block', height: '100%', width: `${a.importance_score * 100}%`, background: a.importance_score >= 0.7 ? S.coral : S.navy, borderRadius: 2 }} />
+                      </span>
+                      {(a.importance_score * 10).toFixed(1)}
+                    </span>
+                  </div>
+                </a>
+            ))}
+          </div>
+
+          {/* ===== FOOTER ===== */}
+          <footer style={{ borderTop: `1px solid ${S.border}`, padding: '40px 0 24px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1.5fr 1fr 1fr 1fr', gap: 32, marginBottom: 32 }}>
+              <div>
+                <h3 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, marginBottom: 8 }}>FORGE 智能情报</h3>
+                <p style={{ fontSize: 12, color: S.gray, lineHeight: 1.6 }}>
+                  利用前沿 AI 技术，从全球信息流中提炼出权威、可读的智能时代编年史。
+                </p>
+                <div style={{ marginTop: 12, fontSize: 12 }}>
+                  <span>已验证数据源: <b>{stats?.total || 0}</b></span>
+                  <span style={{ marginLeft: 16, color: S.coral, fontWeight: 700 }}>活跃采集器: 37</span>
+                </div>
+              </div>
+              {[
+                { title: '情报中心', items: ['每日速递', '全球热力图', '采集日志'] },
+                { title: '编辑精选', items: ['深度长文', '行业访谈', '伦理审计'] },
+                { title: '支持', items: ['隐私政策', '使用条款', '联系我们'] },
+              ].map(col => (
+                <div key={col.title}>
+                  <h4 style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: S.navy, marginBottom: 12 }}>{col.title}</h4>
+                  {col.items.map(item => (
+                    <div key={item} style={{ fontSize: 13, color: S.gray, marginBottom: 8, cursor: 'pointer' }}>{item}</div>
+                  ))}
+                </div>
+              ))}
+            </div>
+            <div style={{ borderTop: `1px solid ${S.border}`, paddingTop: 16, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <span style={{ fontSize: 11, color: S.gray, letterSpacing: '0.05em' }}>© 2026 FORGE 智能情报 版权所有</span>
+              <div style={{ display: 'flex', gap: 12, fontSize: 16 }}>
+                <span style={{ cursor: 'pointer' }}>📡</span>
+                <span style={{ cursor: 'pointer' }}>✉️</span>
+                <span style={{ cursor: 'pointer' }}>🎙️</span>
+              </div>
+            </div>
+          </footer>
+        </main>
+        {/* Right preview panel - editorial style */}
+        <div style={{ width: 380, borderLeft: `1px solid ${S.border}`, background: S.bg, flexShrink: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          {hoveredArticle ? (
+            <div style={{ height: '100%', overflow: 'auto' }}>
+              {/* Article header */}
+              <div style={{ padding: '24px 24px 0', borderBottom: `1px solid ${S.border}`, paddingBottom: 20 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14 }}>
+                  <span style={{ background: S.coral, color: '#fff', padding: '3px 10px', fontSize: 10, fontWeight: 700, letterSpacing: '0.08em' }}>{CAT[hoveredArticle.category] || hoveredArticle.category}</span>
+                  <span style={{ fontSize: 10, color: S.gray, letterSpacing: '0.05em' }}>{hoveredArticle.source_id.replace(/^[GC]-/, '').replace(/-/g, ' ')}</span>
+                </div>
+                <h3 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, lineHeight: 1.35, margin: '0 0 12px', color: S.navy }}>{hoveredArticle.title}</h3>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 11, color: S.gray }}>
+                  {hoveredArticle.published_at && <span>{new Date(hoveredArticle.published_at).toLocaleString('zh-CN')}</span>}
+                  <span style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                    <span style={{ display: 'inline-block', width: 40, height: 4, background: S.border, borderRadius: 2, overflow: 'hidden' }}>
+                      <span style={{ display: 'block', height: '100%', width: `${hoveredArticle.importance_score * 100}%`, background: hoveredArticle.importance_score >= 0.7 ? S.coral : S.navy, borderRadius: 2 }} />
+                    </span>
+                    <span>{(hoveredArticle.importance_score * 10).toFixed(1)}</span>
+                  </span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+                  <a href={hoveredArticle.url} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', background: S.accent, color: '#fff', fontSize: 11, fontWeight: 600, textDecoration: 'none', borderRadius: 2, letterSpacing: '0.03em' }}>跳转原文</a>
+                  <button onClick={() => {
+                    if (!hoveredArticle) return;
+                    try {
+                      const saved = localStorage.getItem('forge_workspaces');
+                      const workspaces = saved ? JSON.parse(saved) : [{ id: 'ws-1', name: '工作区 1', cards: [], camera: { x: 0, y: 0, z: 1 } }];
+                      const activeId = localStorage.getItem('forge_active_ws') || workspaces[0].id;
+                      const wsIdx = workspaces.findIndex((w: any) => w.id === activeId);
+                      const ws = wsIdx >= 0 ? workspaces[wsIdx] : workspaces[0];
+                      if (ws.cards.some((c: any) => c.id === hoveredArticle.id)) {
+                        setToastMsg('该文章已在画布中');
+                        setTimeout(() => setToastMsg(''), 2000);
+                        return;
+                      }
+                      // IMMUTABLE: rebuild ws.cards with new card appended
+                      let group = ws.cards.find((c: any) => c.type === 'group' && c.isDefault);
+                      let newWsCards = [...ws.cards];
+                      if (!group) {
+                        group = {
+                          id: 'group-' + Date.now(),
+                          type: 'group',
+                          isDefault: true,
+                          x: 100,
+                          y: 100,
+                          label: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')} 文章`; })(),
+                        };
+                        newWsCards = [...newWsCards, group];
+                      }
+                      const inGroup = newWsCards.filter((c: any) => c.type === 'article' && c.groupId === group.id);
+                      const cardW = 260;
+                      const cardH = 150;
+                      const gap = 16;
+                      let newX: number, newY: number;
+                      if (inGroup.length === 0) {
+                        newX = group.x + gap;
+                        newY = group.y + gap;
+                      } else {
+                        newX = Math.min(...inGroup.map((c: any) => c.x));
+                        const maxBottom = Math.max(...inGroup.map((c: any) => c.y + cardH));
+                        newY = maxBottom + gap;
+                      }
+                      const newCard = {
+                        id: hoveredArticle.id,
+                        type: 'article',
+                        groupId: group.id,
+                        x: newX,
+                        y: newY,
+                        article: {
+                          id: hoveredArticle.id,
+                          title: hoveredArticle.title,
+                          url: hoveredArticle.url,
+                          source_id: hoveredArticle.source_id,
+                          category: hoveredArticle.category,
+                          tags: hoveredArticle.tags || [],
+                          importance_score: hoveredArticle.importance_score,
+                          published_at: hoveredArticle.published_at,
+                        }
+                      };
+                      newWsCards = [...newWsCards, newCard];
+                      const newWs = { ...ws, cards: newWsCards };
+                      const newWorkspaces = wsIdx >= 0
+                        ? workspaces.map((w: any, i: number) => i === wsIdx ? newWs : w)
+                        : [...workspaces.slice(1), newWs];
+                      localStorage.setItem('forge_workspaces', JSON.stringify(newWorkspaces));
+                      setToastMsg('已添加到画布');
+                      setTimeout(() => setToastMsg(''), 2000);
+                    } catch (e) {
+                      setToastMsg('添加失败');
+                      setTimeout(() => setToastMsg(''), 2000);
+                    }
+                  }} style={{ padding: '6px 14px', border: `1px solid ${S.border}`, background: 'transparent', fontSize: 11, fontWeight: 600, cursor: 'pointer', color: S.navy, borderRadius: 2 }}>+ 信息处理</button>
+                  {(() => {
+                    const _t = articleDetail?.content || hoveredArticle?.title || '';
+                    const _cjk = (_t.match(/[\u4e00-\u9fff]/g) || []).length;
+                    const _looksChinese = _t.length > 0 && _cjk / _t.length > 0.2;
+                    return !_looksChinese && _t.length > 0;
+                  })() && (
+                    <button onClick={() => {
+                      if (translatedText || translateLoading) return;
+                      setTranslateLoading(true);
+                      const text = articleDetail?.content || hoveredArticle?.title || '';
+                      const apiBase = (typeof window !== 'undefined' && window.location.origin) || '';
+                      window.fetch(apiBase + '/api/v1/generate/translate', {
+                        method: 'POST', headers: {'Content-Type':'application/json'},
+                        body: JSON.stringify({ text: text.slice(0, 6000), target_lang: 'zh' })
+                      }).then(r => r.body!.getReader()).then(async reader => {
+                        let result = '';
+                        const decoder = new TextDecoder();
+                        while (true) {
+                          const { done, value } = await reader.read();
+                          if (done) break;
+                          const chunk = decoder.decode(value);
+                          for (const line of chunk.split('\n')) {
+                            if (line.startsWith('data: ')) {
+                              try {
+                                const dd = JSON.parse(line.slice(6));
+                                if (dd.text) { result += dd.text; setTranslatedText(result); }
+                              } catch {}
+                            }
+                          }
+                        }
+                        setTranslateLoading(false);
+                      }).catch(() => setTranslateLoading(false));
+                    }} style={{ padding: '6px 14px', border: `1px solid ${S.coral}`, background: translatedText ? S.coral : 'transparent', color: translatedText ? '#fff' : S.coral, fontSize: 11, fontWeight: 600, cursor: 'pointer', borderRadius: 2 }}>
+                      {translateLoading ? '翻译中...' : translatedText ? '已翻译' : '翻译为中文'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              {/* Tags */}
+              {hoveredArticle.tags?.length > 0 && (
+                <div style={{ padding: '14px 24px', borderBottom: `1px solid ${S.border}`, display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                  {hoveredArticle.tags.slice(0, 6).map(tag => (
+                    <span key={tag} style={{ fontSize: 11, color: S.navy, border: `1px solid ${S.border}`, padding: '3px 10px', fontWeight: 500, letterSpacing: '0.02em' }}>{tag}</span>
+                  ))}
+                </div>
+              )}
+              {/* Summary */}
+              {(articleDetail?._showSummary || summaryText) && (
+                <div style={{ margin: '0 24px', padding: '16px 20px', background: S.accent, borderRadius: 2, color: '#fff' }}>
+                  <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', marginBottom: 8, opacity: 0.7 }}>AI 内容摘要</div>
+                  {summaryLoading ? (
+                    <div style={{ fontSize: 13, opacity: 0.7, fontStyle: 'italic' }}>正在生成摘要...</div>
+                  ) : summaryText ? (
+                    <p style={{ fontFamily: S.serif, fontSize: 13, lineHeight: 1.8, margin: 0 }}>{summaryText}</p>
+                  ) : null}
+                </div>
+              )}
+              {/* Content - hide when showing summary */}
+              {!articleDetail?._showSummary && (
+              <div style={{ padding: '20px 24px 32px' }}>
+                {translatedText && (
+                  <div style={{ marginBottom: 24, padding: '16px 20px', background: '#fef2ec', borderLeft: `3px solid ${S.coral}`, borderRadius: 2 }}>
+                    <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', color: S.coral, marginBottom: 8 }}>中文翻译</div>
+                    <div style={{ fontFamily: S.sans, fontSize: 14, color: '#2a2a2a', lineHeight: 2 }}>
+                      {translatedText.split('\n').filter((l: string) => l.trim().length > 0).map((p: string, i: number) => (
+                        <p key={i} style={{ margin: '0 0 12px' }}>{p.trim()}</p>
+                      ))}
                     </div>
                   </div>
                 )}
-                {/* Hover overlay */}
-                <div className="absolute inset-0 bg-black/0 group-hover:bg-black/10 transition-colors flex items-center justify-center">
-                  <span className="opacity-0 group-hover:opacity-100 transition-opacity px-4 py-2 bg-white/90 backdrop-blur rounded-lg text-[12px] font-medium text-[#1a1a2e] dark:text-white shadow-lg">
-                    打开工作区
-                  </span>
+                {detailLoading ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    {[...Array(6)].map((_, i) => (
+                      <div key={i} style={{ height: 14, background: S.border, borderRadius: 2, width: i === 5 ? '60%' : '100%', opacity: 0.5 }} />
+                    ))}
+                  </div>
+                ) : articleDetail?.content ? (
+                  <div style={{ fontFamily: S.sans, fontSize: 14, color: '#2a2a2a', lineHeight: 2 }}>
+                    {articleDetail.content.split('\n').filter((l: string) => l.trim().length > 0).slice(0, 50).map((p: string, i: number) => (
+                      <p key={i} style={{ margin: '0 0 16px', textAlign: 'justify' }}>{p.trim()}</p>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ color: S.gray, fontSize: 13, fontStyle: 'italic' }}>暂无正文内容</div>
+                )}
+              </div>
+              )}
+            </div>
+          ) : keywordArticles ? (
+            <div style={{ height: '100%', overflow: 'auto' }}>
+              <div style={{ padding: '20px 24px 16px', borderBottom: `1px solid ${S.border}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700, color: S.navy }}>{keywordArticles.keyword}</div>
+                    <div style={{ fontSize: 11, color: S.gray, marginTop: 2 }}>{keywordArticles.items.length} 篇相关文章</div>
+                  </div>
+                  <button onClick={() => setKeywordArticles(null)} style={{ background: 'none', border: `1px solid ${S.border}`, padding: '4px 12px', fontSize: 11, cursor: 'pointer', color: S.gray }}>返回日报</button>
                 </div>
               </div>
-              {/* Info */}
-              <div className="px-4 py-3.5">
-                <div className="flex items-center gap-2 mb-1">
-                  <div className="w-5 h-5 rounded-md shrink-0" style={{ background: gradients[wi % gradients.length] }} />
-                  <p className="text-[13px] font-medium text-[#1a1a2e] dark:text-white group-hover:text-[#3478f6] transition-colors truncate">{ws.name}</p>
-                </div>
-                <p className="text-[11px] text-[#8c8ca1] dark:text-[#888] pl-7">{ws.cards.length} 个卡片 · 最近编辑</p>
-              </div>
-            </div>
-          ))}
-
-          {/* New workspace */}
-          <div onClick={handleNew}
-            className="cursor-pointer rounded-2xl border-2 border-dashed border-[#d0d5e0] dark:border-[#2a2a3a] overflow-hidden hover:border-[#3478f6] hover:bg-[#fafbff] dark:hover:bg-[#0d1a3a] transition-all flex flex-col items-center justify-center min-h-[248px] group">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 transition-all group-hover:shadow-lg group-hover:shadow-[#3478f6]/15"
-              style={{ background: 'linear-gradient(135deg, #3478f6, #8b5cf6)' }}>
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2"><path d="M12 5v14M5 12h14" /></svg>
-            </div>
-            <p className="text-[13px] font-medium text-[#8c8ca1] dark:text-[#888] group-hover:text-[#3478f6] transition-colors">新建工作区</p>
-            <p className="text-[11px] text-[#c0c8d8] mt-0.5">开始新的信息整理</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ============ KNOWLEDGE ============
-function KnowledgeView() {
-  const [kbTab, setKbTab] = useState(0);
-  const [searchVal, setSearchVal] = useState('');
-
-  const collections = [
-    { id: 'llm', name: 'LLM 模型档案', desc: 'GPT、Claude、Llama、Gemini 等主流模型技术资料', icon: '🧠', count: 128, gradient: 'linear-gradient(135deg, #3478f6, #0ea5e9)' },
-    { id: 'paper', name: '学术论文库', desc: 'AI 领域高影响力论文，按研究方向分类整理', icon: '📄', count: 256, gradient: 'linear-gradient(135deg, #8b5cf6, #d946ef)' },
-    { id: 'product', name: '产品案例库', desc: 'AI 产品发布、商业落地案例与竞品分析', icon: '🚀', count: 89, gradient: 'linear-gradient(135deg, #f97316, #ef4444)' },
-    { id: 'tool', name: '工具与框架', desc: 'LangChain、Dify、Cursor 等开发工具使用指南', icon: '🔧', count: 64, gradient: 'linear-gradient(135deg, #10b981, #059669)' },
-    { id: 'investor', name: '投融资动态', desc: 'AI 领域融资事件、投资机构布局分析', icon: '💰', count: 73, gradient: 'linear-gradient(135deg, #f59e0b, #d97706)' },
-    { id: 'policy', name: '政策与合规', desc: '全球 AI 监管政策、安全标准与伦理准则', icon: '⚖️', count: 42, gradient: 'linear-gradient(135deg, #64748b, #475569)' },
-  ];
-
-  const recentDocs = [
-    { title: 'Claude 4 技术报告解读', tag: '模型分析', time: '2 小时前', color: '#3478f6' },
-    { title: 'Sora 关停事件复盘', tag: '行业动态', time: '5 小时前', color: '#ef4444' },
-    { title: 'RAG 最佳实践 2026', tag: '技术指南', time: '1 天前', color: '#10b981' },
-    { title: 'AI Agent 架构模式', tag: '技术深度', time: '1 天前', color: '#8b5cf6' },
-    { title: '大模型推理优化综述', tag: '论文精读', time: '2 天前', color: '#f59e0b' },
-    { title: 'MCP 协议详解', tag: '技术标准', time: '3 天前', color: '#0ea5e9' },
-  ];
-
-  return (
-    <div className="h-full overflow-y-auto">
-      {/* Header */}
-      <div className="px-8 pt-8 pb-4">
-        <div className="flex items-end justify-between mb-5">
-          <div>
-            <p className="text-[11px] text-[#8c8ca1] dark:text-[#888] uppercase tracking-widest mb-1">Knowledge Base</p>
-            <h2 className="text-[28px] font-bold text-[#1a1a2e] dark:text-white leading-tight">知识库</h2>
-          </div>
-          <button className="flex items-center gap-2 px-4 py-2 text-[13px] font-medium rounded-xl text-white hover:shadow-lg transition-all"
-            style={{ background: 'linear-gradient(135deg, #3478f6, #8b5cf6)' }}>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 5v14M5 12h14"/></svg>
-            新建知识集
-          </button>
-        </div>
-
-        {/* Search */}
-        <div className="relative mb-5">
-          <svg className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[#b0b0c0] dark:text-[#666]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-          <input value={searchVal} onChange={e => setSearchVal(e.target.value)}
-            placeholder="搜索知识库内容..."
-            className="w-full pl-11 pr-4 py-3 bg-white dark:bg-[#12121c] rounded-xl text-[13px] text-[#1a1a2e] dark:text-white placeholder-[#b0b0c0] dark:placeholder-[#555] border border-[#ececf0] dark:border-[#1e1e2e] outline-none focus:border-[#3478f6]/40 focus:shadow-sm transition-all" />
-        </div>
-
-        {/* Tabs */}
-        <div className="flex items-center gap-6 border-b border-[#ececf0] dark:border-[#1e1e2e]">
-          {['知识集合', '最近浏览', '我的收藏'].map((label, i) => (
-            <button key={label} onClick={() => setKbTab(i)}
-              className={`pb-3 text-[13px] transition-colors border-b-2 ${
-                kbTab === i ? 'text-[#1a1a2e] dark:text-white font-medium border-[#3478f6]' : 'text-[#8c8ca1] dark:text-[#888] border-transparent hover:text-[#5a5a72]'
-              }`}>{label}</button>
-          ))}
-        </div>
-      </div>
-
-      {/* Content */}
-      <div className="px-8 py-6">
-        {kbTab === 0 && (
-          <>
-            {/* Collections grid */}
-            <div className="grid grid-cols-3 gap-4 mb-8">
-              {collections.map(c => (
-                <div key={c.id} className="bg-white dark:bg-[#12121c] rounded-2xl border border-[#ececf0] dark:border-[#1e1e2e] overflow-hidden hover:shadow-lg hover:border-transparent transition-all cursor-pointer group">
-                  <div className="h-[6px]" style={{ background: c.gradient }} />
-                  <div className="p-5">
-                    <div className="flex items-start justify-between mb-3">
-                      <span className="text-[28px]">{c.icon}</span>
-                      <span className="text-[11px] text-[#8c8ca1] dark:text-[#888] bg-[#f5f6fa] dark:bg-[#0c0c14] px-2 py-0.5 rounded-full">{c.count} 篇</span>
+              <div style={{ padding: '8px 24px 24px' }}>
+                {keywordArticles.items.map((a, i) => (
+                  <div key={a.id} onClick={() => { setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                    style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: i < keywordArticles.items.length - 1 ? `1px solid ${S.border}` : 'none', cursor: 'pointer', alignItems: 'stretch' }}>
+                    <span style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: i < 3 ? S.coral : S.gray, lineHeight: 1, minWidth: 24, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: S.navy, marginBottom: 4 }}>{a.title}</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: S.gray }}>
+                        <span>{a.source_id.replace(/^[GC]-/, '').replace(/-/g, ' ')}</span>
+                        <span>·</span>
+                        <span>热度 {(a.importance_score * 10).toFixed(1)}</span>
+                      </div>
                     </div>
-                    <h3 className="text-[15px] font-semibold text-[#1a1a2e] dark:text-white mb-1 group-hover:text-[#3478f6] transition-colors">{c.name}</h3>
-                    <p className="text-[12px] text-[#8c8ca1] dark:text-[#888] leading-relaxed">{c.desc}</p>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
-
-            {/* Recent docs */}
-            <h3 className="text-[16px] font-semibold text-[#1a1a2e] dark:text-white mb-4">最近更新</h3>
-            <div className="bg-white dark:bg-[#12121c] rounded-2xl border border-[#ececf0] dark:border-[#1e1e2e] overflow-hidden">
-              {recentDocs.map((doc, i) => (
-                <div key={doc.title} className={`flex items-center gap-4 px-5 py-3.5 hover:bg-[#f9fafb] dark:hover:bg-[#13131a] transition-colors cursor-pointer ${i < recentDocs.length - 1 ? 'border-b border-[#f5f6fa] dark:border-[#1a1a28]' : ''}`}>
-                  <div className="w-1 h-8 rounded-full shrink-0" style={{ background: doc.color }} />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[13px] font-medium text-[#1a1a2e] dark:text-white truncate">{doc.title}</p>
-                    <span className="text-[11px] text-[#8c8ca1] dark:text-[#888]">{doc.tag}</span>
+          ) : (
+            <div style={{ height: '100%', overflow: 'auto' }}>
+              {/* Daily Briefing Header */}
+              <div style={{ padding: '20px 24px 16px', borderBottom: `1px solid ${S.border}` }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <div>
+                    <div style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700, color: S.navy }}>{tab === 'daily' ? 'AI 昨日日报' : tab === 'weekly' ? '本周要闻' : '本月要闻'}</div>
+                    <div style={{ fontSize: 11, color: S.gray, marginTop: 2 }}>{tab === 'daily' ? (briefing?.date || '') : `${dateRange(tab).since} — ${dateRange(tab).until || ''}`}</div>
                   </div>
-                  <span className="text-[11px] text-[#b0b0c0] dark:text-[#666] shrink-0">{doc.time}</span>
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#d0d5e0" strokeWidth="2" className="shrink-0"><path d="M9 18l6-6-6-6"/></svg>
+                  {briefing?.total_articles && <div style={{ fontSize: 11, color: S.gray }}>共 {briefing.total_articles} 篇</div>}
                 </div>
-              ))}
-            </div>
-          </>
-        )}
+              </div>
 
-        {kbTab === 1 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#f0f4ff] dark:bg-[#0d1a3a] flex items-center justify-center mb-4">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3478f6" strokeWidth="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              {tab !== 'daily' ? (
+                <div style={{ padding: '16px 24px 24px' }}>
+                  {articles.slice(0, 10).map((a, i) => (
+                    <div key={a.id} onClick={() => { setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                      style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: i < 9 ? `1px solid ${S.border}` : 'none', cursor: 'pointer', alignItems: 'flex-start' }}>
+                      <span style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: i < 3 ? S.coral : S.gray, lineHeight: 1, minWidth: 24, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.4, color: S.navy, marginBottom: 4 }}>{a.title.length > 50 ? a.title.slice(0, 50) + '...' : a.title}</div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, color: S.gray }}>
+                          <span>{CAT[a.category] || a.category}</span>
+                          <span>·</span>
+                          <span>重要度 {(a.importance_score * 10).toFixed(1)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : briefingLoading ? (
+                <div style={{ padding: '24px' }}>
+                  {[...Array(4)].map((_, i) => (
+                    <div key={i} style={{ marginBottom: 20 }}>
+                      <div style={{ height: 14, background: S.border, borderRadius: 2, width: '40%', marginBottom: 8, opacity: 0.5 }} />
+                      <div style={{ height: 12, background: S.border, borderRadius: 2, width: '100%', marginBottom: 4, opacity: 0.3 }} />
+                      <div style={{ height: 12, background: S.border, borderRadius: 2, width: '80%', opacity: 0.3 }} />
+                    </div>
+                  ))}
+                </div>
+              ) : briefing?.sections?.length > 0 ? (
+                <div style={{ padding: '0 24px 24px' }}>
+                  {briefing.summary && (
+                    <div style={{ margin: '16px 0', background: S.accent, borderRadius: 2, padding: '16px 20px', color: '#fff' }}>
+                      <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.08em', marginBottom: 6, opacity: 0.7 }}>综合判断</div>
+                      <p style={{ fontFamily: S.serif, fontStyle: 'italic', fontSize: 13, lineHeight: 1.6, margin: 0 }}>&ldquo;{briefing.summary}&rdquo;</p>
+                    </div>
+                  )}
+                  {briefing.sections.map((sec: any, i: number) => (
+                    <div key={i} style={{ padding: '16px 0', borderBottom: i < briefing.sections.length - 1 ? `1px solid ${S.border}` : 'none' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                        <span style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: i < 3 ? S.coral : S.navy, lineHeight: 1, minWidth: 24 }}>{String(i + 1).padStart(2, '0')}</span>
+                        <span style={{ fontSize: 14, fontWeight: 700, color: S.navy }}>{sec.title || sec.category}</span>
+                        {sec.article_count && <span style={{ fontSize: 10, color: S.gray }}>{sec.article_count}篇</span>}
+                      </div>
+                      <p style={{ fontSize: 13, color: '#444', lineHeight: 1.8, margin: '0 0 0 32px' }}>{sec.content}</p>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <div style={{ padding: 24, color: S.gray, fontSize: 13 }}>暂无昨日日报数据</div>
+              )}
             </div>
-            <p className="text-[14px] text-[#5a5a72] dark:text-[#aaa] mb-1">暂无浏览记录</p>
-            <p className="text-[12px] text-[#b0b0c0] dark:text-[#666]">浏览知识集合后，记录将出现在这里</p>
-          </div>
-        )}
+          )}
+        </div>
 
-        {kbTab === 2 && (
-          <div className="flex flex-col items-center justify-center py-16 text-center">
-            <div className="w-14 h-14 rounded-2xl bg-[#f0f4ff] dark:bg-[#0d1a3a] flex items-center justify-center mb-4">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#3478f6" strokeWidth="1.5"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
-            </div>
-            <p className="text-[14px] text-[#5a5a72] dark:text-[#aaa] mb-1">暂无收藏内容</p>
-            <p className="text-[12px] text-[#b0b0c0] dark:text-[#666]">收藏知识文档后，将出现在这里</p>
-          </div>
+        </div>
         )}
       </div>
+    {toastMsg && (
+      <div style={{
+        position: 'fixed', bottom: 32, left: '50%', transform: 'translateX(-50%)',
+        background: S.accent, color: '#fff', padding: '12px 24px',
+        fontFamily: S.serif, fontSize: 14, zIndex: 1000,
+        boxShadow: '0 4px 16px rgba(0,0,0,0.15)', fontWeight: 600, letterSpacing: '0.05em',
+      }}>
+        ✓ {toastMsg}
+      </div>
+    )}
     </div>
   );
 }

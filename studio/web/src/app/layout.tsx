@@ -26,7 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Prevent flash of wrong theme on load */}
         <script dangerouslySetInnerHTML={{ __html: `
           (function() {
-            var t = localStorage.getItem('forge_theme') || 'dark';
+            var t = localStorage.getItem('forge_theme') || 'light';
             if (t === 'dark') document.documentElement.classList.add('dark');
           })();
         ` }} />
