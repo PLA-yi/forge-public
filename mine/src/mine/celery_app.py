@@ -19,6 +19,7 @@ celery.conf.update(
     worker_prefetch_multiplier=1,
     task_routes={
         "mine.tasks.tag_article": {"queue": "tagging"},
+        "mine.tasks.tag_batch": {"queue": "tagging"},
         "mine.tasks.scheduler_heartbeat": {"queue": "ops"},
         "mine.tasks.health_probe": {"queue": "ops"},
         "mine.tasks.trigger_daily_briefing": {"queue": "ops"},
