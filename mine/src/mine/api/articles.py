@@ -353,14 +353,18 @@ async def hot_articles(
 
 @router.get("/stats")
 async def stats(db: AsyncSession = Depends(get_db)):
+    from sqlalchemy import cast, Date
     total = await db.execute(
         select(func.count(TaggedArticle.id)).where(TaggedArticle.is_ai_related.is_(True))
     )
+    # asyncpg session 默认 UTC，必须显式转 Shanghai 再取 date，否则会漏算 0-8 点采集的文章
+    shanghai_today = cast(func.timezone("Asia/Shanghai", func.now()), Date)
+    shanghai_date = cast(func.timezone("Asia/Shanghai", RawArticle.collected_at), Date)
     today_count = await db.execute(
         select(func.count(TaggedArticle.id))
         .join(RawArticle, TaggedArticle.raw_article_id == RawArticle.id)
         .where(
-            RawArticle.collected_at >= func.current_date(),
+            shanghai_date == shanghai_today,
             TaggedArticle.is_ai_related.is_(True),
         )
     )
@@ -382,11 +386,13 @@ async def daily_stats(
     days: int = Query(30, ge=1, le=90),
     db: AsyncSession = Depends(get_db),
 ):
-    """Return article count per day for the last N days (by collected_at)."""
+    """Return article count per day for the last N days (by collected_at, Asia/Shanghai)."""
     from sqlalchemy import cast, Date
+    # Shanghai 时区分桶，避免 UTC session 造成日期错位
+    day_col = cast(func.timezone("Asia/Shanghai", RawArticle.collected_at), Date).label("day")
     result = await db.execute(
         select(
-            cast(RawArticle.collected_at, Date).label("day"),
+            day_col,
             func.count(RawArticle.id),
         )
         .join(TaggedArticle, TaggedArticle.raw_article_id == RawArticle.id)
