@@ -192,7 +192,7 @@ router = APIRouter()
 @router.get("/articles")
 async def list_articles(
     page: int = Query(1, ge=1),
-    limit: int = Query(20, ge=1, le=100),
+    limit: int = Query(20, ge=1, le=500),
     category: Optional[str] = None,
     tags: Optional[str] = None,
     source_id: Optional[str] = None,
