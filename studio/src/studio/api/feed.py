@@ -693,10 +693,11 @@ async def get_feed(
     user_tags = user.interest_tags or [] if user else []
     user_role = user.role if user else None
 
-    # Fetch candidates from Mine (multiple pages)
+    # Fetch candidates from Mine (multiple pages); 20 页 × 100 条 = 最多 2000 条
+    # 本周/本月高峰时单日就可能 900+ 条，5 页 500 上限会截断
     all_articles = []
     seen_ids = set()
-    for p in range(1, 6):  # up to 500 articles
+    for p in range(1, 21):
         params = {"limit": 100, "page": p}
         if category:
             params["category"] = category
