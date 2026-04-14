@@ -28,6 +28,10 @@ next-env.d.ts
 # Claude Code
 .claude/
 
+# Runtime data (sqlite、cookies、生成产物等，不入库)
+mine/data/
+studio/data/
+
 # Misc
 *.log
 npm-debug.log*
