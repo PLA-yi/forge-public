@@ -57,7 +57,7 @@ services:
     labels:
       autoheal: "true"
     build: .
-    command: uvicorn studio.main:app --host 0.0.0.0 --port 8001 --reload
+    command: uvicorn studio.main:app --host 0.0.0.0 --port 8001 --workers 4
     healthcheck:
       test:
         - CMD-SHELL
