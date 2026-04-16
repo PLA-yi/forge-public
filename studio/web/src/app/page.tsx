@@ -97,6 +97,13 @@ export default function Page() {
   const [translatedText, setTranslatedText] = useState('');
   const [translateLoading, setTranslateLoading] = useState(false);
   const [toastMsg, setToastMsg] = useState('');
+  const [showAuthModal, setShowAuthModal] = useState(false);
+
+  // Gate: require login for interactive actions
+  const requireAuth = (action: () => void) => {
+    if (user) { action(); return; }
+    setShowAuthModal(true);
+  };
 
   // Restore sideTab from localStorage on mount BEFORE any UI renders
   useEffect(() => {
@@ -197,12 +204,12 @@ export default function Page() {
           {/* Nav items */}
           <div style={{ paddingTop: 8 }}>
             {[
-              { key: 'aggregation', label: '信息聚合' },
-              { key: 'processing', label: '信息处理' },
-              { key: 'knowledge', label: '知识库' },
-              { key: 'api', label: '各类接口' },
+              { key: 'aggregation', label: '信息聚合', needAuth: false },
+              { key: 'processing', label: '信息处理', needAuth: true },
+              { key: 'knowledge', label: '知识库', needAuth: true },
+              { key: 'api', label: '各类接口', needAuth: true },
             ].map(item => (
-              <button key={item.key} onClick={() => setSideTab(item.key as any)} style={{
+              <button key={item.key} onClick={() => item.needAuth ? requireAuth(() => setSideTab(item.key as any)) : setSideTab(item.key as any)} style={{
                 display: 'block', width: '100%', padding: '11px 20px',
                 background: sideTab === item.key ? '#f0eeea' : 'transparent',
                 color: S.navy,
@@ -413,8 +420,8 @@ export default function Page() {
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                     <button onClick={() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); api.getArticle(hero.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }} style={{ padding: '10px 24px', background: S.accent, color: '#fff', borderRadius: 2, fontSize: 14, fontWeight: 700, cursor: 'pointer', border: 'none' }}>阅读</button>
-                    <button onClick={() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(true); api.getArticle(hero.id).then(d => { setArticleDetail({...d, _showSummary: true}); setDetailLoading(false); const txt = d.content || hero.title || ''; const apiBase = (typeof window !== 'undefined' && window.location.origin) || ''; window.fetch(apiBase + '/api/v1/generate/article', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ model: 'gemini-3.1-flash-lite-preview', prompt: '\u8bf7\u7528\u4e2d\u6587\u7528 3-5 \u53e5\u8bdd\u6458\u8981\u4ee5\u4e0b\u5185\u5bb9\u7684\u6838\u5fc3\u8981\u70b9\uff0c\u7b80\u6d01\u4e13\u4e1a\uff1a\n\n' + txt.slice(0, 4000) }) }).then(r => r.body!.getReader()).then(async reader => { let result = ''; const decoder = new TextDecoder(); while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); for (const line of chunk.split('\n')) { if (line.startsWith('data: ')) { try { const dd = JSON.parse(line.slice(6)); if (dd.text) { result += dd.text; setSummaryText(result); } } catch {} } } } setSummaryLoading(false); }).catch(() => setSummaryLoading(false)); }).catch(() => setDetailLoading(false)); }} style={{ padding: '10px 18px', border: `1.5px solid ${S.navy}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.navy, background: 'transparent' }}>内容摘要</button>
-                    <button style={{ padding: '10px 18px', border: `1.5px solid ${S.border}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.gray, background: 'transparent' }}>☆ 收藏</button>
+                    <button onClick={() => requireAuth(() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(true); api.getArticle(hero.id).then(d => { setArticleDetail({...d, _showSummary: true}); setDetailLoading(false); const txt = d.content || hero.title || ''; const apiBase = (typeof window !== 'undefined' && window.location.origin) || ''; window.fetch(apiBase + '/api/v1/generate/article', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ model: 'gemini-3.1-flash-lite-preview', prompt: '\u8bf7\u7528\u4e2d\u6587\u7528 3-5 \u53e5\u8bdd\u6458\u8981\u4ee5\u4e0b\u5185\u5bb9\u7684\u6838\u5fc3\u8981\u70b9\uff0c\u7b80\u6d01\u4e13\u4e1a\uff1a\n\n' + txt.slice(0, 4000) }) }).then(r => r.body!.getReader()).then(async reader => { let result = ''; const decoder = new TextDecoder(); while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); for (const line of chunk.split('\n')) { if (line.startsWith('data: ')) { try { const dd = JSON.parse(line.slice(6)); if (dd.text) { result += dd.text; setSummaryText(result); } } catch {} } } } setSummaryLoading(false); }).catch(() => setSummaryLoading(false)); }).catch(() => setDetailLoading(false)); })} style={{ padding: '10px 18px', border: `1.5px solid ${S.navy}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.navy, background: 'transparent' }}>内容摘要</button>
+                    <button onClick={() => requireAuth(() => {})} style={{ padding: '10px 18px', border: `1.5px solid ${S.border}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.gray, background: 'transparent' }}>☆ 收藏</button>
                   </div>
                 </div>
               )}
@@ -683,8 +690,8 @@ export default function Page() {
                   </span>
                 </div>
                 <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
-                  <a href={hoveredArticle.url} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', background: S.accent, color: '#fff', fontSize: 11, fontWeight: 600, textDecoration: 'none', borderRadius: 2, letterSpacing: '0.03em' }}>跳转原文</a>
-                  <button onClick={() => {
+                  <a href={user ? hoveredArticle.url : undefined} onClick={(e) => { if (!user) { e.preventDefault(); setShowAuthModal(true); } }} target="_blank" rel="noopener noreferrer" style={{ padding: '6px 14px', background: S.accent, color: '#fff', fontSize: 11, fontWeight: 600, textDecoration: 'none', borderRadius: 2, letterSpacing: '0.03em', cursor: 'pointer' }}>跳转原文</a>
+                  <button onClick={() => requireAuth(() => {
                     if (!hoveredArticle) return;
                     try {
                       const saved = localStorage.getItem('forge_workspaces');
@@ -753,14 +760,14 @@ export default function Page() {
                       setToastMsg('添加失败');
                       setTimeout(() => setToastMsg(''), 2000);
                     }
-                  }} style={{ padding: '6px 14px', border: `1px solid ${S.border}`, background: 'transparent', fontSize: 11, fontWeight: 600, cursor: 'pointer', color: S.navy, borderRadius: 2 }}>+ 信息处理</button>
+                  })} style={{ padding: '6px 14px', border: `1px solid ${S.border}`, background: 'transparent', fontSize: 11, fontWeight: 600, cursor: 'pointer', color: S.navy, borderRadius: 2 }}>+ 信息处理</button>
                   {(() => {
                     const _t = articleDetail?.content || hoveredArticle?.title || '';
                     const _cjk = (_t.match(/[\u4e00-\u9fff]/g) || []).length;
                     const _looksChinese = _t.length > 0 && _cjk / _t.length > 0.2;
                     return !_looksChinese && _t.length > 0;
                   })() && (
-                    <button onClick={() => {
+                    <button onClick={() => requireAuth(() => {
                       if (translatedText || translateLoading) return;
                       setTranslateLoading(true);
                       const text = articleDetail?.content || hoveredArticle?.title || '';
@@ -786,7 +793,7 @@ export default function Page() {
                         }
                         setTranslateLoading(false);
                       }).catch(() => setTranslateLoading(false));
-                    }} style={{ padding: '6px 14px', border: `1px solid ${S.coral}`, background: translatedText ? S.coral : 'transparent', color: translatedText ? '#fff' : S.coral, fontSize: 11, fontWeight: 600, cursor: 'pointer', borderRadius: 2 }}>
+                    })} style={{ padding: '6px 14px', border: `1px solid ${S.coral}`, background: translatedText ? S.coral : 'transparent', color: translatedText ? '#fff' : S.coral, fontSize: 11, fontWeight: 600, cursor: 'pointer', borderRadius: 2 }}>
                       {translateLoading ? '翻译中...' : translatedText ? '已翻译' : '翻译为中文'}
                     </button>
                   )}
@@ -987,6 +994,39 @@ export default function Page() {
         boxShadow: '0 4px 16px rgba(0,0,0,0.15)', fontWeight: 600, letterSpacing: '0.05em',
       }}>
         ✓ {toastMsg}
+      </div>
+    )}
+
+    {/* Auth Modal */}
+    {showAuthModal && (
+      <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+        onClick={() => setShowAuthModal(false)}>
+        <div style={{ background: S.bg, padding: '40px 36px', width: 380, position: 'relative' }}
+          onClick={e => e.stopPropagation()}>
+          <button onClick={() => setShowAuthModal(false)} style={{ position: 'absolute', top: 12, right: 16, background: 'none', border: 'none', fontSize: 20, cursor: 'pointer', color: S.gray }}>×</button>
+          <div style={{ textAlign: 'center', marginBottom: 28 }}>
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke={S.navy} strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter">
+                <rect x="2" y="2" width="28" height="28" rx="2"/>
+                <path d="M9 22V10h10M9 16h8" fill="none"/>
+                <line x1="22" y1="10" x2="22" y2="22"/>
+              </svg>
+              <span style={{ fontFamily: S.serif, fontWeight: 800, fontSize: 18, letterSpacing: 3, color: S.navy }}>FORGE</span>
+            </div>
+            <p style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700, color: S.navy, margin: '0 0 6px' }}>登录后解锁更多功能</p>
+            <p style={{ fontSize: 13, color: S.gray, margin: 0 }}>登录即可使用信息处理、原文阅读、AI 摘要、翻译等功能</p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <button onClick={() => { setShowAuthModal(false); router.push('/auth'); }}
+              style={{ width: '100%', padding: '14px', background: S.accent, color: '#fff', border: 'none', fontSize: 14, fontWeight: 700, cursor: 'pointer', fontFamily: S.sans, letterSpacing: '0.05em' }}>
+              登录 / 注册
+            </button>
+            <button onClick={() => setShowAuthModal(false)}
+              style={{ width: '100%', padding: '12px', background: 'transparent', color: S.gray, border: `1px solid ${S.border}`, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: S.sans }}>
+              继续浏览
+            </button>
+          </div>
+        </div>
       </div>
     )}
     </div>
