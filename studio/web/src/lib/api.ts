@@ -29,10 +29,11 @@ async function request(path: string, options: RequestInit = {}) {
 
 export const api = {
   // Auth
-  register: (data: { email: string; password: string; display_name: string }) =>
+  register: (data: { email: string; password: string; display_name: string; invite_code: string }) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
   login: (data: { email: string; password: string }) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
+  getMyInvites: () => request('/auth/my-invites').then(r => r.json()),
 
   // User
   onboarding: (data: { role: string; interest_tags: string[] }) =>

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState, useRef, useMemo } from 'react';
+import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
+import { useAuth } from '@/lib/auth';
 
 interface Article {
   id: string; title: string; url: string; source_id: string;
@@ -68,6 +70,8 @@ const S = {
 };
 
 export default function Page() {
+  const { user } = useAuth();
+  const router = useRouter();
   const [articles, setArticles] = useState<Article[]>([]);
   const [stats, setStats] = useState<Stats|null>(null);
   const [insight, setInsight] = useState('');
@@ -229,9 +233,25 @@ export default function Page() {
               ))}
             </nav>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div style={{ width: 34, height: 34, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke={S.navy} strokeWidth="2.2" strokeLinecap="square" strokeLinejoin="miter"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><rect x="8" y="3" width="8" height="8"/></svg>
-              </div>
+              {user ? (
+                <button onClick={() => router.push('/settings')} style={{
+                  display: 'flex', alignItems: 'center', gap: 8, padding: '6px 14px',
+                  background: 'transparent', border: `1px solid ${S.border}`, cursor: 'pointer',
+                  fontSize: 13, fontWeight: 600, color: S.navy, fontFamily: S.sans,
+                }}>
+                  <div style={{ width: 24, height: 24, background: S.accent, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>
+                    {(user.display_name || 'U')[0].toUpperCase()}
+                  </div>
+                  {user.display_name}
+                </button>
+              ) : (
+                <button onClick={() => router.push('/auth')} style={{
+                  padding: '8px 20px', background: S.accent, color: '#fff', border: 'none',
+                  fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: S.sans,
+                }}>
+                  登录 / 注册
+                </button>
+              )}
             </div>
           </header>
         )}
