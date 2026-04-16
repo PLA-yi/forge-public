@@ -2515,19 +2515,7 @@ function MindmapTree({ data }: { data: any; onUpdate?: (d: any) => void }) {
        nodeMenu: false,
        keypress: false,
        editable: false,
-       theme: {
-         name: 'forge',
-         palette: ['#e8504a', '#f0883e', '#4caf7d', '#3b82f6', '#1a2332', '#ec4899', '#06b6d4', '#f5c518'],
-         cssVar: {
-           '--main-color': '#1a2332',
-           '--main-bgcolor': '#fafbfd',
-           '--color': '#333',
-           '--bgcolor': '#fff',
-           '--panel-color': '#444',
-           '--panel-bgcolor': '#fff',
-         },
-       },
-     });
+     } as any);
 
      me.init({
        nodeData: meData,
