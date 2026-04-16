@@ -101,6 +101,22 @@ class DailyBrief(Base):
     created_at = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
 
 
+class TrafficSnapshot(Base):
+    """Hourly traffic snapshots — persisted so data survives nginx restarts."""
+    __tablename__ = "traffic_snapshots"
+
+    id = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    hour: Mapped[str] = mapped_column(String(20), unique=True, nullable=False)  # "2026-04-16 14:00"
+    requests: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    unique_ips: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    page_views: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    api_calls: Mapped[int] = mapped_column(Integer, nullable=False, server_default="0")
+    top_ips = mapped_column(JSONB, server_default="[]")  # [{ip, count, city, country, isp}]
+    top_pages = mapped_column(JSONB, server_default="[]")  # [{path, count}]
+    status_codes = mapped_column(JSONB, server_default="{}")
+    created_at = mapped_column(TIMESTAMP(timezone=True), server_default=func.now())
+
+
 class InviteCode(Base):
     __tablename__ = "invite_codes"
 

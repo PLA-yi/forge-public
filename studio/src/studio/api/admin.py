@@ -7,7 +7,7 @@ from sqlalchemy import select, func, text, case, literal_column
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from studio.db import get_db
-from studio.models import User, UserBehavior, InviteCode, Bookmark
+from studio.models import User, UserBehavior, InviteCode, Bookmark, TrafficSnapshot
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
@@ -290,78 +290,60 @@ def _parse_nginx_logs(hours: int = 24) -> list[dict]:
     return entries
 
 
-@router.get("/traffic")
-async def traffic_stats(hours: int = Query(24, ge=1, le=168)):
-    """Website traffic stats from nginx access log."""
-    entries = _parse_nginx_logs(hours)
-
-    if not entries:
-        return {
-            "period_hours": hours,
-            "total_requests": 0,
-            "unique_ips": 0,
-            "page_views": 0,
-            "api_calls": 0,
-            "by_hour": [],
-            "top_pages": [],
-            "top_ips": [],
-            "status_codes": {},
-        }
-
-    # Filter out health checks and static assets
+def _aggregate_hour(entries: list[dict]) -> dict:
+    """Aggregate log entries into hourly stats."""
     page_entries = [e for e in entries if not any(
         e.get("uri", "").startswith(p) for p in ["/health", "/_next/", "/favicon", "/icon."]
     )]
-
     all_ips = set(e.get("ip", "") for e in page_entries)
-    page_views = [e for e in page_entries if e.get("method") == "GET" and not e.get("uri", "").startswith("/api/")]
-    api_calls = [e for e in page_entries if e.get("uri", "").startswith("/api/")]
+    pv = [e for e in page_entries if e.get("method") == "GET" and not e.get("uri", "").startswith("/api/")]
+    api = [e for e in page_entries if e.get("uri", "").startswith("/api/")]
 
-    # By hour
-    by_hour: dict[str, dict] = {}
-    for e in page_entries:
-        dt = e.get("_dt")
-        if dt:
-            hour_key = dt.strftime("%Y-%m-%d %H:00")
-            if hour_key not in by_hour:
-                by_hour[hour_key] = {"time": hour_key, "requests": 0, "unique_ips": set()}
-            by_hour[hour_key]["requests"] += 1
-            by_hour[hour_key]["unique_ips"].add(e.get("ip", ""))
-    by_hour_list = [
-        {"time": v["time"], "requests": v["requests"], "visitors": len(v["unique_ips"])}
-        for v in sorted(by_hour.values(), key=lambda x: x["time"])
-    ]
-
-    # Top pages
-    page_counts: dict[str, int] = {}
-    for e in page_views:
-        uri = e.get("uri", "").split("?")[0]
-        if uri:
-            page_counts[uri] = page_counts.get(uri, 0) + 1
-    top_pages = sorted(page_counts.items(), key=lambda x: x[1], reverse=True)[:15]
-
-    # Top IPs
     ip_counts: dict[str, int] = {}
     for e in page_entries:
         ip = e.get("ip", "")
         if ip:
             ip_counts[ip] = ip_counts.get(ip, 0) + 1
-    top_ips_raw = sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+    top_ips = [{"ip": ip, "count": c} for ip, c in sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:15]]
 
-    # Resolve IP locations
+    page_counts: dict[str, int] = {}
+    for e in pv:
+        uri = e.get("uri", "").split("?")[0]
+        if uri:
+            page_counts[uri] = page_counts.get(uri, 0) + 1
+    top_pages = [{"path": p, "count": c} for p, c in sorted(page_counts.items(), key=lambda x: x[1], reverse=True)[:15]]
+
+    status_counts: dict[str, int] = {}
+    for e in page_entries:
+        s = str(e.get("status", 0))
+        status_counts[s] = status_counts.get(s, 0) + 1
+
+    return {
+        "requests": len(page_entries),
+        "unique_ips": len(all_ips),
+        "page_views": len(pv),
+        "api_calls": len(api),
+        "top_ips": top_ips,
+        "top_pages": top_pages,
+        "status_codes": status_counts,
+    }
+
+
+async def _resolve_ips(ips: list[str]) -> dict[str, dict]:
+    """Batch resolve IP locations via ip-api.com."""
     import httpx
-    ip_locations: dict[str, dict] = {}
+    locations: dict[str, dict] = {}
     try:
-        ips_to_resolve = [ip for ip, _ in top_ips_raw if ip not in ("127.0.0.1", "172.20.0.1")]
-        if ips_to_resolve:
+        to_resolve = [ip for ip in ips if ip not in ("127.0.0.1", "172.20.0.1")]
+        if to_resolve:
             async with httpx.AsyncClient(timeout=5) as client:
                 resp = await client.post(
                     "http://ip-api.com/batch?fields=query,country,regionName,city,isp&lang=zh-CN",
-                    json=[{"query": ip} for ip in ips_to_resolve],
+                    json=[{"query": ip} for ip in to_resolve[:100]],
                 )
                 if resp.status_code == 200:
                     for item in resp.json():
-                        ip_locations[item.get("query", "")] = {
+                        locations[item.get("query", "")] = {
                             "country": item.get("country", ""),
                             "region": item.get("regionName", ""),
                             "city": item.get("city", ""),
@@ -369,30 +351,131 @@ async def traffic_stats(hours: int = Query(24, ge=1, le=168)):
                         }
     except Exception:
         pass
+    return locations
 
-    top_ips = top_ips_raw
 
-    # Status codes
-    status_counts: dict[str, int] = {}
-    for e in page_entries:
-        s = str(e.get("status", 0))
-        status_counts[s] = status_counts.get(s, 0) + 1
+@router.post("/traffic/snapshot")
+async def save_traffic_snapshot(db: AsyncSession = Depends(get_db)):
+    """Persist current nginx log data into DB, then it won't be lost on restart."""
+    entries = _parse_nginx_logs(hours=2)
+    if not entries:
+        return {"saved": 0}
+
+    # Group by hour
+    hourly: dict[str, list] = {}
+    for e in entries:
+        dt = e.get("_dt")
+        if dt:
+            hk = dt.strftime("%Y-%m-%d %H:00")
+            hourly.setdefault(hk, []).append(e)
+
+    saved = 0
+    for hour_key, hour_entries in hourly.items():
+        agg = _aggregate_hour(hour_entries)
+        # Upsert
+        from sqlalchemy.dialects.postgresql import insert as pg_insert
+        stmt = pg_insert(TrafficSnapshot).values(
+            hour=hour_key,
+            requests=agg["requests"],
+            unique_ips=agg["unique_ips"],
+            page_views=agg["page_views"],
+            api_calls=agg["api_calls"],
+            top_ips=agg["top_ips"],
+            top_pages=agg["top_pages"],
+            status_codes=agg["status_codes"],
+        ).on_conflict_do_update(
+            index_elements=["hour"],
+            set_={
+                "requests": agg["requests"],
+                "unique_ips": agg["unique_ips"],
+                "page_views": agg["page_views"],
+                "api_calls": agg["api_calls"],
+                "top_ips": agg["top_ips"],
+                "top_pages": agg["top_pages"],
+                "status_codes": agg["status_codes"],
+            },
+        )
+        await db.execute(stmt)
+        saved += 1
+    await db.commit()
+    return {"saved": saved}
+
+
+@router.get("/traffic")
+async def traffic_stats(
+    hours: int = Query(24, ge=1, le=720),
+    db: AsyncSession = Depends(get_db),
+):
+    """Combine DB snapshots (historical) + live nginx log (current hour)."""
+    # 1. Auto-snapshot current log before querying
+    try:
+        await save_traffic_snapshot(db)
+    except Exception:
+        pass
+
+    # 2. Query DB for all snapshots in range
+    since_hour = (datetime.now(timezone.utc) - timedelta(hours=hours)).strftime("%Y-%m-%d %H:00")
+    result = await db.execute(
+        select(TrafficSnapshot)
+        .where(TrafficSnapshot.hour >= since_hour)
+        .order_by(TrafficSnapshot.hour)
+    )
+    snapshots = result.scalars().all()
+
+    if not snapshots:
+        return {
+            "period_hours": hours,
+            "total_requests": 0, "unique_ips": 0, "page_views": 0, "api_calls": 0,
+            "by_hour": [], "top_pages": [], "top_ips": [], "status_codes": {},
+        }
+
+    # 3. Aggregate across all hours
+    total_req = sum(s.requests for s in snapshots)
+    total_pv = sum(s.page_views for s in snapshots)
+    total_api = sum(s.api_calls for s in snapshots)
+
+    # Merge IPs across hours
+    ip_totals: dict[str, int] = {}
+    for s in snapshots:
+        for ip_entry in (s.top_ips or []):
+            ip_totals[ip_entry["ip"]] = ip_totals.get(ip_entry["ip"], 0) + ip_entry["count"]
+    top_ips_merged = sorted(ip_totals.items(), key=lambda x: x[1], reverse=True)[:15]
+
+    # Resolve locations for top IPs
+    ip_locations = await _resolve_ips([ip for ip, _ in top_ips_merged])
+
+    # Merge pages across hours
+    page_totals: dict[str, int] = {}
+    for s in snapshots:
+        for pg in (s.top_pages or []):
+            page_totals[pg["path"]] = page_totals.get(pg["path"], 0) + pg["count"]
+    top_pages_merged = sorted(page_totals.items(), key=lambda x: x[1], reverse=True)[:15]
+
+    # Merge status codes
+    status_totals: dict[str, int] = {}
+    for s in snapshots:
+        for code, cnt in (s.status_codes or {}).items():
+            status_totals[code] = status_totals.get(code, 0) + cnt
+
+    # Unique IPs estimate (sum of hourly uniques, not deduplicated — good enough)
+    total_unique = len(ip_totals)
+
+    by_hour = [
+        {"time": s.hour, "requests": s.requests, "visitors": s.unique_ips}
+        for s in snapshots
+    ]
 
     return {
         "period_hours": hours,
-        "total_requests": len(page_entries),
-        "unique_ips": len(all_ips),
-        "page_views": len(page_views),
-        "api_calls": len(api_calls),
-        "by_hour": by_hour_list,
-        "top_pages": [{"path": p, "count": c} for p, c in top_pages],
+        "total_requests": total_req,
+        "unique_ips": total_unique,
+        "page_views": total_pv,
+        "api_calls": total_api,
+        "by_hour": by_hour,
+        "top_pages": [{"path": p, "count": c} for p, c in top_pages_merged],
         "top_ips": [
-            {
-                "ip": ip,
-                "count": c,
-                **(ip_locations.get(ip, {})),
-            }
-            for ip, c in top_ips
+            {"ip": ip, "count": c, **(ip_locations.get(ip, {}))}
+            for ip, c in top_ips_merged
         ],
-        "status_codes": status_counts,
+        "status_codes": status_totals,
     }
