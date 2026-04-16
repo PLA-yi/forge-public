@@ -55,6 +55,8 @@ export default function AdminPage() {
   const [traffic, setTraffic] = useState<any>(null);
   const [tab, setTab] = useState<'overview' | 'users' | 'invites' | 'traffic'>('overview');
   const [loading, setLoading] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [genCount, setGenCount] = useState(5);
 
   useEffect(() => {
     const load = async () => {
@@ -323,7 +325,43 @@ export default function AdminPage() {
           <>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
               <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: 0 }}>邀请码管理</h2>
-              <span style={{ fontSize: 12, color: S.gray }}>共 {invites?.total || 0} 个</span>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={{ fontSize: 12, color: S.gray }}>共 {invites?.total || 0} 个</span>
+                <select value={genCount} onChange={e => setGenCount(Number(e.target.value))}
+                  style={{ padding: '6px 10px', border: `1px solid ${S.border}`, fontSize: 12, background: '#fff', color: S.navy }}>
+                  {[1, 3, 5, 10, 20].map(n => (
+                    <option key={n} value={n}>{n} 个</option>
+                  ))}
+                </select>
+                <button
+                  disabled={generating}
+                  onClick={async () => {
+                    setGenerating(true);
+                    try {
+                      const res = await fetch(`${API}/auth/generate-invites?count=${genCount}`, { method: 'POST' });
+                      const data = await res.json();
+                      // Reload invites and overview
+                      const [inv, ov] = await Promise.all([
+                        fetch(`${API}/admin/invites?limit=100`).then(r => r.json()),
+                        fetch(`${API}/admin/overview`).then(r => r.json()),
+                      ]);
+                      setInvites(inv);
+                      setOverview(ov);
+                      alert(`已生成 ${data.codes?.length || 0} 个邀请码:\n${(data.codes || []).join('\n')}`);
+                    } catch (e) {
+                      alert('生成失败');
+                    } finally {
+                      setGenerating(false);
+                    }
+                  }}
+                  style={{
+                    padding: '8px 20px', background: S.accent, color: '#fff', border: 'none',
+                    fontSize: 13, fontWeight: 700, cursor: generating ? 'not-allowed' : 'pointer',
+                    opacity: generating ? 0.6 : 1,
+                  }}>
+                  {generating ? '生成中...' : '生成邀请码'}
+                </button>
+              </div>
             </div>
             <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
               <StatCard label="总数" value={overview?.invites?.total || 0} />
