@@ -151,9 +151,9 @@ export default function AuthPage() {
                 <label style={labelStyle}>邀请码</label>
                 <input type="text" placeholder="输入邀请码" value={inviteCode}
                   onChange={e => setInviteCode(e.target.value.toUpperCase())}
-                  style={{ ...inputStyle, fontFamily: 'monospace', letterSpacing: '0.15em', fontWeight: 700, textAlign: 'center', background: '#faf9f7' }}
+                  style={{ ...inputStyle, letterSpacing: '0.1em', fontWeight: 600 }}
                   required maxLength={12} />
-                <p style={{ fontSize: 11, color: S.gray, margin: '6px 0 0', textAlign: 'center' }}>需要邀请码才能注册</p>
+                <p style={{ fontSize: 11, color: S.gray, margin: '6px 0 0' }}>需要邀请码才能注册，请向管理员获取</p>
               </div>
             )}
 
@@ -175,17 +175,23 @@ export default function AuthPage() {
             {(mode === 'register' || mode === 'reset') && (
               <div style={{ marginBottom: 16 }}>
                 <label style={labelStyle}>邮箱验证码</label>
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <input type="text" placeholder="6 位验证码" value={emailCode} onChange={e => setEmailCode(e.target.value)}
-                    style={{ ...inputStyle, flex: 1, fontFamily: 'monospace', fontSize: 18, letterSpacing: '0.2em', textAlign: 'center', fontWeight: 700 }}
+                <div style={{ display: 'flex', gap: 0, border: `1px solid ${S.border}`, background: '#fff' }}>
+                  <input type="text" placeholder="请输入验证码" value={emailCode}
+                    onChange={e => setEmailCode(e.target.value.replace(/\D/g, ''))}
+                    style={{
+                      flex: 1, padding: '12px 14px', border: 'none', outline: 'none',
+                      fontSize: 14, fontFamily: S.sans, color: S.navy, background: 'transparent',
+                      letterSpacing: '0.1em',
+                    }}
                     maxLength={6} required />
                   <button type="button" onClick={handleSendCode} disabled={countdown > 0 || loading}
                     style={{
-                      padding: '10px 16px', background: countdown > 0 ? S.gray : S.coral, color: '#fff',
-                      border: 'none', fontSize: 12, fontWeight: 700, cursor: countdown > 0 ? 'not-allowed' : 'pointer',
-                      whiteSpace: 'nowrap', minWidth: 100,
+                      padding: '0 20px', background: 'transparent', color: countdown > 0 ? S.gray : S.coral,
+                      border: 'none', borderLeft: `1px solid ${S.border}`,
+                      fontSize: 13, fontWeight: 600, cursor: countdown > 0 ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap',
                     }}>
-                    {countdown > 0 ? `${countdown}s` : codeSent ? '重新发送' : '发送验证码'}
+                    {countdown > 0 ? `${countdown}s 后重发` : codeSent ? '重新发送' : '获取验证码'}
                   </button>
                 </div>
               </div>
