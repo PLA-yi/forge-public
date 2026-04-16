@@ -102,6 +102,8 @@ services:
   nginx:
     restart: unless-stopped
     image: nginx:alpine
+    # Remove default symlinks and create real log files before nginx starts
+    entrypoint: ["/bin/sh", "-c", "rm -f /var/log/nginx_data/access.log /var/log/nginx_data/error.log; touch /var/log/nginx_data/access.log /var/log/nginx_data/error.log; exec nginx -g 'daemon off;'"]
     # Studio nginx 占主站 :80, 处理 forgestudio.cn / www.forgestudio.cn
     # 旧 :3010 也保留作为内部调试入口
     ports:
