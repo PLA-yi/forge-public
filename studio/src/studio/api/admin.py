@@ -356,7 +356,7 @@ async def traffic_stats(hours: int = Query(24, ge=1, le=168)):
         if ips_to_resolve:
             async with httpx.AsyncClient(timeout=5) as client:
                 resp = await client.post(
-                    "http://ip-api.com/batch?fields=query,country,regionName,city,isp",
+                    "http://ip-api.com/batch?fields=query,country,regionName,city,isp&lang=zh-CN",
                     json=[{"query": ip} for ip in ips_to_resolve],
                 )
                 if resp.status_code == 200:
