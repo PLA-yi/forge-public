@@ -34,7 +34,6 @@ class RegisterRequest(BaseModel):
     password: str
     display_name: str
     invite_code: str
-    email_code: str
 
 
 class LoginRequest(BaseModel):
@@ -81,10 +80,6 @@ async def send_code(body: SendCodeRequest, db: AsyncSession = Depends(get_db)):
 @router.post("/register")
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     email = body.email.strip().lower()
-
-    # Verify email code
-    if not verify_code(email, body.email_code, purpose="register"):
-        raise HTTPException(status_code=400, detail="邮箱验证码错误或已过期")
 
     # Validate invite code
     result = await db.execute(

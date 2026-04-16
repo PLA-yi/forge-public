@@ -31,7 +31,7 @@ export const api = {
   // Auth
   sendCode: (data: { email: string; purpose: string }) =>
     request('/auth/send-code', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
-  register: (data: { email: string; password: string; display_name: string; invite_code: string; email_code: string }) =>
+  register: (data: { email: string; password: string; display_name: string; invite_code: string }) =>
     request('/auth/register', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
   login: (data: { email: string; password: string }) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),

@@ -74,9 +74,8 @@ export default function AuthPage() {
         await login(email, password);
         router.push('/');
       } else if (mode === 'register') {
-        if (!emailCode.trim()) { setError('请输入邮箱验证码'); setLoading(false); return; }
         if (!inviteCode.trim()) { setError('请输入邀请码'); setLoading(false); return; }
-        await register(email, password, displayName, inviteCode, emailCode);
+        await register(email, password, displayName, inviteCode);
         router.push('/onboarding');
       } else if (mode === 'reset') {
         if (!emailCode.trim()) { setError('请输入验证码'); setLoading(false); return; }
@@ -172,7 +171,7 @@ export default function AuthPage() {
             </div>
 
             {/* Email verification code (register & reset) */}
-            {(mode === 'register' || mode === 'reset') && (
+            {mode === 'reset' && (
               <div style={{ marginBottom: 16 }}>
                 <label style={labelStyle}>邮箱验证码</label>
                 <div style={{ display: 'flex', gap: 0, border: `1px solid ${S.border}`, background: '#fff' }}>
