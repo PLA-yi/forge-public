@@ -223,31 +223,47 @@ export default function AdminPage() {
             </div>
           </div>
 
-          {/* Retention */}
+          {/* Overall Retention */}
+          {data.retention?.overall && (
+            <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+              {['D1', 'D2', 'D3', 'D7', 'D14', 'D30'].map(d => {
+                const r = data.retention.overall[d];
+                return <Stat key={d} label={`${d} 留存`}
+                  value={r ? `${r.rate}%` : '-'}
+                  sub={r ? `${r.retained}/${r.eligible} 人` : '数据不足'}
+                  color={r?.rate > 20 ? S.green : r?.rate > 0 ? S.coral : S.gray} />;
+              })}
+            </div>
+          )}
+
+          {/* Daily Cohort Retention */}
           {data.retention?.cohorts?.length > 0 && (
-            <Section title="留存分析（周留存）">
+            <Section title="逐日留存明细（最近 14 天注册用户）">
+              <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
                 <thead><tr style={{ borderBottom: `2px solid ${S.border}` }}>
-                  <th style={{ padding: 8, textAlign: 'left', color: S.gray }}>注册周</th>
-                  <th style={{ padding: 8, textAlign: 'left', color: S.gray }}>人数</th>
-                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第1周</th>
-                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第2周</th>
-                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第3周</th>
-                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第4周</th>
+                  <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>注册日</th>
+                  <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>人数</th>
+                  {['D1 次日', 'D2 二日', 'D3 三日', 'D7 七日', 'D14 两周', 'D30 月'].map(h => (
+                    <th key={h} style={{ padding: 8, textAlign: 'center', color: S.gray, fontSize: 10 }}>{h}</th>
+                  ))}
                 </tr></thead>
                 <tbody>{(data.retention?.cohorts || []).map((c: any) => (
-                  <tr key={c.week} style={{ borderBottom: `1px solid ${S.border}` }}>
-                    <td style={{ padding: 8, fontWeight: 600 }}>{c.week}</td>
-                    <td style={{ padding: 8 }}>{c.size}</td>
-                    {[0, 1, 2, 3].map(w => {
-                      const wk = c.weeks?.[w];
-                      return <td key={w} style={{ padding: 8, textAlign: 'center', background: wk ? `rgba(45,90,61,${Math.min(wk.rate / 100, 0.5)})` : 'transparent', fontWeight: 600, color: wk?.rate > 0 ? S.green : S.gray }}>
-                        {wk ? `${wk.rate}%` : '-'}
+                  <tr key={c.date} style={{ borderBottom: `1px solid ${S.border}` }}>
+                    <td style={{ padding: 8, fontWeight: 600, fontSize: 11 }}>{c.date?.slice(5)}</td>
+                    <td style={{ padding: 8, fontFamily: S.serif, fontWeight: 700 }}>{c.size}</td>
+                    {['D1', 'D2', 'D3', 'D7', 'D14', 'D30'].map(d => {
+                      const r = c.retention?.[d];
+                      if (r === null || r === undefined) return <td key={d} style={{ padding: 8, textAlign: 'center', color: '#ddd' }}>-</td>;
+                      const bg = r.rate > 50 ? 0.4 : r.rate > 20 ? 0.25 : r.rate > 0 ? 0.12 : 0.03;
+                      return <td key={d} style={{ padding: 8, textAlign: 'center', background: `rgba(45,90,61,${bg})`, fontWeight: 600, color: r.rate > 0 ? S.green : S.gray }}>
+                        {r.rate}%<span style={{ fontSize: 9, color: S.gray, marginLeft: 2 }}>({r.active})</span>
                       </td>;
                     })}
                   </tr>
                 ))}</tbody>
               </table>
+              </div>
             </Section>
           )}
 

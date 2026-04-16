@@ -164,40 +164,67 @@ async def user_tags(db: AsyncSession = Depends(get_db)):
 
 @router.get("/users/retention")
 async def user_retention(db: AsyncSession = Depends(get_db)):
-    """Cohort retention: for each registration week, how many were active in subsequent weeks."""
-    # Get all users with their registration date and action dates
+    """Day-level retention: D1/D2/D3/D7/D14/D30 for each registration day."""
     users_result = await db.execute(select(User.id, User.created_at))
     users_data = users_result.all()
 
-    behaviors_result = await db.execute(select(UserBehavior.user_id, func.date(UserBehavior.created_at).label("day")).distinct())
+    behaviors_result = await db.execute(
+        select(UserBehavior.user_id, func.date(UserBehavior.created_at).label("day")).distinct()
+    )
     behavior_days: dict[str, set] = {}
     for r in behaviors_result.all():
         uid = str(r.user_id)
         behavior_days.setdefault(uid, set()).add(r.day)
 
-    # Build weekly cohorts (last 4 weeks)
     today = date.today()
+    RETENTION_DAYS = [1, 2, 3, 7, 14, 30]
+
+    # --- 1. Daily cohorts (last 14 days) ---
     cohorts = []
-    for w in range(4):
-        week_start = today - timedelta(days=(3 - w) * 7 + 6)
-        week_end = today - timedelta(days=(3 - w) * 7)
-        cohort_users = [u for u in users_data if u.created_at and week_start <= u.created_at.date() <= week_end]
-        cohort_size = len(cohort_users)
-        if cohort_size == 0:
+    for days_ago in range(14, -1, -1):
+        reg_date = today - timedelta(days=days_ago)
+        cohort_users = [u for u in users_data if u.created_at and u.created_at.date() == reg_date]
+        if not cohort_users:
             continue
 
-        retention = {"week": f"{week_start.strftime('%m/%d')}-{week_end.strftime('%m/%d')}", "size": cohort_size, "weeks": []}
-        for rw in range(4):
-            ret_start = week_end + timedelta(days=rw * 7 + 1)
-            ret_end = ret_start + timedelta(days=6)
-            if ret_start > today:
-                break
-            active = sum(1 for u in cohort_users if any(ret_start <= d <= ret_end for d in behavior_days.get(str(u.id), set())))
-            retention["weeks"].append({"week": rw + 1, "active": active, "rate": round(active / cohort_size * 100, 1)})
+        cohort = {
+            "date": reg_date.isoformat(),
+            "size": len(cohort_users),
+            "retention": {},
+        }
+        for d in RETENTION_DAYS:
+            check_date = reg_date + timedelta(days=d)
+            if check_date > today:
+                cohort["retention"][f"D{d}"] = None
+            else:
+                active = sum(
+                    1 for u in cohort_users
+                    if check_date in behavior_days.get(str(u.id), set())
+                )
+                cohort["retention"][f"D{d}"] = {
+                    "active": active,
+                    "rate": round(active / len(cohort_users) * 100, 1),
+                }
+        cohorts.append(cohort)
 
-        cohorts.append(retention)
+    # --- 2. Overall retention rates ---
+    overall = {}
+    for d in RETENTION_DAYS:
+        eligible = [u for u in users_data if u.created_at and (today - u.created_at.date()).days >= d]
+        if not eligible:
+            overall[f"D{d}"] = {"eligible": 0, "retained": 0, "rate": 0}
+            continue
+        retained = sum(
+            1 for u in eligible
+            if (u.created_at.date() + timedelta(days=d)) in behavior_days.get(str(u.id), set())
+        )
+        overall[f"D{d}"] = {
+            "eligible": len(eligible),
+            "retained": retained,
+            "rate": round(retained / len(eligible) * 100, 1),
+        }
 
-    return {"cohorts": cohorts}
+    return {"cohorts": cohorts, "overall": overall}
 
 
 # ═══════════════════════════════════════════════════════════════
