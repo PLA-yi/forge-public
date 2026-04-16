@@ -189,10 +189,17 @@ export default function Page() {
   }, [allArticles]);
   // These use articles (filtered by category)
   const gridArticles = useMemo(() => {
-    let list = articles;
+    // Dedup by exact title
+    const seen = new Set<string>();
+    let list = articles.filter(a => {
+      const t = a.title.trim();
+      if (seen.has(t)) return false;
+      seen.add(t);
+      return true;
+    });
     if (search.trim()) {
       const q = search.trim().toLowerCase();
-      list = list.filter(a => 
+      list = list.filter(a =>
         a.title.toLowerCase().includes(q) ||
         (a.tags && a.tags.some(t => t.toLowerCase().includes(q))) ||
         (a.source_id && a.source_id.toLowerCase().includes(q))
