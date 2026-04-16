@@ -68,7 +68,7 @@ services:
       start_period: 30s
     volumes:
       - ./src:/app/src
-      - nginx_logs:/var/log/nginx:ro
+      - nginx_logs:/var/log/nginx_data:ro
     ports:
       - "8001:8001"
     env_file: .env
@@ -113,7 +113,7 @@ services:
     volumes:
       - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
       - ./nginx/.htpasswd:/etc/nginx/.htpasswd:ro
-      - nginx_logs:/var/log/nginx
+      - nginx_logs:/var/log/nginx_data
     depends_on:
       - studio-api
       - web

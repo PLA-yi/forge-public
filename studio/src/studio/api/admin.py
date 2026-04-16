@@ -254,7 +254,7 @@ async def list_invites(
     return {"total": total, "page": page, "items": items}
 
 
-NGINX_LOG = "/var/log/nginx/access.log"
+NGINX_LOG = "/var/log/nginx_data/access.log"
 
 
 def _parse_nginx_logs(hours: int = 24) -> list[dict]:
