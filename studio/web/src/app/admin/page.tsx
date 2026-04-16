@@ -57,6 +57,8 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [genCount, setGenCount] = useState(5);
+  const [newCodes, setNewCodes] = useState<string[]>([]);
+  const [copiedCode, setCopiedCode] = useState('');
 
   useEffect(() => {
     const load = async () => {
@@ -357,9 +359,9 @@ export default function AdminPage() {
                       ]);
                       setInvites(inv);
                       setOverview(ov);
-                      alert(`已生成 ${data.codes?.length || 0} 个邀请码:\n${(data.codes || []).join('\n')}`);
+                      setNewCodes(data.codes || []);
                     } catch (e) {
-                      alert('生成失败');
+                      setNewCodes([]);
                     } finally {
                       setGenerating(false);
                     }
@@ -373,6 +375,31 @@ export default function AdminPage() {
                 </button>
               </div>
             </div>
+            {/* Newly generated codes */}
+            {newCodes.length > 0 && (
+              <div style={{ background: '#f0fdf4', border: `1px solid #2d5a3d33`, padding: '20px 24px', marginBottom: 24 }}>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: S.green }}>新生成 {newCodes.length} 个邀请码</span>
+                  <button onClick={() => { navigator.clipboard.writeText(newCodes.join('\n')); setCopiedCode('ALL'); setTimeout(() => setCopiedCode(''), 2000); }}
+                    style={{ padding: '6px 16px', background: copiedCode === 'ALL' ? S.green : S.accent, color: '#fff', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                    {copiedCode === 'ALL' ? '已全部复制' : '一键复制全部'}
+                  </button>
+                </div>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  {newCodes.map(code => (
+                    <button key={code} onClick={() => { navigator.clipboard.writeText(code); setCopiedCode(code); setTimeout(() => setCopiedCode(''), 2000); }}
+                      style={{
+                        padding: '8px 16px', fontFamily: 'monospace', fontSize: 15, fontWeight: 700, letterSpacing: '0.12em',
+                        background: copiedCode === code ? S.green : '#fff', color: copiedCode === code ? '#fff' : S.navy,
+                        border: `1px solid ${copiedCode === code ? S.green : S.border}`, cursor: 'pointer',
+                      }}>
+                      {copiedCode === code ? '已复制' : code}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
               <StatCard label="总数" value={overview?.invites?.total || 0} />
               <StatCard label="已使用" value={overview?.invites?.used || 0} />
