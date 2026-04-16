@@ -8,462 +8,493 @@ const S = {
   serif: "Georgia, 'Times New Roman', serif",
   sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
 };
-
 const API = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8001/api/v1';
+const fmt = (n: number) => n.toLocaleString();
+const pct = (n: number) => `${n}%`;
 
-function fmt(n: number) { return n.toLocaleString(); }
-
-function StatCard({ label, value, sub }: { label: string; value: number | string; sub?: string }) {
+function Stat({ label, value, sub, color }: { label: string; value: number | string; sub?: string; color?: string }) {
   return (
-    <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px', flex: 1 }}>
-      <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 8 }}>{label}</div>
-      <div style={{ fontFamily: S.serif, fontSize: 32, fontWeight: 700, color: S.navy }}>{typeof value === 'number' ? fmt(value) : value}</div>
-      {sub && <div style={{ fontSize: 12, color: S.gray, marginTop: 4 }}>{sub}</div>}
+    <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '18px 22px', flex: 1, minWidth: 0 }}>
+      <div style={{ fontSize: 10, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 6 }}>{label}</div>
+      <div style={{ fontFamily: S.serif, fontSize: 28, fontWeight: 700, color: color || S.navy }}>{typeof value === 'number' ? fmt(value) : value}</div>
+      {sub && <div style={{ fontSize: 11, color: S.gray, marginTop: 4 }}>{sub}</div>}
     </div>
   );
 }
 
-function MiniBar({ data, maxVal, color }: { data: { date: string; count: number }[]; maxVal: number; color: string }) {
-  if (!data.length) return <div style={{ color: S.gray, fontSize: 12, fontStyle: 'italic' }}>暂无数据</div>;
+function Bar({ data, color, labelKey = 'date', valueKey = 'count', height = 80 }: any) {
+  if (!data?.length) return <div style={{ color: S.gray, fontSize: 12, fontStyle: 'italic', padding: '20px 0' }}>暂无数据</div>;
+  const maxVal = Math.max(1, ...data.map((d: any) => d[valueKey] || 0));
   return (
-    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 80 }}>
-      {data.map((d, i) => (
-        <div key={d.date} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}>
-          <div style={{
-            width: '100%', minHeight: 2,
-            height: maxVal > 0 ? Math.max(2, (d.count / maxVal) * 70) : 2,
-            background: color, borderRadius: '2px 2px 0 0',
-            transition: 'height 0.3s',
-          }} />
-          {i % 5 === 0 && (
-            <span style={{ fontSize: 8, color: S.gray, whiteSpace: 'nowrap' }}>{d.date.slice(5)}</span>
-          )}
+    <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height }}>
+      {data.map((d: any, i: number) => (
+        <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }}
+          title={`${d[labelKey]}: ${d[valueKey]}`}>
+          <div style={{ fontSize: 8, color, fontWeight: 700, opacity: 0.8 }}>{d[valueKey] > 0 ? d[valueKey] : ''}</div>
+          <div style={{ width: '100%', minHeight: 2, height: Math.max(2, ((d[valueKey] || 0) / maxVal) * (height - 20)), background: color, borderRadius: '2px 2px 0 0' }} />
+          {data.length <= 14 || i % Math.ceil(data.length / 10) === 0 ? (
+            <span style={{ fontSize: 7, color: S.gray, whiteSpace: 'nowrap' }}>{String(d[labelKey]).slice(5)}</span>
+          ) : null}
         </div>
       ))}
     </div>
   );
 }
 
+function Section({ title, children, extra }: { title: string; children: React.ReactNode; extra?: React.ReactNode }) {
+  return (
+    <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px', marginBottom: 16 }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+        <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em' }}>{title}</div>
+        {extra}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+const copyText = (text: string, setCb: (v: string) => void, key: string) => {
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+    document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    setCb(key); setTimeout(() => setCb(''), 2000);
+  } catch {}
+};
+
+type Tab = 'overview' | 'users' | 'behaviors' | 'traffic' | 'content' | 'invites' | 'system';
+
 export default function AdminPage() {
   const router = useRouter();
-  const [overview, setOverview] = useState<any>(null);
-  const [users, setUsers] = useState<any>(null);
-  const [regTrend, setRegTrend] = useState<any[]>([]);
-  const [activeTrend, setActiveTrend] = useState<any[]>([]);
-  const [actionTrend, setActionTrend] = useState<any[]>([]);
-  const [invites, setInvites] = useState<any>(null);
-  const [traffic, setTraffic] = useState<any>(null);
-  const [tab, setTab] = useState<'overview' | 'users' | 'invites' | 'traffic'>('overview');
+  const [tab, setTab] = useState<Tab>('overview');
   const [loading, setLoading] = useState(true);
+  const [data, setData] = useState<any>({});
   const [generating, setGenerating] = useState(false);
   const [genCount, setGenCount] = useState(5);
   const [newCodes, setNewCodes] = useState<string[]>([]);
   const [copiedCode, setCopiedCode] = useState('');
 
-  const copyText = (text: string, key: string) => {
+  const load = async () => {
+    setLoading(true);
     try {
-      if (navigator.clipboard && window.isSecureContext) {
-        navigator.clipboard.writeText(text);
-      } else {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.left = '-9999px';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-      }
-      setCopiedCode(key);
-      setTimeout(() => setCopiedCode(''), 2000);
-    } catch {}
+      const endpoints: Record<string, string> = {
+        overview: '/admin/overview',
+        users: '/admin/users?limit=100',
+        userTrends: '/admin/users/trends?days=30',
+        userRoles: '/admin/users/roles',
+        userTags: '/admin/users/tags',
+        retention: '/admin/users/retention',
+        behaviors: '/admin/behaviors?limit=200',
+        behaviorTrends: '/admin/behaviors/trends?days=30',
+        behaviorHourly: '/admin/behaviors/hourly',
+        topArticles: '/admin/behaviors/top-articles?days=7',
+        traffic: '/admin/traffic?hours=72',
+        content: '/admin/content/overview',
+        invites: '/admin/invites?limit=100',
+        system: '/admin/system',
+      };
+      const results: any = {};
+      const fetches = Object.entries(endpoints).map(async ([key, path]) => {
+        try {
+          const r = await fetch(`${API}${path}`);
+          results[key] = await r.json();
+        } catch { results[key] = null; }
+      });
+      await Promise.all(fetches);
+      setData(results);
+    } catch {} finally { setLoading(false); }
   };
 
-  useEffect(() => {
-    const load = async () => {
-      try {
-        const [ov, us, reg, act, acn, inv, trf] = await Promise.all([
-          fetch(`${API}/admin/overview`).then(r => r.json()),
-          fetch(`${API}/admin/users?limit=100`).then(r => r.json()),
-          fetch(`${API}/admin/trends/registrations?days=30`).then(r => r.json()),
-          fetch(`${API}/admin/trends/active-users?days=30`).then(r => r.json()),
-          fetch(`${API}/admin/trends/actions?days=30`).then(r => r.json()),
-          fetch(`${API}/admin/invites?limit=100`).then(r => r.json()),
-          fetch(`${API}/admin/traffic?hours=24`).then(r => r.json()),
-        ]);
-        setOverview(ov);
-        setUsers(us);
-        setRegTrend(reg.days || []);
-        setActiveTrend(act.days || []);
-        setActionTrend(acn.days || []);
-        setInvites(inv);
-        setTraffic(trf);
-      } catch (e) {
-        console.error('Admin load failed:', e);
-      } finally {
-        setLoading(false);
-      }
-    };
-    load();
-  }, []);
+  useEffect(() => { load(); }, []);
 
-  const regMax = Math.max(1, ...regTrend.map(d => d.count));
-  const activeMax = Math.max(1, ...activeTrend.map(d => d.count));
-  const actionMax = Math.max(1, ...actionTrend.map(d => d.total || 0));
+  const ov = data.overview;
+  const TABS: { key: Tab; label: string }[] = [
+    { key: 'overview', label: '数据概览' },
+    { key: 'users', label: '用户分析' },
+    { key: 'behaviors', label: '行为追踪' },
+    { key: 'traffic', label: '访问流量' },
+    { key: 'content', label: '内容数据' },
+    { key: 'invites', label: '邀请码' },
+    { key: 'system', label: '系统监控' },
+  ];
 
   return (
     <div style={{ background: S.bg, minHeight: '100vh', fontFamily: S.sans, color: S.navy }}>
       {/* Header */}
-      <header style={{ background: S.accent, color: '#fff', padding: '16px 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+      <header style={{ background: S.accent, color: '#fff', padding: '14px 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <svg width="22" height="22" viewBox="0 0 32 32" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter">
-            <rect x="2" y="2" width="28" height="28" rx="2"/>
-            <path d="M9 22V10h10M9 16h8" fill="none"/>
-            <line x1="22" y1="10" x2="22" y2="22"/>
-          </svg>
-          <span style={{ fontFamily: S.serif, fontWeight: 800, fontSize: 17, letterSpacing: 3 }}>FORGE</span>
-          <span style={{ fontSize: 12, opacity: 0.6, marginLeft: 8, letterSpacing: '0.1em' }}>ADMIN</span>
+          <svg width="20" height="20" viewBox="0 0 32 32" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="square"><rect x="2" y="2" width="28" height="28" rx="2"/><path d="M9 22V10h10M9 16h8" fill="none"/><line x1="22" y1="10" x2="22" y2="22"/></svg>
+          <span style={{ fontFamily: S.serif, fontWeight: 800, fontSize: 16, letterSpacing: 3 }}>FORGE</span>
+          <span style={{ fontSize: 11, opacity: 0.5, letterSpacing: '0.1em' }}>ADMIN</span>
         </div>
-        <button onClick={() => router.push('/')} style={{ padding: '6px 16px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
-          返回前台
-        </button>
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button onClick={load} style={{ padding: '5px 14px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', fontSize: 11, cursor: 'pointer' }}>刷新数据</button>
+          <button onClick={() => router.push('/')} style={{ padding: '5px 14px', background: 'rgba(255,255,255,0.15)', border: '1px solid rgba(255,255,255,0.3)', color: '#fff', fontSize: 11, cursor: 'pointer' }}>返回前台</button>
+        </div>
       </header>
 
-      {/* Tab Nav */}
-      <div style={{ borderBottom: `1px solid ${S.border}`, background: S.bg, padding: '0 32px' }}>
+      {/* Tabs */}
+      <div style={{ borderBottom: `1px solid ${S.border}`, padding: '0 32px', background: S.bg }}>
         <div style={{ display: 'flex', gap: 0 }}>
-          {([
-            { key: 'overview', label: '数据概览' },
-            { key: 'traffic', label: '访问流量' },
-            { key: 'users', label: '用户管理' },
-            { key: 'invites', label: '邀请码' },
-          ] as const).map(t => (
+          {TABS.map(t => (
             <button key={t.key} onClick={() => setTab(t.key)} style={{
-              padding: '14px 24px', background: 'none', border: 'none', cursor: 'pointer',
-              fontSize: 14, fontWeight: tab === t.key ? 700 : 400, color: tab === t.key ? S.navy : S.gray,
+              padding: '12px 20px', background: 'none', border: 'none', cursor: 'pointer',
+              fontSize: 13, fontWeight: tab === t.key ? 700 : 400, color: tab === t.key ? S.navy : S.gray,
               borderBottom: tab === t.key ? `2px solid ${S.navy}` : '2px solid transparent',
-              fontFamily: S.sans,
-            }}>
-              {t.label}
-            </button>
+            }}>{t.label}</button>
           ))}
         </div>
       </div>
 
-      <main style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 24px' }}>
-        {loading ? (
-          <div style={{ textAlign: 'center', padding: 60, color: S.gray }}>加载中...</div>
-        ) : tab === 'overview' ? (
-          <>
-            {/* Key Metrics */}
-            <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 20px' }}>核心指标</h2>
-            <div style={{ display: 'flex', gap: 16, marginBottom: 32 }}>
-              <StatCard label="注册用户总数" value={overview?.users?.total || 0} />
-              <StatCard label="今日新注册" value={overview?.users?.today || 0} sub={`本周 ${overview?.users?.this_week || 0} · 本月 ${overview?.users?.this_month || 0}`} />
-              <StatCard label="今日活跃用户" value={overview?.active_users?.today || 0} sub={`本周 ${overview?.active_users?.this_week || 0} · 本月 ${overview?.active_users?.this_month || 0}`} />
-              <StatCard label="今日操作数" value={overview?.actions_today || 0} />
-            </div>
+      <main style={{ maxWidth: 1200, margin: '0 auto', padding: '28px 24px' }}>
+        {loading ? <div style={{ textAlign: 'center', padding: 60, color: S.gray }}>加载中...</div> :
 
-            <div style={{ display: 'flex', gap: 16, marginBottom: 40 }}>
-              <StatCard label="邀请码总数" value={overview?.invites?.total || 0} sub={`已用 ${overview?.invites?.used || 0} · 可用 ${overview?.invites?.available || 0}`} />
-              <StatCard label="收藏总数" value={overview?.bookmarks_total || 0} />
-              <div style={{ flex: 1 }} />
-              <div style={{ flex: 1 }} />
-            </div>
+        /* ═══ OVERVIEW ═══ */
+        tab === 'overview' ? (<>
+          <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 16px' }}>核心指标</h2>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+            <Stat label="注册用户" value={ov?.users?.total || 0} sub={`今日+${ov?.users?.today || 0} 昨日+${ov?.users?.yesterday || 0}`} />
+            <Stat label="本周新增" value={ov?.users?.this_week || 0} sub={`本月 ${ov?.users?.this_month || 0}`} />
+            <Stat label="DAU / WAU / MAU" value={`${ov?.active?.dau || 0} / ${ov?.active?.wau || 0} / ${ov?.active?.mau || 0}`} sub={`DAU率 ${ov?.active?.dau_rate || 0}%`} />
+            <Stat label="今日操作" value={ov?.actions?.today || 0} sub={`累计 ${ov?.actions?.total || 0}`} />
+          </div>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 24 }}>
+            <Stat label="邀请码转化率" value={pct(ov?.invites?.conversion || 0)} sub={`已用 ${ov?.invites?.used || 0} / 总 ${ov?.invites?.total || 0}`} color={S.coral} />
+            <Stat label="收藏数" value={ov?.engagement?.bookmarks || 0} />
+            <Stat label="笔记本" value={ov?.engagement?.notebooks || 0} />
+            <Stat label="AI 生成" value={ov?.engagement?.generated || 0} />
+          </div>
 
-            {/* Trends */}
-            <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 20px' }}>30 天趋势</h2>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16, marginBottom: 32 }}>
-              {/* Registration trend */}
-              <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>每日注册</div>
-                <MiniBar data={regTrend} maxVal={regMax} color={S.navy} />
-                <div style={{ fontSize: 11, color: S.gray, marginTop: 8, textAlign: 'right' }}>
-                  总计 {regTrend.reduce((s, d) => s + d.count, 0)} 人
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <Section title="30 天注册趋势">
+              <Bar data={data.userTrends?.days} color={S.navy} labelKey="date" valueKey="new" />
+            </Section>
+            <Section title="30 天活跃用户">
+              <Bar data={data.behaviorTrends?.days} color={S.green} labelKey="date" valueKey="users" />
+            </Section>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 16 }}>
+            <Section title="用户角色分布">
+              {(data.userRoles?.roles || []).map((r: any) => (
+                <div key={r.role} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 12 }}>
+                  <span>{r.role}</span>
+                  <span style={{ fontWeight: 700 }}>{r.count}</span>
                 </div>
-              </div>
-
-              {/* Active users trend */}
-              <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>每日活跃用户</div>
-                <MiniBar data={activeTrend} maxVal={activeMax} color={S.green} />
-                <div style={{ fontSize: 11, color: S.gray, marginTop: 8, textAlign: 'right' }}>
-                  峰值 {Math.max(0, ...activeTrend.map(d => d.count))} 人
+              ))}
+            </Section>
+            <Section title="热门兴趣标签 Top 10">
+              {(data.userTags?.tags || []).slice(0, 10).map((t: any, i: number) => (
+                <div key={t.tag} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 12 }}>
+                  <span><span style={{ color: i < 3 ? S.coral : S.gray, fontWeight: 700, marginRight: 6 }}>{i + 1}</span>{t.tag}</span>
+                  <span style={{ fontWeight: 700 }}>{t.count}</span>
                 </div>
-              </div>
+              ))}
+            </Section>
+            <Section title="使用时段分布（24h）">
+              <Bar data={data.behaviorHourly?.hours} color={S.coral} labelKey="hour" valueKey="count" height={60} />
+            </Section>
+          </div>
+        </>) :
 
-              {/* Actions trend */}
-              <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>每日操作数</div>
-                <MiniBar data={actionTrend.map(d => ({ date: d.date, count: d.total || 0 }))} maxVal={actionMax} color={S.coral} />
-                <div style={{ fontSize: 11, color: S.gray, marginTop: 8, textAlign: 'right' }}>
-                  总计 {actionTrend.reduce((s, d) => s + (d.total || 0), 0)} 次
-                </div>
+        /* ═══ USERS ═══ */
+        tab === 'users' ? (<>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: 16, marginBottom: 16 }}>
+            <Section title="注册趋势（累计 + 每日新增）">
+              <Bar data={data.userTrends?.days} color={S.navy} labelKey="date" valueKey="new" height={100} />
+              <div style={{ fontSize: 11, color: S.gray, marginTop: 8, textAlign: 'right' }}>
+                累计 {data.userTrends?.days?.slice(-1)[0]?.total || 0} 人
               </div>
-            </div>
-          </>
-        ) : tab === 'traffic' ? (
-          <>
-            <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 20px' }}>访问流量（过去 24 小时）</h2>
-            <div style={{ display: 'flex', gap: 16, marginBottom: 32 }}>
-              <StatCard label="总请求数" value={traffic?.total_requests || 0} />
-              <StatCard label="独立访客 (IP)" value={traffic?.unique_ips || 0} />
-              <StatCard label="页面浏览" value={traffic?.page_views || 0} />
-              <StatCard label="API 调用" value={traffic?.api_calls || 0} />
-            </div>
-
-            {/* Hourly chart */}
-            <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px', marginBottom: 24 }}>
-              <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>每小时请求量 / 访客数</div>
-              {(traffic?.by_hour || []).length > 0 ? (
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 100 }}>
-                  {(traffic?.by_hour || []).map((h: any, i: number) => {
-                    const maxReq = Math.max(1, ...((traffic?.by_hour || []) as any[]).map((x: any) => x.requests));
-                    return (
-                      <div key={h.time} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }} title={`${h.time}\n请求: ${h.requests}\n访客: ${h.visitors}`}>
-                        <div style={{ fontSize: 8, color: S.coral, fontWeight: 700 }}>{h.visitors > 0 ? h.visitors : ''}</div>
-                        <div style={{ width: '100%', height: Math.max(2, (h.requests / maxReq) * 80), background: S.navy, borderRadius: '2px 2px 0 0' }} />
-                        {i % 3 === 0 && <span style={{ fontSize: 8, color: S.gray }}>{h.time.slice(11, 16)}</span>}
+            </Section>
+            <div>
+              <Section title="角色分布">
+                {(data.userRoles?.roles || []).map((r: any) => {
+                  const total = (data.userRoles?.roles || []).reduce((s: number, x: any) => s + x.count, 0);
+                  return (
+                    <div key={r.role} style={{ marginBottom: 8 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 2 }}>
+                        <span>{r.role}</span><span style={{ fontWeight: 700 }}>{r.count} ({Math.round(r.count / Math.max(total, 1) * 100)}%)</span>
                       </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div style={{ color: S.gray, fontSize: 12, fontStyle: 'italic' }}>暂无数据（nginx 重启后开始记录）</div>
-              )}
-            </div>
-
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
-              {/* Top pages */}
-              <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
-                <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>热门页面</div>
-                {(traffic?.top_pages || []).map((p: any, i: number) => (
-                  <div key={p.path} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${S.border}` }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontFamily: S.serif, fontSize: 14, fontWeight: 700, color: i < 3 ? S.coral : S.gray, minWidth: 20 }}>{i + 1}</span>
-                      <span style={{ fontSize: 12, color: S.navy, fontFamily: 'monospace' }}>{p.path.length > 40 ? p.path.slice(0, 40) + '...' : p.path}</span>
+                      <div style={{ height: 4, background: S.border }}><div style={{ height: 4, background: S.navy, width: `${r.count / Math.max(total, 1) * 100}%` }} /></div>
                     </div>
-                    <span style={{ fontSize: 12, fontWeight: 700, color: S.navy }}>{p.count}</span>
+                  );
+                })}
+              </Section>
+            </div>
+          </div>
+
+          {/* Retention */}
+          {data.retention?.cohorts?.length > 0 && (
+            <Section title="留存分析（周留存）">
+              <table style={{ width: '100%', fontSize: 12, borderCollapse: 'collapse' }}>
+                <thead><tr style={{ borderBottom: `2px solid ${S.border}` }}>
+                  <th style={{ padding: 8, textAlign: 'left', color: S.gray }}>注册周</th>
+                  <th style={{ padding: 8, textAlign: 'left', color: S.gray }}>人数</th>
+                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第1周</th>
+                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第2周</th>
+                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第3周</th>
+                  <th style={{ padding: 8, textAlign: 'center', color: S.gray }}>第4周</th>
+                </tr></thead>
+                <tbody>{(data.retention?.cohorts || []).map((c: any) => (
+                  <tr key={c.week} style={{ borderBottom: `1px solid ${S.border}` }}>
+                    <td style={{ padding: 8, fontWeight: 600 }}>{c.week}</td>
+                    <td style={{ padding: 8 }}>{c.size}</td>
+                    {[0, 1, 2, 3].map(w => {
+                      const wk = c.weeks?.[w];
+                      return <td key={w} style={{ padding: 8, textAlign: 'center', background: wk ? `rgba(45,90,61,${Math.min(wk.rate / 100, 0.5)})` : 'transparent', fontWeight: 600, color: wk?.rate > 0 ? S.green : S.gray }}>
+                        {wk ? `${wk.rate}%` : '-'}
+                      </td>;
+                    })}
+                  </tr>
+                ))}</tbody>
+              </table>
+            </Section>
+          )}
+
+          {/* User table */}
+          <Section title={`用户列表 (${data.users?.total || 0})`}>
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+                <thead><tr style={{ borderBottom: `2px solid ${S.border}`, background: '#faf9f7' }}>
+                  {['昵称', '邮箱', '角色', '标签', '注册天数', '浏览', '收藏', '笔记', 'AI生成', '最后活跃', '状态'].map(h => (
+                    <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, fontSize: 10, color: S.gray }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>{(data.users?.items || []).map((u: any) => (
+                  <tr key={u.id} style={{ borderBottom: `1px solid ${S.border}` }}>
+                    <td style={{ padding: '10px 12px', fontWeight: 600 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <div style={{ width: 24, height: 24, background: S.accent, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, flexShrink: 0 }}>{(u.display_name || 'U')[0].toUpperCase()}</div>
+                        {u.display_name}
+                      </div>
+                    </td>
+                    <td style={{ padding: '10px 12px', color: S.gray, fontSize: 11 }}>{u.email}</td>
+                    <td style={{ padding: '10px 12px' }}>{u.role ? <span style={{ background: S.accent, color: '#fff', padding: '1px 6px', fontSize: 9, fontWeight: 600 }}>{u.role}</span> : <span style={{ color: '#ccc' }}>-</span>}</td>
+                    <td style={{ padding: '10px 12px' }}>
+                      <div style={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>{(u.interest_tags || []).slice(0, 2).map((t: string) => <span key={t} style={{ fontSize: 9, color: S.coral, border: `1px solid ${S.coral}22`, padding: '0 4px' }}>{t}</span>)}{(u.interest_tags || []).length > 2 && <span style={{ fontSize: 9, color: S.gray }}>+{u.interest_tags.length - 2}</span>}</div>
+                    </td>
+                    <td style={{ padding: '10px 12px', fontSize: 11, color: S.gray }}>{u.days_since_register}天</td>
+                    <td style={{ padding: '10px 12px', fontWeight: 600, fontFamily: S.serif }}>{u.action_count}</td>
+                    <td style={{ padding: '10px 12px', fontFamily: S.serif }}>{u.bookmark_count}</td>
+                    <td style={{ padding: '10px 12px', fontFamily: S.serif }}>{u.notebook_count}</td>
+                    <td style={{ padding: '10px 12px', fontFamily: S.serif }}>{u.generated_count}</td>
+                    <td style={{ padding: '10px 12px', fontSize: 10, color: S.gray }}>{u.last_active ? new Date(u.last_active).toLocaleDateString('zh-CN') : '-'}</td>
+                    <td style={{ padding: '10px 12px' }}>{u.is_active_today ? <span style={{ color: S.green, fontWeight: 700, fontSize: 10 }}>在线</span> : <span style={{ color: '#ccc', fontSize: 10 }}>离线</span>}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </Section>
+        </>) :
+
+        /* ═══ BEHAVIORS ═══ */
+        tab === 'behaviors' ? (<>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+            <Section title="30 天行为趋势（操作数 / 活跃用户）">
+              <Bar data={data.behaviorTrends?.days} color={S.navy} labelKey="date" valueKey="actions" height={100} />
+            </Section>
+            <Section title="使用时段热力图（按小时）">
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(24, 1fr)', gap: 2 }}>
+                {(data.behaviorHourly?.hours || []).map((h: any) => {
+                  const max = Math.max(1, ...(data.behaviorHourly?.hours || []).map((x: any) => x.count));
+                  const intensity = h.count / max;
+                  return (
+                    <div key={h.hour} style={{ textAlign: 'center' }} title={`${h.hour}:00 — ${h.count} 次`}>
+                      <div style={{ height: 32, background: `rgba(199,92,58,${Math.max(0.05, intensity)})`, marginBottom: 2 }} />
+                      <span style={{ fontSize: 8, color: S.gray }}>{h.hour}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </Section>
+          </div>
+
+          <Section title="热门文章 Top 20（最近 7 天）">
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: `2px solid ${S.border}` }}>
+                <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>#</th>
+                <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>文章 ID</th>
+                <th style={{ padding: 8, textAlign: 'right', color: S.gray, fontSize: 10 }}>浏览次数</th>
+                <th style={{ padding: 8, textAlign: 'right', color: S.gray, fontSize: 10 }}>独立用户</th>
+              </tr></thead>
+              <tbody>{(data.topArticles?.articles || []).map((a: any, i: number) => (
+                <tr key={a.article_id} style={{ borderBottom: `1px solid ${S.border}` }}>
+                  <td style={{ padding: 8, fontFamily: S.serif, fontWeight: 700, color: i < 3 ? S.coral : S.gray }}>{i + 1}</td>
+                  <td style={{ padding: 8, fontFamily: 'monospace', fontSize: 11 }}>{a.article_id.slice(0, 8)}...</td>
+                  <td style={{ padding: 8, textAlign: 'right', fontWeight: 700 }}>{a.views}</td>
+                  <td style={{ padding: 8, textAlign: 'right' }}>{a.unique_viewers}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </Section>
+
+          <Section title={`操作日志（最近 200 条，共 ${data.behaviors?.total || 0} 条）`}>
+            <div style={{ maxHeight: 400, overflow: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
+                <thead><tr style={{ borderBottom: `2px solid ${S.border}`, position: 'sticky', top: 0, background: '#fff' }}>
+                  {['时间', '用户', '操作', '文章 ID'].map(h => (
+                    <th key={h} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: 700, fontSize: 10, color: S.gray }}>{h}</th>
+                  ))}
+                </tr></thead>
+                <tbody>{(data.behaviors?.items || []).map((b: any) => (
+                  <tr key={b.id} style={{ borderBottom: `1px solid ${S.border}` }}>
+                    <td style={{ padding: '6px 10px', fontSize: 10, color: S.gray }}>{b.created_at ? new Date(b.created_at).toLocaleString('zh-CN') : '-'}</td>
+                    <td style={{ padding: '6px 10px', fontWeight: 600 }}>{b.user_name}</td>
+                    <td style={{ padding: '6px 10px' }}><span style={{ background: S.accent, color: '#fff', padding: '1px 6px', fontSize: 9 }}>{b.action}</span></td>
+                    <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontSize: 10, color: S.gray }}>{b.article_id?.slice(0, 12)}...</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </Section>
+        </>) :
+
+        /* ═══ TRAFFIC ═══ */
+        tab === 'traffic' ? (<>
+          <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 16px' }}>访问流量（过去 72 小时）</h2>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+            <Stat label="总请求数" value={data.traffic?.total_requests || 0} />
+            <Stat label="独立访客 (IP)" value={data.traffic?.unique_ips || 0} />
+            <Stat label="页面浏览" value={data.traffic?.page_views || 0} />
+            <Stat label="API 调用" value={data.traffic?.api_calls || 0} />
+          </div>
+          <Section title="每小时请求量 / 访客数">
+            <Bar data={data.traffic?.by_hour} color={S.navy} labelKey="time" valueKey="requests" height={100} />
+          </Section>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+            <Section title="热门页面">
+              {(data.traffic?.top_pages || []).map((p: any, i: number) => (
+                <div key={p.path} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 0', borderBottom: `1px solid ${S.border}`, fontSize: 12 }}>
+                  <span><span style={{ fontFamily: S.serif, fontWeight: 700, color: i < 3 ? S.coral : S.gray, marginRight: 8 }}>{i + 1}</span><span style={{ fontFamily: 'monospace' }}>{p.path}</span></span>
+                  <span style={{ fontWeight: 700 }}>{p.count}</span>
+                </div>
+              ))}
+            </Section>
+            <div>
+              <Section title="访客 IP 排行">
+                {(data.traffic?.top_ips || []).map((ip: any) => (
+                  <div key={ip.ip} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '5px 0', borderBottom: `1px solid ${S.border}`, fontSize: 11 }}>
+                    <div>
+                      <span style={{ fontFamily: 'monospace', color: S.navy }}>{ip.ip}</span>
+                      {(ip.city || ip.country) && <span style={{ marginLeft: 6, fontSize: 10, color: S.coral }}>{[ip.city, ip.country].filter(Boolean).join(', ')}</span>}
+                      {ip.isp && <span style={{ marginLeft: 4, fontSize: 9, color: S.gray }}>({ip.isp})</span>}
+                    </div>
+                    <span style={{ fontWeight: 700, minWidth: 28, textAlign: 'right' }}>{ip.count}</span>
                   </div>
                 ))}
-                {(traffic?.top_pages || []).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
-              </div>
-
-              {/* Top IPs + Status codes */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>访客 IP 排行</div>
-                  {(traffic?.top_ips || []).map((ip: any, i: number) => (
-                    <div key={ip.ip} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${S.border}`, fontSize: 12 }}>
-                      <div>
-                        <span style={{ fontFamily: 'monospace', color: S.navy }}>{ip.ip}</span>
-                        {(ip.city || ip.country) && (
-                          <span style={{ marginLeft: 8, fontSize: 10, color: S.coral, fontWeight: 600 }}>
-                            {[ip.city, ip.region, ip.country].filter(Boolean).join(', ')}
-                          </span>
-                        )}
-                        {ip.isp && (
-                          <span style={{ marginLeft: 6, fontSize: 9, color: S.gray }}>({ip.isp})</span>
-                        )}
-                      </div>
-                      <span style={{ fontWeight: 700, minWidth: 30, textAlign: 'right' }}>{ip.count}</span>
+              </Section>
+              <Section title="状态码">
+                <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+                  {Object.entries(data.traffic?.status_codes || {}).sort().map(([code, count]) => (
+                    <div key={code} style={{ textAlign: 'center' }}>
+                      <div style={{ fontSize: 18, fontWeight: 700, fontFamily: S.serif, color: code.startsWith('2') ? S.green : code.startsWith('3') ? S.navy : S.coral }}>{String(count)}</div>
+                      <div style={{ fontSize: 10, color: S.gray }}>{code}</div>
                     </div>
                   ))}
-                  {(traffic?.top_ips || []).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
                 </div>
+              </Section>
+            </div>
+          </div>
+        </>) :
 
-                <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
-                  <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>状态码分布</div>
-                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                    {Object.entries(traffic?.status_codes || {}).sort().map(([code, count]) => (
-                      <div key={code} style={{ textAlign: 'center' }}>
-                        <div style={{ fontSize: 20, fontWeight: 700, fontFamily: S.serif, color: code.startsWith('2') ? S.green : code.startsWith('3') ? S.navy : S.coral }}>{String(count)}</div>
-                        <div style={{ fontSize: 10, color: S.gray, fontWeight: 600 }}>{code}</div>
-                      </div>
-                    ))}
-                  </div>
-                  {Object.keys(traffic?.status_codes || {}).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
+        /* ═══ CONTENT ═══ */
+        tab === 'content' ? (<>
+          <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 16px' }}>内容数据</h2>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+            <Stat label="文章总数" value={data.content?.total || 0} />
+            <Stat label="今日新增" value={data.content?.today || 0} />
+            <Stat label="数据源" value={`${data.content?.sources?.active || 0} / ${data.content?.sources?.total || 0}`} sub="活跃 / 总数" />
+          </div>
+          <Section title="分类分布">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
+              {Object.entries(data.content?.categories || {}).sort((a: any, b: any) => b[1] - a[1]).map(([cat, count]) => (
+                <div key={cat} style={{ padding: '10px 12px', background: '#faf9f7', border: `1px solid ${S.border}` }}>
+                  <div style={{ fontSize: 10, color: S.gray, marginBottom: 4 }}>{cat}</div>
+                  <div style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700 }}>{String(count)}</div>
                 </div>
-              </div>
+              ))}
             </div>
-          </>
-        ) : tab === 'users' ? (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-              <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: 0 }}>用户列表</h2>
-              <span style={{ fontSize: 12, color: S.gray }}>共 {users?.total || 0} 个用户</span>
-            </div>
-            <div style={{ background: S.card, border: `1px solid ${S.border}`, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontFamily: S.sans }}>
-                <thead>
-                  <tr style={{ borderBottom: `2px solid ${S.border}`, background: '#faf9f7' }}>
-                    {['昵称', '邮箱', '角色', '兴趣标签', '注册时间', '操作数', '最后活跃', '邀请码'].map(h => (
-                      <th key={h} style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 700, fontSize: 11, color: S.gray, letterSpacing: '0.05em' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(users?.items || []).map((u: any, i: number) => (
-                    <tr key={u.id} style={{ borderBottom: `1px solid ${S.border}` }}>
-                      <td style={{ padding: '12px 14px', fontWeight: 600 }}>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                          <div style={{ width: 28, height: 28, background: S.accent, color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 11, fontWeight: 700 }}>
-                            {(u.display_name || 'U')[0].toUpperCase()}
-                          </div>
-                          {u.display_name}
-                        </div>
-                      </td>
-                      <td style={{ padding: '12px 14px', color: S.gray }}>{u.email}</td>
-                      <td style={{ padding: '12px 14px' }}>
-                        {u.role ? (
-                          <span style={{ background: S.accent, color: '#fff', padding: '2px 8px', fontSize: 10, fontWeight: 600 }}>{u.role}</span>
-                        ) : (
-                          <span style={{ color: '#ccc', fontSize: 11 }}>未设置</span>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
-                        <div style={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
-                          {(u.interest_tags || []).slice(0, 3).map((t: string) => (
-                            <span key={t} style={{ fontSize: 10, color: S.coral, border: `1px solid ${S.coral}33`, padding: '1px 6px' }}>{t}</span>
-                          ))}
-                          {(u.interest_tags || []).length > 3 && (
-                            <span style={{ fontSize: 10, color: S.gray }}>+{u.interest_tags.length - 3}</span>
-                          )}
-                        </div>
-                      </td>
-                      <td style={{ padding: '12px 14px', fontSize: 11, color: S.gray }}>
-                        {u.created_at ? new Date(u.created_at).toLocaleDateString('zh-CN') : '-'}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontWeight: 600, fontFamily: S.serif }}>
-                        {u.action_count}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontSize: 11, color: S.gray }}>
-                        {u.last_active ? new Date(u.last_active).toLocaleDateString('zh-CN') : '-'}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontSize: 11, color: S.gray }}>
-                        {u.invite_codes_generated}
-                      </td>
-                    </tr>
-                  ))}
-                  {(!users?.items || users.items.length === 0) && (
-                    <tr><td colSpan={8} style={{ padding: 40, textAlign: 'center', color: S.gray }}>暂无用户</td></tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </>
-        ) : (
-          <>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
-              <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: 0 }}>邀请码管理</h2>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <span style={{ fontSize: 12, color: S.gray }}>共 {invites?.total || 0} 个</span>
-                <select value={genCount} onChange={e => setGenCount(Number(e.target.value))}
-                  style={{ padding: '6px 10px', border: `1px solid ${S.border}`, fontSize: 12, background: '#fff', color: S.navy }}>
-                  {[1, 3, 5, 10, 20].map(n => (
-                    <option key={n} value={n}>{n} 个</option>
-                  ))}
-                </select>
-                <button
-                  disabled={generating}
-                  onClick={async () => {
-                    setGenerating(true);
-                    try {
-                      const res = await fetch(`${API}/auth/generate-invites?count=${genCount}`, { method: 'POST' });
-                      const data = await res.json();
-                      // Reload invites and overview
-                      const [inv, ov] = await Promise.all([
-                        fetch(`${API}/admin/invites?limit=100`).then(r => r.json()),
-                        fetch(`${API}/admin/overview`).then(r => r.json()),
-                      ]);
-                      setInvites(inv);
-                      setOverview(ov);
-                      setNewCodes(data.codes || []);
-                    } catch (e) {
-                      setNewCodes([]);
-                    } finally {
-                      setGenerating(false);
-                    }
-                  }}
-                  style={{
-                    padding: '8px 20px', background: S.accent, color: '#fff', border: 'none',
-                    fontSize: 13, fontWeight: 700, cursor: generating ? 'not-allowed' : 'pointer',
-                    opacity: generating ? 0.6 : 1,
-                  }}>
-                  {generating ? '生成中...' : '生成邀请码'}
-                </button>
-              </div>
-            </div>
-            {/* Newly generated codes */}
-            {newCodes.length > 0 && (
-              <div style={{ background: '#f0fdf4', border: `1px solid #2d5a3d33`, padding: '20px 24px', marginBottom: 24 }}>
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: S.green }}>新生成 {newCodes.length} 个邀请码</span>
-                  <button onClick={() => copyText(newCodes.join('\n'), 'ALL')}
-                    style={{ padding: '6px 16px', background: copiedCode === 'ALL' ? S.green : S.accent, color: '#fff', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-                    {copiedCode === 'ALL' ? '已全部复制' : '一键复制全部'}
-                  </button>
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                  {newCodes.map(code => (
-                    <button key={code} onClick={() => copyText(code, code)}
-                      style={{
-                        padding: '8px 16px', fontFamily: 'monospace', fontSize: 15, fontWeight: 700, letterSpacing: '0.12em',
-                        background: copiedCode === code ? S.green : '#fff', color: copiedCode === code ? '#fff' : S.navy,
-                        border: `1px solid ${copiedCode === code ? S.green : S.border}`, cursor: 'pointer',
-                      }}>
-                      {copiedCode === code ? '已复制' : code}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+          </Section>
+        </>) :
 
-            <div style={{ display: 'flex', gap: 16, marginBottom: 24 }}>
-              <StatCard label="总数" value={overview?.invites?.total || 0} />
-              <StatCard label="已使用" value={overview?.invites?.used || 0} />
-              <StatCard label="可用" value={overview?.invites?.available || 0} />
+        /* ═══ INVITES ═══ */
+        tab === 'invites' ? (<>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+            <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: 0 }}>邀请码管理</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <select value={genCount} onChange={e => setGenCount(Number(e.target.value))} style={{ padding: '6px 10px', border: `1px solid ${S.border}`, fontSize: 12, background: '#fff' }}>
+                {[1, 3, 5, 10, 20].map(n => <option key={n} value={n}>{n} 个</option>)}
+              </select>
+              <button disabled={generating} onClick={async () => {
+                setGenerating(true);
+                try {
+                  const res = await fetch(`${API}/auth/generate-invites?count=${genCount}`, { method: 'POST' });
+                  const d = await res.json();
+                  setNewCodes(d.codes || []);
+                  load();
+                } catch {} finally { setGenerating(false); }
+              }} style={{ padding: '8px 20px', background: S.accent, color: '#fff', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer', opacity: generating ? 0.6 : 1 }}>
+                {generating ? '生成中...' : '生成邀请码'}
+              </button>
             </div>
-            <div style={{ background: S.card, border: `1px solid ${S.border}`, overflow: 'hidden' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, fontFamily: S.sans }}>
-                <thead>
-                  <tr style={{ borderBottom: `2px solid ${S.border}`, background: '#faf9f7' }}>
-                    {['邀请码', '状态', '创建者', '使用者', '使用时间', '过期时间', '创建时间'].map(h => (
-                      <th key={h} style={{ padding: '12px 14px', textAlign: 'left', fontWeight: 700, fontSize: 11, color: S.gray, letterSpacing: '0.05em' }}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {(invites?.items || []).map((inv: any) => (
-                    <tr key={inv.code} style={{ borderBottom: `1px solid ${S.border}` }}>
-                      <td style={{ padding: '12px 14px', fontFamily: 'monospace', fontWeight: 700, fontSize: 15, letterSpacing: '0.12em', color: inv.used_by ? '#ccc' : S.navy }}>
-                        {inv.code}
-                      </td>
-                      <td style={{ padding: '12px 14px' }}>
-                        {inv.used_by ? (
-                          <span style={{ background: S.gray, color: '#fff', padding: '2px 8px', fontSize: 10, fontWeight: 600 }}>已使用</span>
-                        ) : (
-                          <span style={{ background: S.green, color: '#fff', padding: '2px 8px', fontSize: 10, fontWeight: 600 }}>可用</span>
-                        )}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontSize: 12 }}>{inv.creator_name}</td>
-                      <td style={{ padding: '12px 14px', fontSize: 12 }}>{inv.user_name || '-'}</td>
-                      <td style={{ padding: '12px 14px', fontSize: 11, color: S.gray }}>
-                        {inv.used_at ? new Date(inv.used_at).toLocaleString('zh-CN') : '-'}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontSize: 11, color: S.gray }}>
-                        {inv.expires_at ? new Date(inv.expires_at).toLocaleDateString('zh-CN') : '-'}
-                      </td>
-                      <td style={{ padding: '12px 14px', fontSize: 11, color: S.gray }}>
-                        {inv.created_at ? new Date(inv.created_at).toLocaleDateString('zh-CN') : '-'}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          </div>
+          {newCodes.length > 0 && (
+            <div style={{ background: '#f0fdf4', border: `1px solid ${S.green}33`, padding: '16px 20px', marginBottom: 16 }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+                <span style={{ fontSize: 12, fontWeight: 700, color: S.green }}>新生成 {newCodes.length} 个</span>
+                <button onClick={() => copyText(newCodes.join('\n'), setCopiedCode, 'ALL')} style={{ padding: '4px 12px', background: copiedCode === 'ALL' ? S.green : S.accent, color: '#fff', border: 'none', fontSize: 11, fontWeight: 700, cursor: 'pointer' }}>{copiedCode === 'ALL' ? '已复制' : '一键复制'}</button>
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                {newCodes.map(c => <button key={c} onClick={() => copyText(c, setCopiedCode, c)} style={{ padding: '6px 14px', fontFamily: 'monospace', fontSize: 14, fontWeight: 700, letterSpacing: '0.1em', background: copiedCode === c ? S.green : '#fff', color: copiedCode === c ? '#fff' : S.navy, border: `1px solid ${copiedCode === c ? S.green : S.border}`, cursor: 'pointer' }}>{copiedCode === c ? '已复制' : c}</button>)}
+              </div>
             </div>
-          </>
-        )}
+          )}
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+            <Stat label="总数" value={ov?.invites?.total || 0} />
+            <Stat label="已使用" value={ov?.invites?.used || 0} />
+            <Stat label="可用" value={ov?.invites?.available || 0} color={S.green} />
+            <Stat label="转化率" value={pct(ov?.invites?.conversion || 0)} color={S.coral} />
+          </div>
+          <Section title="邀请码列表">
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: `2px solid ${S.border}`, background: '#faf9f7' }}>
+                {['邀请码', '状态', '创建者', '使用者', '使用时间', '过期时间'].map(h => (
+                  <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, fontSize: 10, color: S.gray }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>{(data.invites?.items || []).map((inv: any) => (
+                <tr key={inv.code} style={{ borderBottom: `1px solid ${S.border}` }}>
+                  <td style={{ padding: '10px 12px', fontFamily: 'monospace', fontWeight: 700, fontSize: 14, letterSpacing: '0.1em', color: inv.used_by ? '#ccc' : S.navy }}>{inv.code}</td>
+                  <td style={{ padding: '10px 12px' }}>{inv.used_by ? <span style={{ background: S.gray, color: '#fff', padding: '1px 6px', fontSize: 9 }}>已使用</span> : <span style={{ background: S.green, color: '#fff', padding: '1px 6px', fontSize: 9 }}>可用</span>}</td>
+                  <td style={{ padding: '10px 12px', fontSize: 11 }}>{inv.creator_name}</td>
+                  <td style={{ padding: '10px 12px', fontSize: 11 }}>{inv.user_name || '-'}</td>
+                  <td style={{ padding: '10px 12px', fontSize: 10, color: S.gray }}>{inv.used_at ? new Date(inv.used_at).toLocaleString('zh-CN') : '-'}</td>
+                  <td style={{ padding: '10px 12px', fontSize: 10, color: S.gray }}>{inv.expires_at ? new Date(inv.expires_at).toLocaleDateString('zh-CN') : '-'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </Section>
+        </>) :
+
+        /* ═══ SYSTEM ═══ */
+        tab === 'system' ? (<>
+          <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 16px' }}>系统监控</h2>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+            <Stat label="数据库大小" value={`${data.system?.database?.size_mb || 0} MB`} />
+            <Stat label="磁盘使用" value={`${data.system?.disk?.used_gb || 0} / ${data.system?.disk?.total_gb || 0} GB`} sub={`${data.system?.disk?.usage_pct || 0}% 已用`} color={data.system?.disk?.usage_pct > 80 ? S.coral : S.navy} />
+            <Stat label="剩余空间" value={`${data.system?.disk?.free_gb || 0} GB`} />
+          </div>
+          <Section title="数据表行数">
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8 }}>
+              {Object.entries(data.system?.database?.tables || {}).map(([name, count]) => (
+                <div key={name} style={{ padding: '10px 14px', background: '#faf9f7', border: `1px solid ${S.border}`, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <span style={{ fontSize: 12, fontFamily: 'monospace' }}>{name}</span>
+                  <span style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700 }}>{fmt(Number(count))}</span>
+                </div>
+              ))}
+            </div>
+          </Section>
+        </>) : null}
       </main>
     </div>
   );
