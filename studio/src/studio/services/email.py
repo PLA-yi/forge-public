@@ -1,4 +1,4 @@
-"""Email service via 163 SMTP."""
+"""Email service via 163 SMTP + Redis code store."""
 
 import logging
 import random
@@ -6,51 +6,35 @@ import string
 import smtplib
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
-from datetime import datetime, timedelta, timezone
+
+import redis
 
 from studio.config import settings
 
 logger = logging.getLogger(__name__)
 
-# In-memory verification code store (code -> {email, expires_at, purpose})
-_code_store: dict[str, dict] = {}
+_redis = redis.Redis.from_url(settings.redis_url, decode_responses=True)
 
 
 def _generate_code(length: int = 6) -> str:
     return "".join(random.choices(string.digits, k=length))
 
 
-def _clean_expired():
-    now = datetime.now(timezone.utc)
-    expired = [k for k, v in _code_store.items() if v["expires_at"] < now]
-    for k in expired:
-        del _code_store[k]
-
-
-def store_code(email: str, purpose: str = "register", ttl_minutes: int = 10) -> str:
-    """Generate and store a verification code for an email."""
-    _clean_expired()
+def store_code(email: str, purpose: str = "register", ttl_seconds: int = 600) -> str:
+    """Generate and store a verification code in Redis."""
     code = _generate_code()
-    key = f"{email}:{purpose}"
-    _code_store[key] = {
-        "code": code,
-        "email": email,
-        "purpose": purpose,
-        "expires_at": datetime.now(timezone.utc) + timedelta(minutes=ttl_minutes),
-    }
+    key = f"forge:email_code:{purpose}:{email}"
+    _redis.setex(key, ttl_seconds, code)
     return code
 
 
 def verify_code(email: str, code: str, purpose: str = "register") -> bool:
-    """Verify a code. Returns True and deletes code if valid."""
-    _clean_expired()
-    key = f"{email}:{purpose}"
-    entry = _code_store.get(key)
-    if not entry:
+    """Verify a code from Redis. Deletes on success."""
+    key = f"forge:email_code:{purpose}:{email}"
+    stored = _redis.get(key)
+    if not stored or stored != code:
         return False
-    if entry["code"] != code:
-        return False
-    del _code_store[key]
+    _redis.delete(key)
     return True
 
 
