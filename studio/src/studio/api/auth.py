@@ -64,15 +64,6 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
     invite.used_by = user.id
     invite.used_at = datetime.now(timezone.utc)
 
-    # Generate 3 invite codes for the new user
-    for _ in range(3):
-        code = InviteCode(
-            code=_generate_code(),
-            created_by=user.id,
-            expires_at=datetime.now(timezone.utc) + timedelta(days=90),
-        )
-        db.add(code)
-
     await db.commit()
     await db.refresh(user)
 
@@ -108,28 +99,6 @@ async def refresh(refresh_token: str):
         "refresh_token": create_refresh_token(user_id),
     }
 
-
-@router.get("/my-invites")
-async def get_my_invites(
-    user_id=Depends(require_auth),
-    db: AsyncSession = Depends(get_db),
-):
-    """Return current user's invite codes."""
-    result = await db.execute(
-        select(InviteCode)
-        .where(InviteCode.created_by == user_id)
-        .order_by(InviteCode.created_at.desc())
-    )
-    codes = result.scalars().all()
-    return [
-        {
-            "code": c.code,
-            "used": c.used_by is not None,
-            "expires_at": c.expires_at.isoformat() if c.expires_at else None,
-            "created_at": c.created_at.isoformat() if c.created_at else None,
-        }
-        for c in codes
-    ]
 
 
 @router.post("/generate-invites")

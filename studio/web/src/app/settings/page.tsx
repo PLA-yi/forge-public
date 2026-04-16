@@ -37,8 +37,7 @@ export default function SettingsPage() {
   const [role, setRole] = useState('');
   const [tags, setTags] = useState<string[]>([]);
   const [saved, setSaved] = useState(false);
-  const [invites, setInvites] = useState<any[]>([]);
-  const [copied, setCopied] = useState('');
+  const [_dummy] = useState(0);
 
   useEffect(() => {
     if (user) {
@@ -46,7 +45,6 @@ export default function SettingsPage() {
       setRole(user.role || '');
       setTags(user.interest_tags || []);
     }
-    api.getMyInvites().then(setInvites).catch(() => {});
   }, [user]);
 
   const save = async () => {
@@ -54,12 +52,6 @@ export default function SettingsPage() {
     await refreshUser();
     setSaved(true);
     setTimeout(() => setSaved(false), 2000);
-  };
-
-  const copyCode = (code: string) => {
-    navigator.clipboard.writeText(code);
-    setCopied(code);
-    setTimeout(() => setCopied(''), 2000);
   };
 
   if (!user) {
@@ -159,44 +151,6 @@ export default function SettingsPage() {
           }}>
           {saved ? '已保存' : '保存设置'}
         </button>
-
-        {/* Invite Codes */}
-        {invites.length > 0 && (
-          <section style={{ background: S.card, border: `1px solid ${S.border}`, padding: '28px', marginBottom: 24 }}>
-            <h2 style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: S.navy, margin: '0 0 6px' }}>我的邀请码</h2>
-            <p style={{ fontSize: 12, color: S.gray, margin: '0 0 16px' }}>分享给朋友，每个邀请码仅限使用一次</p>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {invites.map((inv: any) => (
-                <div key={inv.code} style={{
-                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                  padding: '12px 16px', background: inv.used ? '#faf9f7' : '#fff',
-                  border: `1px solid ${S.border}`,
-                }}>
-                  <span style={{
-                    fontFamily: 'monospace', fontSize: 16, fontWeight: 700, letterSpacing: '0.15em',
-                    color: inv.used ? '#ccc' : S.navy,
-                    textDecoration: inv.used ? 'line-through' : 'none',
-                  }}>
-                    {inv.code}
-                  </span>
-                  {inv.used ? (
-                    <span style={{ fontSize: 11, color: '#ccc', fontWeight: 600 }}>已使用</span>
-                  ) : (
-                    <button onClick={() => copyCode(inv.code)}
-                      style={{
-                        padding: '4px 12px', border: `1px solid ${copied === inv.code ? '#2d5a3d' : S.border}`,
-                        background: copied === inv.code ? '#2d5a3d' : '#fff',
-                        color: copied === inv.code ? '#fff' : S.navy,
-                        fontSize: 11, fontWeight: 600, cursor: 'pointer',
-                      }}>
-                      {copied === inv.code ? '已复制' : '复制'}
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
 
         {/* Logout */}
         <section style={{ background: S.card, border: `1px solid ${S.border}`, padding: '28px' }}>

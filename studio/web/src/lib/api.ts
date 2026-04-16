@@ -33,7 +33,6 @@ export const api = {
     request('/auth/register', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
   login: (data: { email: string; password: string }) =>
     request('/auth/login', { method: 'POST', body: JSON.stringify(data) }).then(r => r.json()),
-  getMyInvites: () => request('/auth/my-invites').then(r => r.json()),
 
   // User
   onboarding: (data: { role: string; interest_tags: string[] }) =>
