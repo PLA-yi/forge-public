@@ -397,6 +397,94 @@ async def content_sources(db: AsyncSession = Depends(get_db)):
 
 
 # ═══════════════════════════════════════════════════════════════
+# 4.5 AI GENERATED CONTENT
+# ═══════════════════════════════════════════════════════════════
+
+OUTPUT_TYPE_LABELS = {
+    "mindmap": "思维导图",
+    "knowledge_graph": "知识图谱",
+    "blog": "博客文章",
+    "category_summary": "分类总结",
+    "summary": "文章摘要",
+}
+
+
+@router.get("/generated")
+async def list_generated(
+    page: int = Query(1, ge=1),
+    limit: int = Query(50, ge=1, le=200),
+    db: AsyncSession = Depends(get_db),
+):
+    """List all AI generated contents with user info."""
+    result = await db.execute(
+        select(GeneratedContent).order_by(GeneratedContent.created_at.desc())
+        .offset((page - 1) * limit).limit(limit)
+    )
+    items_raw = result.scalars().all()
+    total = (await db.execute(select(func.count(GeneratedContent.id)))).scalar() or 0
+
+    # Get user names
+    user_ids = list(set(str(g.user_id) for g in items_raw))
+    user_names: dict[str, str] = {}
+    if user_ids:
+        users_result = await db.execute(select(User).where(User.id.in_(user_ids)))
+        for u in users_result.scalars().all():
+            user_names[str(u.id)] = u.display_name
+
+    # Get article titles from Mine
+    from studio.services.mine_client import mine_client
+    article_titles: dict[str, str] = {}
+    source_ids = list(set(str(g.source_id) for g in items_raw if g.source_type == "article"))
+    try:
+        if source_ids:
+            articles_data = await mine_client.batch_articles(source_ids[:50])
+            for a in articles_data:
+                article_titles[a.get("id", "")] = a.get("title", "")
+    except Exception:
+        pass
+
+    items = []
+    for g in items_raw:
+        # Extract preview from output_data
+        od = g.output_data or {}
+        preview = ""
+        if g.output_type == "blog":
+            preview = od.get("title", "")
+        elif g.output_type == "mindmap":
+            preview = od.get("title", "") or od.get("mindmap", {}).get("root", {}).get("text", "")
+        elif g.output_type == "knowledge_graph":
+            nodes = od.get("graph", {}).get("nodes", [])
+            preview = f"{len(nodes)} 个节点"
+        elif g.output_type == "category_summary":
+            preview = (od.get("summary", "") or "")[:80]
+        else:
+            preview = str(od)[:80]
+
+        items.append({
+            "id": str(g.id),
+            "output_type": g.output_type,
+            "output_type_label": OUTPUT_TYPE_LABELS.get(g.output_type, g.output_type),
+            "source_type": g.source_type,
+            "source_id": str(g.source_id),
+            "source_title": article_titles.get(str(g.source_id), ""),
+            "user_id": str(g.user_id),
+            "user_name": user_names.get(str(g.user_id), "未知"),
+            "preview": preview,
+            "output_data": od,
+            "created_at": g.created_at.isoformat() if g.created_at else None,
+        })
+
+    # Stats by type
+    type_result = await db.execute(
+        select(GeneratedContent.output_type, func.count(GeneratedContent.id).label("count"))
+        .group_by(GeneratedContent.output_type).order_by(func.count(GeneratedContent.id).desc())
+    )
+    by_type = [{"type": OUTPUT_TYPE_LABELS.get(r.output_type, r.output_type), "count": r.count} for r in type_result.all()]
+
+    return {"total": total, "page": page, "items": items, "by_type": by_type}
+
+
+# ═══════════════════════════════════════════════════════════════
 # 5. TRAFFIC ANALYTICS (nginx logs)
 # ═══════════════════════════════════════════════════════════════
 

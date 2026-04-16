@@ -62,13 +62,14 @@ const copyText = (text: string, setCb: (v: string) => void, key: string) => {
   } catch {}
 };
 
-type Tab = 'overview' | 'users' | 'behaviors' | 'traffic' | 'content' | 'invites' | 'system';
+type Tab = 'overview' | 'users' | 'behaviors' | 'traffic' | 'content' | 'generated' | 'invites' | 'system';
 
 export default function AdminPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('overview');
   const [loading, setLoading] = useState(true);
   const [data, setData] = useState<any>({});
+  const [expandedGen, setExpandedGen] = useState<string | null>(null);
   const [generating, setGenerating] = useState(false);
   const [genCount, setGenCount] = useState(5);
   const [newCodes, setNewCodes] = useState<string[]>([]);
@@ -91,6 +92,7 @@ export default function AdminPage() {
         traffic: '/admin/traffic?hours=72',
         content: '/admin/content/overview',
         invites: '/admin/invites?limit=100',
+        generated: '/admin/generated?limit=100',
         system: '/admin/system',
       };
       const results: any = {};
@@ -114,6 +116,7 @@ export default function AdminPage() {
     { key: 'behaviors', label: '行为追踪' },
     { key: 'traffic', label: '访问流量' },
     { key: 'content', label: '内容数据' },
+    { key: 'generated', label: 'AI 生成' },
     { key: 'invites', label: '邀请码' },
     { key: 'system', label: '系统监控' },
   ];
@@ -430,6 +433,92 @@ export default function AdminPage() {
                 </div>
               ))}
             </div>
+          </Section>
+        </>) :
+
+        /* ═══ AI GENERATED ═══ */
+        tab === 'generated' ? (<>
+          <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 16px' }}>AI 生成内容</h2>
+          <div style={{ display: 'flex', gap: 12, marginBottom: 16 }}>
+            <Stat label="总生成次数" value={data.generated?.total || 0} />
+            {(data.generated?.by_type || []).map((t: any) => (
+              <Stat key={t.type} label={t.type} value={t.count} />
+            ))}
+          </div>
+
+          <Section title={`生成记录（${data.generated?.total || 0} 条）`}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
+              <thead><tr style={{ borderBottom: `2px solid ${S.border}`, background: '#faf9f7' }}>
+                {['时间', '用户', '类型', '来源文章', '预览', '操作'].map(h => (
+                  <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, fontSize: 10, color: S.gray }}>{h}</th>
+                ))}
+              </tr></thead>
+              <tbody>{(data.generated?.items || []).map((g: any) => (<>
+                <tr key={g.id} style={{ borderBottom: `1px solid ${S.border}` }}>
+                  <td style={{ padding: '10px 12px', fontSize: 10, color: S.gray, whiteSpace: 'nowrap' }}>{g.created_at ? new Date(g.created_at).toLocaleString('zh-CN') : '-'}</td>
+                  <td style={{ padding: '10px 12px', fontWeight: 600 }}>{g.user_name}</td>
+                  <td style={{ padding: '10px 12px' }}><span style={{ background: g.output_type === 'blog' ? S.coral : g.output_type === 'mindmap' ? S.green : S.accent, color: '#fff', padding: '2px 8px', fontSize: 9, fontWeight: 600 }}>{g.output_type_label}</span></td>
+                  <td style={{ padding: '10px 12px', fontSize: 11, maxWidth: 250, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.source_title || g.source_id?.slice(0, 8)}</td>
+                  <td style={{ padding: '10px 12px', fontSize: 11, color: S.gray, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.preview}</td>
+                  <td style={{ padding: '10px 12px' }}>
+                    <button onClick={() => setExpandedGen(expandedGen === g.id ? null : g.id)}
+                      style={{ padding: '3px 10px', border: `1px solid ${S.border}`, background: expandedGen === g.id ? S.accent : '#fff', color: expandedGen === g.id ? '#fff' : S.navy, fontSize: 10, fontWeight: 600, cursor: 'pointer' }}>
+                      {expandedGen === g.id ? '收起' : '查看'}
+                    </button>
+                  </td>
+                </tr>
+                {expandedGen === g.id && (
+                  <tr key={`${g.id}-detail`}><td colSpan={6} style={{ padding: 0 }}>
+                    <div style={{ padding: '16px 20px', background: '#faf9f7', borderBottom: `2px solid ${S.border}` }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, marginBottom: 8 }}>生成内容详情</div>
+                      {g.output_type === 'blog' && g.output_data?.content && (
+                        <div style={{ fontSize: 13, lineHeight: 1.8, maxHeight: 300, overflow: 'auto' }} dangerouslySetInnerHTML={{ __html: g.output_data.content }} />
+                      )}
+                      {g.output_type === 'mindmap' && g.output_data?.mindmap && (
+                        <div style={{ fontSize: 12 }}>
+                          <div style={{ fontWeight: 700, marginBottom: 8 }}>{g.output_data.title}</div>
+                          <pre style={{ fontSize: 11, background: '#fff', padding: 12, border: `1px solid ${S.border}`, maxHeight: 300, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
+                            {JSON.stringify(g.output_data.mindmap, null, 2)}
+                          </pre>
+                        </div>
+                      )}
+                      {g.output_type === 'knowledge_graph' && g.output_data?.graph && (
+                        <div style={{ fontSize: 12 }}>
+                          <div style={{ marginBottom: 8 }}>
+                            <span style={{ fontWeight: 700 }}>节点: </span>{(g.output_data.graph.nodes || []).length} 个
+                            <span style={{ fontWeight: 700, marginLeft: 16 }}>关系: </span>{(g.output_data.graph.edges || []).length} 条
+                          </div>
+                          <div style={{ display: 'flex', gap: 16 }}>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontSize: 10, fontWeight: 700, color: S.gray, marginBottom: 6 }}>节点</div>
+                              {(g.output_data.graph.nodes || []).map((n: any, i: number) => (
+                                <div key={i} style={{ fontSize: 11, padding: '2px 0' }}>
+                                  <span style={{ color: S.coral, fontWeight: 600 }}>{n.label || n.id}</span>
+                                  {n.type && <span style={{ color: S.gray, marginLeft: 4 }}>({n.type})</span>}
+                                </div>
+                              ))}
+                            </div>
+                            <div style={{ flex: 1 }}>
+                              <div style={{ fontSize: 10, fontWeight: 700, color: S.gray, marginBottom: 6 }}>关系</div>
+                              {(g.output_data.graph.edges || []).map((e: any, i: number) => (
+                                <div key={i} style={{ fontSize: 11, padding: '2px 0' }}>
+                                  {e.source} <span style={{ color: S.coral }}>→ {e.relation} →</span> {e.target}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      {!['blog', 'mindmap', 'knowledge_graph'].includes(g.output_type) && (
+                        <pre style={{ fontSize: 11, background: '#fff', padding: 12, border: `1px solid ${S.border}`, maxHeight: 300, overflow: 'auto', whiteSpace: 'pre-wrap' }}>
+                          {JSON.stringify(g.output_data, null, 2)}
+                        </pre>
+                      )}
+                    </div>
+                  </td></tr>
+                )}
+              </>))}</tbody>
+            </table>
           </Section>
         </>) :
 
