@@ -11,7 +11,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from studio.db import get_db
 from studio.models import User, InviteCode
 from studio.services.auth import hash_password, verify_password, create_access_token, create_refresh_token, decode_token
-from studio.services.email import store_code, verify_code, send_verification_code
+from studio.services.email import store_code, verify_code, send_verification_code, send_welcome_email
 from studio.api.deps import require_auth
 
 router = APIRouter(prefix="/auth", tags=["auth"])
@@ -113,6 +113,12 @@ async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
 
     await db.commit()
     await db.refresh(user)
+
+    # Send welcome email (fire and forget)
+    try:
+        send_welcome_email(email, body.display_name)
+    except Exception:
+        pass
 
     return {
         "user_id": str(user.id),

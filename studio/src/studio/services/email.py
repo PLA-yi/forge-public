@@ -90,3 +90,34 @@ def send_verification_code(to: str, code: str, purpose: str = "register") -> boo
     </div>
     """
     return send_email(to, subject, html)
+
+
+def send_welcome_email(to: str, display_name: str) -> bool:
+    """Send welcome email after successful registration."""
+    subject = f"欢迎加入 FORGE，{display_name}"
+    html = f"""
+    <div style="max-width:400px;margin:0 auto;font-family:-apple-system,sans-serif;color:#1a2332;">
+      <div style="padding:32px 28px;border:1px solid #e5e2dc;background:#fff;">
+        <div style="font-size:20px;font-weight:800;letter-spacing:3px;margin-bottom:24px;font-family:Georgia,serif;">FORGE</div>
+        <div style="font-size:18px;font-weight:700;margin-bottom:12px;">欢迎加入 FORGE，{display_name}</div>
+        <p style="font-size:13px;color:#6b7280;line-height:1.8;margin:0 0 20px;">
+          你已成功注册 FORGE — AI 信息聚合与知识加工平台。<br><br>
+          FORGE 为你提供：<br>
+          · 89+ 数据源实时采集全球 AI 动态<br>
+          · 智能标签与重要性评分，过滤噪音<br>
+          · 个性化推荐，基于你的角色和兴趣<br>
+          · AI 日报、内容摘要、一键翻译
+        </p>
+        <div style="text-align:center;margin:24px 0;">
+          <a href="http://www.forgestudio.cn" style="display:inline-block;padding:12px 32px;background:#1e293b;color:#fff;text-decoration:none;font-size:14px;font-weight:700;letter-spacing:0.05em;">
+            开始使用 FORGE
+          </a>
+        </div>
+        <p style="font-size:11px;color:#999;margin:0;">如有问题，请联系管理员。</p>
+      </div>
+      <div style="text-align:center;padding:16px;font-size:10px;color:#999;">
+        © 2026 FORGE · AI 信息聚合与知识加工平台
+      </div>
+    </div>
+    """
+    return send_email(to, subject, html)
