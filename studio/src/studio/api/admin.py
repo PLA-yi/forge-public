@@ -346,7 +346,31 @@ async def traffic_stats(hours: int = Query(24, ge=1, le=168)):
         ip = e.get("ip", "")
         if ip:
             ip_counts[ip] = ip_counts.get(ip, 0) + 1
-    top_ips = sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+    top_ips_raw = sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+
+    # Resolve IP locations
+    import httpx
+    ip_locations: dict[str, dict] = {}
+    try:
+        ips_to_resolve = [ip for ip, _ in top_ips_raw if ip not in ("127.0.0.1", "172.20.0.1")]
+        if ips_to_resolve:
+            async with httpx.AsyncClient(timeout=5) as client:
+                resp = await client.post(
+                    "http://ip-api.com/batch?fields=query,country,regionName,city,isp",
+                    json=[{"query": ip} for ip in ips_to_resolve],
+                )
+                if resp.status_code == 200:
+                    for item in resp.json():
+                        ip_locations[item.get("query", "")] = {
+                            "country": item.get("country", ""),
+                            "region": item.get("regionName", ""),
+                            "city": item.get("city", ""),
+                            "isp": item.get("isp", ""),
+                        }
+    except Exception:
+        pass
+
+    top_ips = top_ips_raw
 
     # Status codes
     status_counts: dict[str, int] = {}
@@ -362,6 +386,13 @@ async def traffic_stats(hours: int = Query(24, ge=1, le=168)):
         "api_calls": len(api_calls),
         "by_hour": by_hour_list,
         "top_pages": [{"path": p, "count": c} for p, c in top_pages],
-        "top_ips": [{"ip": ip, "count": c} for ip, c in top_ips],
+        "top_ips": [
+            {
+                "ip": ip,
+                "count": c,
+                **(ip_locations.get(ip, {})),
+            }
+            for ip, c in top_ips
+        ],
         "status_codes": status_counts,
     }

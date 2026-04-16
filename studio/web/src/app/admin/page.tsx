@@ -233,9 +233,19 @@ export default function AdminPage() {
                 <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
                   <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>访客 IP 排行</div>
                   {(traffic?.top_ips || []).map((ip: any, i: number) => (
-                    <div key={ip.ip} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 12 }}>
-                      <span style={{ fontFamily: 'monospace', color: S.navy }}>{ip.ip}</span>
-                      <span style={{ fontWeight: 700 }}>{ip.count}</span>
+                    <div key={ip.ip} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${S.border}`, fontSize: 12 }}>
+                      <div>
+                        <span style={{ fontFamily: 'monospace', color: S.navy }}>{ip.ip}</span>
+                        {(ip.city || ip.country) && (
+                          <span style={{ marginLeft: 8, fontSize: 10, color: S.coral, fontWeight: 600 }}>
+                            {[ip.city, ip.region, ip.country].filter(Boolean).join(', ')}
+                          </span>
+                        )}
+                        {ip.isp && (
+                          <span style={{ marginLeft: 6, fontSize: 9, color: S.gray }}>({ip.isp})</span>
+                        )}
+                      </div>
+                      <span style={{ fontWeight: 700, minWidth: 30, textAlign: 'right' }}>{ip.count}</span>
                     </div>
                   ))}
                   {(traffic?.top_ips || []).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
