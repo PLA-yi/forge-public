@@ -265,11 +265,24 @@ async def behavior_list(
         for u in users_result.scalars().all():
             user_names[str(u.id)] = u.display_name
 
+    # Batch fetch article titles
+    from studio.services.mine_client import mine_client
+    article_ids = list(set(str(b.article_id) for b in behaviors))
+    article_titles: dict[str, str] = {}
+    try:
+        if article_ids:
+            articles_data = await mine_client.batch_articles(article_ids[:50])
+            for a in articles_data:
+                article_titles[a.get("id", "")] = a.get("title", "")
+    except Exception:
+        pass
+
     items = [{
         "id": str(b.id),
         "user_id": str(b.user_id),
         "user_name": user_names.get(str(b.user_id), "未知"),
         "article_id": str(b.article_id),
+        "article_title": article_titles.get(str(b.article_id), ""),
         "action": b.action,
         "duration_seconds": b.duration_seconds,
         "created_at": b.created_at.isoformat() if b.created_at else None,
@@ -310,7 +323,8 @@ async def behavior_hourly(db: AsyncSession = Depends(get_db)):
 
 @router.get("/behaviors/top-articles")
 async def top_articles(days: int = Query(7, ge=1, le=30), db: AsyncSession = Depends(get_db)):
-    """Most viewed articles."""
+    """Most viewed articles with titles from Mine API."""
+    from studio.services.mine_client import mine_client
     since = date.today() - timedelta(days=days)
     result = await db.execute(
         select(
@@ -323,7 +337,24 @@ async def top_articles(days: int = Query(7, ge=1, le=30), db: AsyncSession = Dep
         .order_by(func.count(UserBehavior.id).desc())
         .limit(20)
     )
-    return {"articles": [{"article_id": str(r.article_id), "views": r.views, "unique_viewers": r.unique_viewers} for r in result.all()]}
+    rows = result.all()
+
+    # Batch fetch titles from Mine
+    articles = []
+    for r in rows:
+        title = ""
+        try:
+            article = await mine_client.get_article(str(r.article_id))
+            title = article.get("title", "")
+        except Exception:
+            pass
+        articles.append({
+            "article_id": str(r.article_id),
+            "title": title or f"(ID: {str(r.article_id)[:8]})",
+            "views": r.views,
+            "unique_viewers": r.unique_viewers,
+        })
+    return {"articles": articles}
 
 
 # ═══════════════════════════════════════════════════════════════

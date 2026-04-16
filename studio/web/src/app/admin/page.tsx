@@ -329,14 +329,14 @@ export default function AdminPage() {
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead><tr style={{ borderBottom: `2px solid ${S.border}` }}>
                 <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>#</th>
-                <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>文章 ID</th>
+                <th style={{ padding: 8, textAlign: 'left', color: S.gray, fontSize: 10 }}>文章标题</th>
                 <th style={{ padding: 8, textAlign: 'right', color: S.gray, fontSize: 10 }}>浏览次数</th>
                 <th style={{ padding: 8, textAlign: 'right', color: S.gray, fontSize: 10 }}>独立用户</th>
               </tr></thead>
               <tbody>{(data.topArticles?.articles || []).map((a: any, i: number) => (
                 <tr key={a.article_id} style={{ borderBottom: `1px solid ${S.border}` }}>
                   <td style={{ padding: 8, fontFamily: S.serif, fontWeight: 700, color: i < 3 ? S.coral : S.gray }}>{i + 1}</td>
-                  <td style={{ padding: 8, fontFamily: 'monospace', fontSize: 11 }}>{a.article_id.slice(0, 8)}...</td>
+                  <td style={{ padding: 8, fontSize: 12, maxWidth: 400 }}>{a.title || a.article_id.slice(0, 8)}</td>
                   <td style={{ padding: 8, textAlign: 'right', fontWeight: 700 }}>{a.views}</td>
                   <td style={{ padding: 8, textAlign: 'right' }}>{a.unique_viewers}</td>
                 </tr>
@@ -348,7 +348,7 @@ export default function AdminPage() {
             <div style={{ maxHeight: 400, overflow: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11 }}>
                 <thead><tr style={{ borderBottom: `2px solid ${S.border}`, position: 'sticky', top: 0, background: '#fff' }}>
-                  {['时间', '用户', '操作', '文章 ID'].map(h => (
+                  {['时间', '用户', '操作', '文章'].map(h => (
                     <th key={h} style={{ padding: '8px 10px', textAlign: 'left', fontWeight: 700, fontSize: 10, color: S.gray }}>{h}</th>
                   ))}
                 </tr></thead>
@@ -357,7 +357,7 @@ export default function AdminPage() {
                     <td style={{ padding: '6px 10px', fontSize: 10, color: S.gray }}>{b.created_at ? new Date(b.created_at).toLocaleString('zh-CN') : '-'}</td>
                     <td style={{ padding: '6px 10px', fontWeight: 600 }}>{b.user_name}</td>
                     <td style={{ padding: '6px 10px' }}><span style={{ background: S.accent, color: '#fff', padding: '1px 6px', fontSize: 9 }}>{b.action}</span></td>
-                    <td style={{ padding: '6px 10px', fontFamily: 'monospace', fontSize: 10, color: S.gray }}>{b.article_id?.slice(0, 12)}...</td>
+                    <td style={{ padding: '6px 10px', fontSize: 11, maxWidth: 300, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{b.article_title || b.article_id?.slice(0, 12)}</td>
                   </tr>
                 ))}</tbody>
               </table>
