@@ -163,10 +163,25 @@ export default function Page() {
   useEffect(() => { loadAll(); const t = setInterval(loadAll, 60000); return () => clearInterval(t); }, [tab]);
   useEffect(() => { loadFiltered(); }, [tab, catFilter]);
 
+  // Dedup: keep only the first article per similar title (remove number/size variants)
+  const dedup = (articles: Article[], max: number) => {
+    const seen: string[] = [];
+    const result: Article[] = [];
+    for (const a of articles) {
+      // Normalize: remove numbers, sizes (8B/4B), punctuation, whitespace
+      const norm = a.title.replace(/[\d.]+[BKMGT]?/gi, '').replace(/[^\u4e00-\u9fff\w]/g, '').toLowerCase().slice(0, 20);
+      if (seen.some(s => s === norm || (norm.length > 6 && s.startsWith(norm.slice(0, 10))))) continue;
+      seen.push(norm);
+      result.push(a);
+      if (result.length >= max) break;
+    }
+    return result;
+  };
+
   // These use allArticles (unfiltered) - stable regardless of category filter
-  const topStories = useMemo(() => [...allArticles].filter(a => a.importance_score >= 0.5).slice(0, 8), [allArticles]);
+  const topStories = useMemo(() => dedup([...allArticles].filter(a => a.importance_score >= 0.5), 8), [allArticles]);
   const hero = topStories[heroIdx % Math.max(topStories.length, 1)] || allArticles[0];
-  const topHeat = useMemo(() => [...allArticles].sort((a,b) => b.importance_score - a.importance_score).slice(0, 5), [allArticles]);
+  const topHeat = useMemo(() => dedup([...allArticles].sort((a,b) => b.importance_score - a.importance_score), 5), [allArticles]);
   const topKeywords = useMemo(() => {
     const kw: Record<string, number> = {};
     allArticles.forEach(a => a.tags?.forEach(t => { kw[t] = (kw[t] || 0) + 1; }));
