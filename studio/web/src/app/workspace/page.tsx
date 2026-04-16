@@ -2478,254 +2478,73 @@ function timeAgo(iso: string | null) {
  return Math.floor(diff / 86400) + 'd';
 }
 
-// ============ MINDMAP (markmap) ============
-function jsonToMarkdown(node: any, depth = 1): string {
- const prefix = '#'.repeat(Math.min(depth, 6));
- const text = (node.text || '').replace(/\n/g, ' ');
- let md = `${prefix} ${text}\n`;
- if (Array.isArray(node.children)) {
- for (const child of node.children) md += jsonToMarkdown(child, depth + 1);
- }
- return md;
-}
+// ============ MINDMAP (mind-elixir) ============
 
-
-// ============ XMIND-STYLE MIND MAP ============
-const XM_COLORS = ['#e8504a','#f0883e','#f5c518','#4caf7d','#3b82f6','#1a2332','#ec4899','#06b6d4'];
-const XM_LEVEL_GAP = [0, 80, 64, 52]; // horizontal gap between levels
-const XM_NODE_H = [48, 36, 28, 24]; // node height per depth
-const XM_NODE_W = [160,128,104, 88]; // node width per depth (approx, text may override)
-const XM_GAP_Y = [0, 20, 14, 10]; // vertical gap between siblings
-
-interface XMNode {
- text: string; depth: number; side: 'root'|'left'|'right';
- color: string; branchIdx: number;
- x: number; y: number; w: number; h: number;
- children: XMNode[];
-}
-
-function xmNodeW(text: string, depth: number) {
- const base = Math.min(Math.max(text.length * (depth === 0 ? 8.5 : depth === 1 ? 7.5 : 6.5) + 28, XM_NODE_W[Math.min(depth,3)]), 220);
- return base;
-}
-function xmNodeH(depth: number) { return XM_NODE_H[Math.min(depth, 3)]; }
-function xmGapY(depth: number) { return XM_GAP_Y[Math.min(depth, 3)]; }
-function xmLevelGap(depth: number) { return XM_LEVEL_GAP[Math.min(depth, 3)]; }
-
-// Measure subtree total height
-function xmSubtreeH(node: any, depth: number): number {
- const nh = xmNodeH(depth);
- if (!node.children?.length) return nh;
- const gap = xmGapY(depth + 1);
- const childTotal = node.children.reduce((s: number, c: any) => s + xmSubtreeH(c, depth + 1), 0)
- + gap * (node.children.length - 1);
- return Math.max(nh, childTotal);
-}
-
-function xmLayout(
- node: any, depth: number, side: 'left'|'right'|'root',
- cx: number, cy: number, color: string, branchIdx: number
-): XMNode {
- const w = xmNodeW(node.text || '', depth);
- const h = xmNodeH(depth);
- const x = side === 'left' ? cx - w
- : side === 'right' ? cx
- : cx - w / 2;
- const y = cy - h / 2;
-
- const childGap = xmGapY(depth + 1);
- const children: XMNode[] = [];
- if (node.children?.length) {
- const totalH = node.children.reduce((s: number, c: any) => s + xmSubtreeH(c, depth + 1), 0)
- + childGap * (node.children.length - 1);
- let childY = cy - totalH / 2;
- const nextX = side === 'left' ? cx - w - xmLevelGap(depth + 1)
- : side === 'right' ? cx + w + xmLevelGap(depth + 1)
- : cx;
- for (const child of node.children) {
- const sh = xmSubtreeH(child, depth + 1);
- children.push(xmLayout(child, depth + 1, side === 'root' ? 'right' : side, nextX, childY + sh / 2, color, branchIdx));
- childY += sh + childGap;
- }
- }
- return { text: node.text || '', depth, side, color, branchIdx, x, y, w, h, children };
-}
-
-function buildXMindLayout(data: any): XMNode {
- const children = data.children || [];
- const half = Math.ceil(children.length / 2);
- const rightKids = children.slice(0, half);
- const leftKids = children.slice(half);
-
- // Measure sides
- const rootW = xmNodeW(data.text || '', 0);
- const rootH = xmNodeH(0);
- const origin = { x: 0, y: 0 };
-
- const layoutSide = (kids: any[], side: 'left'|'right', startColorIdx: number) => {
- const gap = xmGapY(1);
- const totalH = kids.reduce((s: any, c: any) => s + xmSubtreeH(c, 1), 0) + gap * (kids.length - 1);
- let cy = -totalH / 2;
- return kids.map((kid, i) => {
- const sh = xmSubtreeH(kid, 1);
- const color = XM_COLORS[(startColorIdx + i) % XM_COLORS.length];
- const cx = side === 'right' ? rootW / 2 + xmLevelGap(1) : -rootW / 2 - xmLevelGap(1);
- const node = xmLayout(kid, 1, side, cx, cy + sh / 2, color, startColorIdx + i);
- cy += sh + gap;
- return node;
- });
- };
-
- const rightNodes = layoutSide(rightKids, 'right', 0);
- const leftNodes = layoutSide(leftKids, 'left', rightKids.length);
-
+// Convert FORGE tree format to mind-elixir format
+function toMindElixirData(node: any, id = 'root'): any {
  return {
- text: data.text || '', depth: 0, side: 'root',
- color: '#3b82f6', branchIdx: -1,
- x: -rootW / 2, y: -rootH / 2, w: rootW, h: rootH,
- children: [...rightNodes, ...leftNodes],
+   id,
+   topic: node.text || '',
+   children: (node.children || []).map((child: any, i: number) =>
+     toMindElixirData(child, `${id}-${i}`)
+   ),
  };
-}
-
-// SVG edge: organic bezier from parent connector point to child connector
-function XMEdge({ parent, child }: { parent: XMNode; child: XMNode }) {
- const px = child.side === 'right' ? parent.x + parent.w : parent.x;
- const py = parent.y + parent.h / 2;
- const cx = child.side === 'right' ? child.x : child.x + child.w;
- const cy = child.y + child.h / 2;
- const mx = (px + cx) / 2;
- const strokeW = child.depth === 1 ? 2.5 : 1.5;
- return <path d={`M${px},${py} C${mx},${py} ${mx},${cy} ${cx},${cy}`}
- fill="none" stroke={child.color} strokeWidth={strokeW} opacity={child.depth === 1 ? 0.9 : 0.6} />;
-}
-
-// Single node rendering
-function XMNodeEl({ node, all }: { node: XMNode; all: XMNode[] }) {
- const { x, y, w, h, depth, color, text, side, children } = node;
- const isRoot = depth === 0;
- const isL1 = depth === 1;
- const fontSize = isRoot ? 14 : isL1 ? 12.5 : 11.5;
-
- return (
- <>
- {/* Edges to children */}
- {children.map((child, i) => (
- <XMEdge key={i} parent={node} child={child} />
- ))}
- {/* Node shape */}
- <g>
- {isRoot ? (
- <>
- <defs>
- <linearGradient id="xm-root-g" x1="0%" y1="0%" x2="100%" y2="100%">
- <stop offset="0%" stopColor="#3b82f6" />
- <stop offset="100%" stopColor="#1a2332" />
- </linearGradient>
- </defs>
- <rect x={x} y={y} width={w} height={h} rx={h/2}
- fill="url(#xm-root-g)" filter="url(#xm-)" />
- <text x={x+w/2} y={y+h/2} textAnchor="middle" dominantBaseline="middle"
- fill="#fff" fontSize={fontSize} fontWeight={700} style={{ userSelect:'none' }}>
- {text.length > 20 ? text.slice(0,19)+'…' : text}
- </text>
- </>
- ) : isL1 ? (
- <>
- <rect x={x} y={y} width={w} height={h} rx={h/2}
- fill={color} opacity={0.92} />
- <text x={x+w/2} y={y+h/2} textAnchor="middle" dominantBaseline="middle"
- fill="#fff" fontSize={fontSize} fontWeight={600} style={{ userSelect:'none' }}>
- {text.length > 16 ? text.slice(0,15)+'…' : text}
- </text>
- </>
- ) : (
- <>
- <rect x={x} y={y} width={w} height={h} rx={4}
- fill="#fff" stroke={color} strokeWidth={1} opacity={0.15} />
- {/* Colored underline */}
- <line x1={x+6} y1={y+h-1} x2={x+w-6} y2={y+h-1} stroke={color} strokeWidth={2} />
- <text x={side==='right'?x+10:x+w-10} y={y+h/2}
- textAnchor={side==='right'?'start':'end'} dominantBaseline="middle"
- fill="#1c1c1e" fontSize={fontSize} fontWeight={depth===2?500:400} style={{ userSelect:'none' }}>
- {text.length > 18 ? text.slice(0,17)+'…' : text}
- </text>
- </>
- )}
- </g>
- {/* Recurse */}
- {children.map((child, i) => <XMNodeEl key={i} node={child} all={all} />)}
- </>
- );
-}
-
-function getXMBounds(node: XMNode): { minX: number; minY: number; maxX: number; maxY: number } {
- let b = { minX: node.x, minY: node.y, maxX: node.x + node.w, maxY: node.y + node.h };
- for (const child of node.children) {
- const cb = getXMBounds(child);
- b = { minX: Math.min(b.minX, cb.minX), minY: Math.min(b.minY, cb.minY), maxX: Math.max(b.maxX, cb.maxX), maxY: Math.max(b.maxY, cb.maxY) };
- }
- return b;
 }
 
 function MindmapTree({ data }: { data: any; onUpdate?: (d: any) => void }) {
  const containerRef = useRef<HTMLDivElement>(null);
- const [transform, setTransform] = useState({ x: 0, y: 0, scale: 1 });
- const dragging = useRef(false);
- const lastPos = useRef({ x: 0, y: 0 });
+ const meRef = useRef<any>(null);
 
- const root = useMemo(() => buildXMindLayout(data), [data]);
- const bounds = useMemo(() => getXMBounds(root), [root]);
- const pad = 48;
-
- // Auto-fit — defer with rAF so container has real dimensions
- const fit = useRef<(() => void) | null>(null);
- fit.current = () => {
- const el = containerRef.current;
- if (!el) return;
- const { width, height } = el.getBoundingClientRect();
- if (width === 0 || height === 0) return;
- const bw = bounds.maxX - bounds.minX + pad * 2;
- const bh = bounds.maxY - bounds.minY + pad * 2;
- const scale = Math.min(width / bw, height / bh, 1);
- setTransform({
- x: width / 2 - (bounds.minX + (bounds.maxX - bounds.minX) / 2) * scale,
- y: height / 2 - (bounds.minY + (bounds.maxY - bounds.minY) / 2) * scale,
- scale,
- });
- };
  useEffect(() => {
- const id = requestAnimationFrame(() => fit.current?.());
- return () => cancelAnimationFrame(id);
- }, [bounds]);
+   if (!containerRef.current || !data) return;
 
- const onWheel = (e: React.WheelEvent) => {
- e.preventDefault();
- const factor = e.deltaY < 0 ? 1.1 : 0.9;
- setTransform(t => ({ ...t, scale: Math.min(Math.max(t.scale * factor, 0.2), 3) }));
- };
- const onMouseDown = (e: React.MouseEvent) => { dragging.current = true; lastPos.current = { x: e.clientX, y: e.clientY }; };
- const onMouseMove = (e: React.MouseEvent) => {
- if (!dragging.current) return;
- const dx = e.clientX - lastPos.current.x, dy = e.clientY - lastPos.current.y;
- lastPos.current = { x: e.clientX, y: e.clientY };
- setTransform(t => ({ ...t, x: t.x + dx, y: t.y + dy }));
- };
- const onMouseUp = () => { dragging.current = false; };
+   // Clear previous instance
+   containerRef.current.innerHTML = '';
+
+   // Dynamic import mind-elixir (client-only)
+   import('mind-elixir').then((mod) => {
+     const MindElixir = mod.default;
+     const meData = toMindElixirData(data);
+
+     const me = new MindElixir({
+       el: containerRef.current!,
+       direction: MindElixir.SIDE,
+       draggable: true,
+       contextMenu: false,
+       toolBar: false,
+       nodeMenu: false,
+       keypress: false,
+       editable: false,
+       theme: {
+         name: 'forge',
+         palette: ['#e8504a', '#f0883e', '#4caf7d', '#3b82f6', '#1a2332', '#ec4899', '#06b6d4', '#f5c518'],
+         cssVar: {
+           '--main-color': '#1a2332',
+           '--main-bgcolor': '#fafbfd',
+           '--color': '#333',
+           '--bgcolor': '#fff',
+           '--panel-color': '#444',
+           '--panel-bgcolor': '#fff',
+         },
+       },
+     });
+
+     me.init({
+       nodeData: meData,
+     });
+
+     // Auto-fit after rendering
+     setTimeout(() => {
+       try { me.toCenter(); } catch {}
+     }, 100);
+
+     meRef.current = me;
+   });
+
+   return () => { meRef.current = null; };
+ }, [data]);
 
  return (
- <div ref={containerRef} style={{ width:'100%', height:'100%', overflow:'hidden', cursor:'grab', background:'#fafbfd' }}
- onWheel={onWheel} onMouseDown={onMouseDown} onMouseMove={onMouseMove}
- onMouseUp={onMouseUp} onMouseLeave={onMouseUp}>
- <svg width="100%" height="100%" style={{ display:'block' }}>
- <defs>
- <filter id="xm-" x="-20%" y="-20%" width="140%" height="140%">
- <feDropShadow dx="0" dy="2" stdDeviation="4" floodColor="#3b82f6" floodOpacity="0.25" />
- </filter>
- </defs>
- <g transform={`translate(${transform.x},${transform.y}) scale(${transform.scale})`}>
- <XMNodeEl node={root} all={[root]} />
- </g>
- </svg>
- </div>
+   <div ref={containerRef} style={{ width: '100%', height: '100%', minHeight: 300, background: '#fafbfd' }} />
  );
 }
