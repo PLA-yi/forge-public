@@ -105,6 +105,11 @@ export default function Page() {
     setShowAuthModal(true);
   };
 
+  // Track article view — fire and forget
+  const trackView = (articleId: string) => {
+    try { api.recordAction(articleId, 'view'); } catch {}
+  };
+
   // Restore sideTab from localStorage on mount BEFORE any UI renders
   useEffect(() => {
     try {
@@ -419,7 +424,7 @@ export default function Page() {
                     <span style={{ fontSize: 13, color: S.gray, marginLeft: 8 }}>Heat: {(hero.importance_score * 10).toFixed(1)}/10</span>
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                    <button onClick={() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); api.getArticle(hero.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }} style={{ padding: '10px 24px', background: S.accent, color: '#fff', borderRadius: 2, fontSize: 14, fontWeight: 700, cursor: 'pointer', border: 'none' }}>阅读</button>
+                    <button onClick={() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); api.getArticle(hero.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(hero.id); }).catch(() => setDetailLoading(false)); }} style={{ padding: '10px 24px', background: S.accent, color: '#fff', borderRadius: 2, fontSize: 14, fontWeight: 700, cursor: 'pointer', border: 'none' }}>阅读</button>
                     <button onClick={() => requireAuth(() => { setHoveredArticle(hero); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(true); api.getArticle(hero.id).then(d => { setArticleDetail({...d, _showSummary: true}); setDetailLoading(false); const txt = d.content || hero.title || ''; const apiBase = (typeof window !== 'undefined' && window.location.origin) || ''; window.fetch(apiBase + '/api/v1/generate/article', { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ model: 'gemini-3.1-flash-lite-preview', prompt: '\u8bf7\u7528\u4e2d\u6587\u7528 3-5 \u53e5\u8bdd\u6458\u8981\u4ee5\u4e0b\u5185\u5bb9\u7684\u6838\u5fc3\u8981\u70b9\uff0c\u7b80\u6d01\u4e13\u4e1a\uff1a\n\n' + txt.slice(0, 4000) }) }).then(r => r.body!.getReader()).then(async reader => { let result = ''; const decoder = new TextDecoder(); while (true) { const { done, value } = await reader.read(); if (done) break; const chunk = decoder.decode(value); for (const line of chunk.split('\n')) { if (line.startsWith('data: ')) { try { const dd = JSON.parse(line.slice(6)); if (dd.text) { result += dd.text; setSummaryText(result); } } catch {} } } } setSummaryLoading(false); }).catch(() => setSummaryLoading(false)); }).catch(() => setDetailLoading(false)); })} style={{ padding: '10px 18px', border: `1.5px solid ${S.navy}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.navy, background: 'transparent' }}>内容摘要</button>
                     <button onClick={() => requireAuth(() => {})} style={{ padding: '10px 18px', border: `1.5px solid ${S.border}`, borderRadius: 2, fontSize: 14, fontWeight: 600, cursor: 'pointer', color: S.gray, background: 'transparent' }}>☆ 收藏</button>
                   </div>
@@ -442,7 +447,7 @@ export default function Page() {
               <div style={{ background: S.card, border: `1px solid ${S.border}`, borderRadius: 4, padding: 20 }}>
                 <h3 style={{ fontFamily: S.serif, fontStyle: 'italic', fontSize: 16, margin: '0 0 16px', fontWeight: 600 }}>热度排行</h3>
                 {topHeat.map((a, i) => (
-                  <a key={a.id} href={a.url} onClick={(e) => { e.preventDefault(); setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }} style={{ display: 'flex', gap: 10, marginBottom: 14, textDecoration: 'none', color: S.navy, alignItems: 'flex-start', cursor: 'pointer' }}>
+                  <a key={a.id} href={a.url} onClick={(e) => { e.preventDefault(); setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(a.id); }).catch(() => setDetailLoading(false)); }} style={{ display: 'flex', gap: 10, marginBottom: 14, textDecoration: 'none', color: S.navy, alignItems: 'flex-start', cursor: 'pointer' }}>
                     <span style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, color: S.coral, lineHeight: 1, minWidth: 24 }}>
                       {String(i + 1).padStart(2, '0')}
                     </span>
@@ -471,7 +476,7 @@ export default function Page() {
                     return (
                       <div style={{ borderTop: '1px solid rgba(255,255,255,0.25)', paddingTop: 14, marginTop: 16 }}>
                         <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '0.1em', marginBottom: 10, opacity: 0.85 }}>推荐内容</div>
-                        <div onClick={() => { const fakeArticle = { id: pick.id, title: pick.title, url: '', source_id: pick.source_id, category: pick.category, tags: [], importance_score: pick.importance_score, published_at: null }; setHoveredArticle(fakeArticle as any); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); api.getArticle(pick.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                        <div onClick={() => { const fakeArticle = { id: pick.id, title: pick.title, url: '', source_id: pick.source_id, category: pick.category, tags: [], importance_score: pick.importance_score, published_at: null }; setHoveredArticle(fakeArticle as any); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); api.getArticle(pick.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(pick.id); }).catch(() => setDetailLoading(false)); }}
                           style={{ cursor: 'pointer' }}>
                           <div style={{ fontFamily: S.serif, fontSize: 13, fontWeight: 700, lineHeight: 1.4, marginBottom: 6, color: '#fff' }}>{pick.title}</div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, opacity: 0.8 }}>
@@ -505,7 +510,7 @@ export default function Page() {
                       const pick = articles.find(a => !heatIds.has(a.id)) || articles[0];
                       if (!pick) return null;
                       return (
-                        <div onClick={() => { setHoveredArticle(pick); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); api.getArticle(pick.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                        <div onClick={() => { setHoveredArticle(pick); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); api.getArticle(pick.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(pick.id); }).catch(() => setDetailLoading(false)); }}
                           style={{ cursor: 'pointer' }}>
                           <div style={{ fontFamily: S.serif, fontSize: 13, fontWeight: 700, lineHeight: 1.4, marginBottom: 6, color: '#fff' }}>{pick.title}</div>
                           <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 10, opacity: 0.8 }}>
@@ -563,7 +568,7 @@ export default function Page() {
             {gridArticles.map((a, i) => (
                 <a key={a.id} href={a.url} target="_blank" rel="noopener noreferrer"
                   onClick={(e) => { e.preventDefault(); setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false);
-                    api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false));
+                    api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(a.id); }).catch(() => setDetailLoading(false));
                   }}
                   style={{
                   background: S.card, border: `1px solid ${S.border}`,
@@ -862,7 +867,7 @@ export default function Page() {
               </div>
               <div style={{ padding: '8px 24px 24px' }}>
                 {keywordArticles.items.map((a, i) => (
-                  <div key={a.id} onClick={() => { setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                  <div key={a.id} onClick={() => { setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(a.id); }).catch(() => setDetailLoading(false)); }}
                     style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: i < keywordArticles.items.length - 1 ? `1px solid ${S.border}` : 'none', cursor: 'pointer', alignItems: 'stretch' }}>
                     <span style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: i < 3 ? S.coral : S.gray, lineHeight: 1, minWidth: 24, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</span>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -893,7 +898,7 @@ export default function Page() {
               {tab !== 'daily' ? (
                 <div style={{ padding: '16px 24px 24px' }}>
                   {articles.slice(0, 10).map((a, i) => (
-                    <div key={a.id} onClick={() => { setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false)); }}
+                    <div key={a.id} onClick={() => { setHoveredArticle(a); setKeywordArticles(null); setDetailLoading(true); setArticleDetail(null); setSummaryText(''); setSummaryLoading(false); setTranslatedText(''); setTranslateLoading(false); api.getArticle(a.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(a.id); }).catch(() => setDetailLoading(false)); }}
                       style={{ display: 'flex', gap: 12, padding: '12px 0', borderBottom: i < 9 ? `1px solid ${S.border}` : 'none', cursor: 'pointer', alignItems: 'flex-start' }}>
                       <span style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: i < 3 ? S.coral : S.gray, lineHeight: 1, minWidth: 24, paddingTop: 2 }}>{String(i + 1).padStart(2, '0')}</span>
                       <div style={{ flex: 1, minWidth: 0 }}>
@@ -947,7 +952,7 @@ export default function Page() {
                                 setSummaryLoading(false);
                                 setTranslatedText('');
                                 setTranslateLoading(false);
-                                api.getArticle(art.id).then(d => { setArticleDetail(d); setDetailLoading(false); }).catch(() => setDetailLoading(false));
+                                api.getArticle(art.id).then(d => { setArticleDetail(d); setDetailLoading(false); trackView(art.id); }).catch(() => setDetailLoading(false));
                               }}
                               style={{
                                 display: 'flex',
