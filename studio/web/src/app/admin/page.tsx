@@ -60,6 +60,25 @@ export default function AdminPage() {
   const [newCodes, setNewCodes] = useState<string[]>([]);
   const [copiedCode, setCopiedCode] = useState('');
 
+  const copyText = (text: string, key: string) => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      setCopiedCode(key);
+      setTimeout(() => setCopiedCode(''), 2000);
+    } catch {}
+  };
+
   useEffect(() => {
     const load = async () => {
       try {
@@ -380,14 +399,14 @@ export default function AdminPage() {
               <div style={{ background: '#f0fdf4', border: `1px solid #2d5a3d33`, padding: '20px 24px', marginBottom: 24 }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
                   <span style={{ fontSize: 13, fontWeight: 700, color: S.green }}>新生成 {newCodes.length} 个邀请码</span>
-                  <button onClick={() => { navigator.clipboard.writeText(newCodes.join('\n')); setCopiedCode('ALL'); setTimeout(() => setCopiedCode(''), 2000); }}
+                  <button onClick={() => copyText(newCodes.join('\n'), 'ALL')}
                     style={{ padding: '6px 16px', background: copiedCode === 'ALL' ? S.green : S.accent, color: '#fff', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                     {copiedCode === 'ALL' ? '已全部复制' : '一键复制全部'}
                   </button>
                 </div>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {newCodes.map(code => (
-                    <button key={code} onClick={() => { navigator.clipboard.writeText(code); setCopiedCode(code); setTimeout(() => setCopiedCode(''), 2000); }}
+                    <button key={code} onClick={() => copyText(code, code)}
                       style={{
                         padding: '8px 16px', fontFamily: 'monospace', fontSize: 15, fontWeight: 700, letterSpacing: '0.12em',
                         background: copiedCode === code ? S.green : '#fff', color: copiedCode === code ? '#fff' : S.navy,
