@@ -141,13 +141,26 @@ async def user_trends(days: int = Query(30, ge=1, le=90), db: AsyncSession = Dep
     return {"days": cumulative}
 
 
+ROLE_LABELS = {
+    "ai_engineer": "AI 工程师",
+    "developer": "开发者",
+    "product_manager": "产品经理",
+    "founder": "创始人",
+    "investor": "投资人",
+    "content_creator": "内容创作者",
+    "executive": "企业高管",
+    "student": "学生/研究者",
+    "other": "其他",
+}
+
+
 @router.get("/users/roles")
 async def user_roles(db: AsyncSession = Depends(get_db)):
     """User distribution by role."""
     result = await db.execute(
         select(User.role, func.count(User.id).label("count")).group_by(User.role).order_by(func.count(User.id).desc())
     )
-    return {"roles": [{"role": r.role or "未设置", "count": r.count} for r in result.all()]}
+    return {"roles": [{"role": ROLE_LABELS.get(r.role, r.role) if r.role else "未设置", "count": r.count} for r in result.all()]}
 
 
 @router.get("/users/tags")
