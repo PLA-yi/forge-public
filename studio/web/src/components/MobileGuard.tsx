@@ -25,10 +25,11 @@ export default function MobileGuard({ children }: { children: React.ReactNode })
   if (isMobile) {
     return (
       <div style={{
-        background: S.bg, minHeight: '100vh', fontFamily: S.sans, color: S.navy,
+        background: S.bg, fontFamily: S.sans, color: S.navy,
+        position: 'fixed', inset: 0,
         display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 32,
       }}>
-        <div style={{ textAlign: 'center', maxWidth: 320 }}>
+        <div style={{ textAlign: 'center', maxWidth: 280, marginTop: -60 }}>
           <svg width="40" height="40" viewBox="0 0 32 32" fill="none" stroke={S.navy} strokeWidth="2.5" strokeLinecap="square" strokeLinejoin="miter" style={{ marginBottom: 20 }}>
             <rect x="2" y="2" width="28" height="28" rx="2"/>
             <path d="M9 22V10h10M9 16h8" fill="none"/>
