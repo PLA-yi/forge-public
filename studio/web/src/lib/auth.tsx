@@ -14,7 +14,7 @@ interface AuthContextType {
   user: User | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (email: string, password: string, displayName: string, inviteCode: string) => Promise<void>;
+  register: (email: string, password: string, displayName: string, inviteCode: string, emailCode: string) => Promise<void>;
   logout: () => void;
   refreshUser: () => Promise<void>;
 }
@@ -50,8 +50,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     await refreshUser();
   };
 
-  const register = async (email: string, password: string, displayName: string, inviteCode: string) => {
-    const data = await api.register({ email, password, display_name: displayName, invite_code: inviteCode });
+  const register = async (email: string, password: string, displayName: string, inviteCode: string, emailCode: string) => {
+    const data = await api.register({ email, password, display_name: displayName, invite_code: inviteCode, email_code: emailCode });
     localStorage.setItem('access_token', data.access_token);
     if (data.refresh_token) localStorage.setItem('refresh_token', data.refresh_token);
     await refreshUser();

@@ -35,6 +35,12 @@ class Settings(BaseSettings):
     jwt_access_expire_minutes: int = 60
     jwt_refresh_expire_days: int = 30
 
+    # SMTP (163)
+    smtp_host: str = "smtp.163.com"
+    smtp_port: int = 465
+    smtp_user: str = "forge_yijiawei@163.com"
+    smtp_password: str = ""
+
     # App
     app_name: str = "FORGE Studio"
     debug: bool = False

@@ -152,6 +152,36 @@ export default function SettingsPage() {
           {saved ? '已保存' : '保存设置'}
         </button>
 
+        {/* Change Password */}
+        <section style={{ background: S.card, border: `1px solid ${S.border}`, padding: '28px', marginBottom: 24 }}>
+          <h2 style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: S.navy, margin: '0 0 16px' }}>修改密码</h2>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'flex-end' }}>
+            <div style={{ flex: 1 }}>
+              <label style={{ fontSize: 11, fontWeight: 700, color: S.gray, display: 'block', marginBottom: 6 }}>原密码</label>
+              <input type="password" id="old-pw" style={{ width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`, fontSize: 14, background: '#fff', outline: 'none', boxSizing: 'border-box' }} />
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={{ fontSize: 11, fontWeight: 700, color: S.gray, display: 'block', marginBottom: 6 }}>新密码</label>
+              <input type="password" id="new-pw" style={{ width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`, fontSize: 14, background: '#fff', outline: 'none', boxSizing: 'border-box' }} />
+            </div>
+            <button onClick={async () => {
+              const oldPw = (document.getElementById('old-pw') as HTMLInputElement).value;
+              const newPw = (document.getElementById('new-pw') as HTMLInputElement).value;
+              if (!oldPw || !newPw) return;
+              try {
+                await api.changePassword({ old_password: oldPw, new_password: newPw });
+                (document.getElementById('old-pw') as HTMLInputElement).value = '';
+                (document.getElementById('new-pw') as HTMLInputElement).value = '';
+                setSaved(true); setTimeout(() => setSaved(false), 2000);
+              } catch (err: any) {
+                alert(err.message || '修改失败');
+              }
+            }} style={{ padding: '10px 20px', background: S.accent, color: '#fff', border: 'none', fontSize: 13, fontWeight: 700, cursor: 'pointer', whiteSpace: 'nowrap' }}>
+              修改密码
+            </button>
+          </div>
+        </section>
+
         {/* Logout */}
         <section style={{ background: S.card, border: `1px solid ${S.border}`, padding: '28px' }}>
           <h2 style={{ fontFamily: S.serif, fontSize: 16, fontWeight: 700, color: S.navy, margin: '0 0 16px' }}>账号操作</h2>

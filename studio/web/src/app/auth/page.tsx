@@ -2,47 +2,101 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/lib/auth';
+import { api } from '@/lib/api';
 
 const S = {
   bg: '#f7f5f2', navy: '#1a2332', gray: '#6b7280', coral: '#c75c3a',
-  border: '#e5e2dc', card: '#fff', accent: '#1e293b',
+  border: '#e5e2dc', card: '#fff', accent: '#1e293b', green: '#2d5a3d',
   serif: "Georgia, 'Times New Roman', serif",
   sans: "-apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif",
 };
 
+const inputStyle = {
+  width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`,
+  fontSize: 14, fontFamily: S.sans, background: '#fff', outline: 'none', color: S.navy,
+  boxSizing: 'border-box' as const,
+};
+
+const labelStyle = {
+  fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.05em', display: 'block' as const, marginBottom: 6,
+};
+
 export default function AuthPage() {
-  const [isLogin, setIsLogin] = useState(true);
+  const [mode, setMode] = useState<'login' | 'register' | 'reset'>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [inviteCode, setInviteCode] = useState('');
+  const [emailCode, setEmailCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [loading, setLoading] = useState(false);
+  const [codeSent, setCodeSent] = useState(false);
+  const [countdown, setCountdown] = useState(0);
   const { login, register } = useAuth();
   const router = useRouter();
+
+  const startCountdown = () => {
+    setCountdown(60);
+    const timer = setInterval(() => {
+      setCountdown(prev => {
+        if (prev <= 1) { clearInterval(timer); return 0; }
+        return prev - 1;
+      });
+    }, 1000);
+  };
+
+  const handleSendCode = async () => {
+    if (!email.trim()) { setError('请输入邮箱'); return; }
+    setError('');
+    setLoading(true);
+    try {
+      await api.sendCode({ email, purpose: mode === 'reset' ? 'reset' : 'register' });
+      setCodeSent(true);
+      startCountdown();
+      setSuccess('验证码已发送到邮箱');
+      setTimeout(() => setSuccess(''), 3000);
+    } catch (err: any) {
+      setError(err.message || '发送失败');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
     try {
-      if (isLogin) {
+      if (mode === 'login') {
         await login(email, password);
         router.push('/');
-      } else {
-        if (!inviteCode.trim()) {
-          setError('请输入邀请码');
-          setLoading(false);
-          return;
-        }
-        await register(email, password, displayName, inviteCode);
+      } else if (mode === 'register') {
+        if (!emailCode.trim()) { setError('请输入邮箱验证码'); setLoading(false); return; }
+        if (!inviteCode.trim()) { setError('请输入邀请码'); setLoading(false); return; }
+        await register(email, password, displayName, inviteCode, emailCode);
         router.push('/onboarding');
+      } else if (mode === 'reset') {
+        if (!emailCode.trim()) { setError('请输入验证码'); setLoading(false); return; }
+        await api.resetPassword({ email, email_code: emailCode, new_password: newPassword });
+        setSuccess('密码已重置，请登录');
+        setTimeout(() => { setMode('login'); setSuccess(''); }, 2000);
       }
     } catch (err: any) {
       setError(err.message || '操作失败');
     } finally {
       setLoading(false);
     }
+  };
+
+  const switchMode = (m: 'login' | 'register' | 'reset') => {
+    setMode(m);
+    setError('');
+    setSuccess('');
+    setCodeSent(false);
+    setEmailCode('');
   };
 
   return (
@@ -63,96 +117,102 @@ export default function AuthPage() {
 
         {/* Card */}
         <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '32px 28px' }}>
-          {/* Tab */}
-          <div style={{ display: 'flex', marginBottom: 28, borderBottom: `1px solid ${S.border}` }}>
-            {[
-              { key: true, label: '登录' },
-              { key: false, label: '注册' },
-            ].map(t => (
-              <button key={String(t.key)} onClick={() => { setIsLogin(t.key); setError(''); }}
-                style={{
-                  flex: 1, padding: '10px 0', background: 'none', border: 'none', cursor: 'pointer',
-                  fontFamily: S.sans, fontSize: 14, fontWeight: isLogin === t.key ? 700 : 400,
-                  color: isLogin === t.key ? S.navy : S.gray,
-                  borderBottom: isLogin === t.key ? `2px solid ${S.navy}` : '2px solid transparent',
-                }}>
-                {t.label}
+          {/* Tabs */}
+          {mode !== 'reset' ? (
+            <div style={{ display: 'flex', marginBottom: 28, borderBottom: `1px solid ${S.border}` }}>
+              {[
+                { key: 'login' as const, label: '登录' },
+                { key: 'register' as const, label: '注册' },
+              ].map(t => (
+                <button key={t.key} onClick={() => switchMode(t.key)}
+                  style={{
+                    flex: 1, padding: '10px 0', background: 'none', border: 'none', cursor: 'pointer',
+                    fontFamily: S.sans, fontSize: 14, fontWeight: mode === t.key ? 700 : 400,
+                    color: mode === t.key ? S.navy : S.gray,
+                    borderBottom: mode === t.key ? `2px solid ${S.navy}` : '2px solid transparent',
+                  }}>
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <div style={{ marginBottom: 28 }}>
+              <button onClick={() => switchMode('login')} style={{ background: 'none', border: 'none', fontSize: 13, color: S.gray, cursor: 'pointer', padding: 0 }}>
+                ← 返回登录
               </button>
-            ))}
-          </div>
+              <h3 style={{ fontFamily: S.serif, fontSize: 18, fontWeight: 700, color: S.navy, margin: '12px 0 0' }}>重置密码</h3>
+            </div>
+          )}
 
           <form onSubmit={handleSubmit}>
-            {/* Invite code - register only */}
-            {!isLogin && (
+            {/* Register: invite code */}
+            {mode === 'register' && (
               <div style={{ marginBottom: 16 }}>
-                <label style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.05em', display: 'block', marginBottom: 6 }}>邀请码</label>
-                <input
-                  type="text"
-                  placeholder="输入邀请码"
-                  value={inviteCode}
+                <label style={labelStyle}>邀请码</label>
+                <input type="text" placeholder="输入邀请码" value={inviteCode}
                   onChange={e => setInviteCode(e.target.value.toUpperCase())}
-                  style={{
-                    width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`,
-                    fontSize: 15, fontFamily: 'monospace', letterSpacing: '0.15em', fontWeight: 700,
-                    background: '#faf9f7', outline: 'none', color: S.navy, textAlign: 'center',
-                    boxSizing: 'border-box',
-                  }}
-                  required
-                  maxLength={12}
-                />
-                <p style={{ fontSize: 11, color: S.gray, margin: '6px 0 0', textAlign: 'center' }}>
-                  需要邀请码才能注册，请向已有用户获取
-                </p>
+                  style={{ ...inputStyle, fontFamily: 'monospace', letterSpacing: '0.15em', fontWeight: 700, textAlign: 'center', background: '#faf9f7' }}
+                  required maxLength={12} />
+                <p style={{ fontSize: 11, color: S.gray, margin: '6px 0 0', textAlign: 'center' }}>需要邀请码才能注册</p>
               </div>
             )}
 
-            {/* Display name - register only */}
-            {!isLogin && (
+            {/* Register: display name */}
+            {mode === 'register' && (
               <div style={{ marginBottom: 16 }}>
-                <label style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.05em', display: 'block', marginBottom: 6 }}>昵称</label>
-                <input
-                  type="text" placeholder="你的昵称" value={displayName}
-                  onChange={e => setDisplayName(e.target.value)}
-                  style={{
-                    width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`,
-                    fontSize: 14, fontFamily: S.sans, background: '#fff', outline: 'none', color: S.navy,
-                    boxSizing: 'border-box',
-                  }}
-                  required
-                />
+                <label style={labelStyle}>昵称</label>
+                <input type="text" placeholder="你的昵称" value={displayName} onChange={e => setDisplayName(e.target.value)} style={inputStyle} required />
               </div>
             )}
 
             {/* Email */}
             <div style={{ marginBottom: 16 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.05em', display: 'block', marginBottom: 6 }}>邮箱</label>
-              <input
-                type="email" placeholder="your@email.com" value={email}
-                onChange={e => setEmail(e.target.value)}
-                style={{
-                  width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`,
-                  fontSize: 14, fontFamily: S.sans, background: '#fff', outline: 'none', color: S.navy,
-                  boxSizing: 'border-box',
-                }}
-                required
-              />
+              <label style={labelStyle}>邮箱</label>
+              <input type="email" placeholder="your@email.com" value={email} onChange={e => setEmail(e.target.value)} style={inputStyle} required />
             </div>
 
-            {/* Password */}
-            <div style={{ marginBottom: 24 }}>
-              <label style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.05em', display: 'block', marginBottom: 6 }}>密码</label>
-              <input
-                type="password" placeholder="至少 6 位" value={password}
-                onChange={e => setPassword(e.target.value)}
-                style={{
-                  width: '100%', padding: '10px 14px', border: `1px solid ${S.border}`,
-                  fontSize: 14, fontFamily: S.sans, background: '#fff', outline: 'none', color: S.navy,
-                  boxSizing: 'border-box',
-                }}
-                required
-                minLength={6}
-              />
-            </div>
+            {/* Email verification code (register & reset) */}
+            {(mode === 'register' || mode === 'reset') && (
+              <div style={{ marginBottom: 16 }}>
+                <label style={labelStyle}>邮箱验证码</label>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input type="text" placeholder="6 位验证码" value={emailCode} onChange={e => setEmailCode(e.target.value)}
+                    style={{ ...inputStyle, flex: 1, fontFamily: 'monospace', fontSize: 18, letterSpacing: '0.2em', textAlign: 'center', fontWeight: 700 }}
+                    maxLength={6} required />
+                  <button type="button" onClick={handleSendCode} disabled={countdown > 0 || loading}
+                    style={{
+                      padding: '10px 16px', background: countdown > 0 ? S.gray : S.coral, color: '#fff',
+                      border: 'none', fontSize: 12, fontWeight: 700, cursor: countdown > 0 ? 'not-allowed' : 'pointer',
+                      whiteSpace: 'nowrap', minWidth: 100,
+                    }}>
+                    {countdown > 0 ? `${countdown}s` : codeSent ? '重新发送' : '发送验证码'}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* Password (login & register) */}
+            {mode !== 'reset' && (
+              <div style={{ marginBottom: 24 }}>
+                <label style={labelStyle}>密码</label>
+                <input type="password" placeholder="至少 6 位" value={password} onChange={e => setPassword(e.target.value)} style={inputStyle} required minLength={6} />
+              </div>
+            )}
+
+            {/* New password (reset) */}
+            {mode === 'reset' && (
+              <div style={{ marginBottom: 24 }}>
+                <label style={labelStyle}>新密码</label>
+                <input type="password" placeholder="至少 6 位" value={newPassword} onChange={e => setNewPassword(e.target.value)} style={inputStyle} required minLength={6} />
+              </div>
+            )}
+
+            {/* Success */}
+            {success && (
+              <div style={{ background: '#f0fdf4', border: `1px solid ${S.green}33`, padding: '10px 14px', marginBottom: 16, fontSize: 13, color: S.green, fontWeight: 600 }}>
+                {success}
+              </div>
+            )}
 
             {/* Error */}
             {error && (
@@ -168,12 +228,20 @@ export default function AuthPage() {
                 fontSize: 14, fontWeight: 700, cursor: loading ? 'not-allowed' : 'pointer',
                 opacity: loading ? 0.6 : 1, letterSpacing: '0.05em', fontFamily: S.sans,
               }}>
-              {loading ? '请稍候...' : isLogin ? '登录' : '注册'}
+              {loading ? '请稍候...' : mode === 'login' ? '登录' : mode === 'register' ? '注册' : '重置密码'}
             </button>
           </form>
+
+          {/* Forgot password link */}
+          {mode === 'login' && (
+            <div style={{ textAlign: 'center', marginTop: 16 }}>
+              <button onClick={() => switchMode('reset')} style={{ background: 'none', border: 'none', fontSize: 12, color: S.coral, cursor: 'pointer', textDecoration: 'underline' }}>
+                忘记密码？
+              </button>
+            </div>
+          )}
         </div>
 
-        {/* Footer */}
         <p style={{ textAlign: 'center', fontSize: 11, color: S.gray, marginTop: 24 }}>
           © 2026 FORGE · AI 信息聚合与知识加工平台
         </p>
