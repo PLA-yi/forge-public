@@ -52,19 +52,21 @@ export default function AdminPage() {
   const [activeTrend, setActiveTrend] = useState<any[]>([]);
   const [actionTrend, setActionTrend] = useState<any[]>([]);
   const [invites, setInvites] = useState<any>(null);
-  const [tab, setTab] = useState<'overview' | 'users' | 'invites'>('overview');
+  const [traffic, setTraffic] = useState<any>(null);
+  const [tab, setTab] = useState<'overview' | 'users' | 'invites' | 'traffic'>('overview');
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     const load = async () => {
       try {
-        const [ov, us, reg, act, acn, inv] = await Promise.all([
+        const [ov, us, reg, act, acn, inv, trf] = await Promise.all([
           fetch(`${API}/admin/overview`).then(r => r.json()),
           fetch(`${API}/admin/users?limit=100`).then(r => r.json()),
           fetch(`${API}/admin/trends/registrations?days=30`).then(r => r.json()),
           fetch(`${API}/admin/trends/active-users?days=30`).then(r => r.json()),
           fetch(`${API}/admin/trends/actions?days=30`).then(r => r.json()),
           fetch(`${API}/admin/invites?limit=100`).then(r => r.json()),
+          fetch(`${API}/admin/traffic?hours=24`).then(r => r.json()),
         ]);
         setOverview(ov);
         setUsers(us);
@@ -72,6 +74,7 @@ export default function AdminPage() {
         setActiveTrend(act.days || []);
         setActionTrend(acn.days || []);
         setInvites(inv);
+        setTraffic(trf);
       } catch (e) {
         console.error('Admin load failed:', e);
       } finally {
@@ -108,6 +111,7 @@ export default function AdminPage() {
         <div style={{ display: 'flex', gap: 0 }}>
           {([
             { key: 'overview', label: '数据概览' },
+            { key: 'traffic', label: '访问流量' },
             { key: 'users', label: '用户管理' },
             { key: 'invites', label: '邀请码' },
           ] as const).map(t => (
@@ -171,6 +175,81 @@ export default function AdminPage() {
                 <MiniBar data={actionTrend.map(d => ({ date: d.date, count: d.total || 0 }))} maxVal={actionMax} color={S.coral} />
                 <div style={{ fontSize: 11, color: S.gray, marginTop: 8, textAlign: 'right' }}>
                   总计 {actionTrend.reduce((s, d) => s + (d.total || 0), 0)} 次
+                </div>
+              </div>
+            </div>
+          </>
+        ) : tab === 'traffic' ? (
+          <>
+            <h2 style={{ fontFamily: S.serif, fontSize: 20, fontWeight: 700, margin: '0 0 20px' }}>访问流量（过去 24 小时）</h2>
+            <div style={{ display: 'flex', gap: 16, marginBottom: 32 }}>
+              <StatCard label="总请求数" value={traffic?.total_requests || 0} />
+              <StatCard label="独立访客 (IP)" value={traffic?.unique_ips || 0} />
+              <StatCard label="页面浏览" value={traffic?.page_views || 0} />
+              <StatCard label="API 调用" value={traffic?.api_calls || 0} />
+            </div>
+
+            {/* Hourly chart */}
+            <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px', marginBottom: 24 }}>
+              <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>每小时请求量 / 访客数</div>
+              {(traffic?.by_hour || []).length > 0 ? (
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 3, height: 100 }}>
+                  {(traffic?.by_hour || []).map((h: any, i: number) => {
+                    const maxReq = Math.max(1, ...((traffic?.by_hour || []) as any[]).map((x: any) => x.requests));
+                    return (
+                      <div key={h.time} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2 }} title={`${h.time}\n请求: ${h.requests}\n访客: ${h.visitors}`}>
+                        <div style={{ fontSize: 8, color: S.coral, fontWeight: 700 }}>{h.visitors > 0 ? h.visitors : ''}</div>
+                        <div style={{ width: '100%', height: Math.max(2, (h.requests / maxReq) * 80), background: S.navy, borderRadius: '2px 2px 0 0' }} />
+                        {i % 3 === 0 && <span style={{ fontSize: 8, color: S.gray }}>{h.time.slice(11, 16)}</span>}
+                      </div>
+                    );
+                  })}
+                </div>
+              ) : (
+                <div style={{ color: S.gray, fontSize: 12, fontStyle: 'italic' }}>暂无数据（nginx 重启后开始记录）</div>
+              )}
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 24 }}>
+              {/* Top pages */}
+              <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>热门页面</div>
+                {(traffic?.top_pages || []).map((p: any, i: number) => (
+                  <div key={p.path} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 0', borderBottom: `1px solid ${S.border}` }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <span style={{ fontFamily: S.serif, fontSize: 14, fontWeight: 700, color: i < 3 ? S.coral : S.gray, minWidth: 20 }}>{i + 1}</span>
+                      <span style={{ fontSize: 12, color: S.navy, fontFamily: 'monospace' }}>{p.path.length > 40 ? p.path.slice(0, 40) + '...' : p.path}</span>
+                    </div>
+                    <span style={{ fontSize: 12, fontWeight: 700, color: S.navy }}>{p.count}</span>
+                  </div>
+                ))}
+                {(traffic?.top_pages || []).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
+              </div>
+
+              {/* Top IPs + Status codes */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>访客 IP 排行</div>
+                  {(traffic?.top_ips || []).map((ip: any, i: number) => (
+                    <div key={ip.ip} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: 12 }}>
+                      <span style={{ fontFamily: 'monospace', color: S.navy }}>{ip.ip}</span>
+                      <span style={{ fontWeight: 700 }}>{ip.count}</span>
+                    </div>
+                  ))}
+                  {(traffic?.top_ips || []).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
+                </div>
+
+                <div style={{ background: S.card, border: `1px solid ${S.border}`, padding: '20px 24px' }}>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: S.gray, letterSpacing: '0.08em', marginBottom: 14 }}>状态码分布</div>
+                  <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                    {Object.entries(traffic?.status_codes || {}).sort().map(([code, count]) => (
+                      <div key={code} style={{ textAlign: 'center' }}>
+                        <div style={{ fontSize: 20, fontWeight: 700, fontFamily: S.serif, color: code.startsWith('2') ? S.green : code.startsWith('3') ? S.navy : S.coral }}>{String(count)}</div>
+                        <div style={{ fontSize: 10, color: S.gray, fontWeight: 600 }}>{code}</div>
+                      </div>
+                    ))}
+                  </div>
+                  {Object.keys(traffic?.status_codes || {}).length === 0 && <div style={{ color: S.gray, fontSize: 12 }}>暂无数据</div>}
                 </div>
               </div>
             </div>

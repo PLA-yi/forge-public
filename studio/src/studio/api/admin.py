@@ -252,3 +252,116 @@ async def list_invites(
         })
 
     return {"total": total, "page": page, "items": items}
+
+
+NGINX_LOG = "/var/log/nginx/access.log"
+
+
+def _parse_nginx_logs(hours: int = 24) -> list[dict]:
+    """Parse JSON-format nginx access log, return entries within last N hours."""
+    import json as _json
+    import os
+
+    if not os.path.exists(NGINX_LOG):
+        return []
+
+    cutoff = datetime.now(timezone.utc) - timedelta(hours=hours)
+    entries = []
+    try:
+        with open(NGINX_LOG, "r") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    entry = _json.loads(line)
+                    t = entry.get("time", "")
+                    if t:
+                        dt = datetime.fromisoformat(t)
+                        if dt.tzinfo is None:
+                            dt = dt.replace(tzinfo=timezone.utc)
+                        if dt >= cutoff:
+                            entry["_dt"] = dt
+                            entries.append(entry)
+                except (_json.JSONDecodeError, ValueError):
+                    continue
+    except Exception:
+        pass
+    return entries
+
+
+@router.get("/traffic")
+async def traffic_stats(hours: int = Query(24, ge=1, le=168)):
+    """Website traffic stats from nginx access log."""
+    entries = _parse_nginx_logs(hours)
+
+    if not entries:
+        return {
+            "period_hours": hours,
+            "total_requests": 0,
+            "unique_ips": 0,
+            "page_views": 0,
+            "api_calls": 0,
+            "by_hour": [],
+            "top_pages": [],
+            "top_ips": [],
+            "status_codes": {},
+        }
+
+    # Filter out health checks and static assets
+    page_entries = [e for e in entries if not any(
+        e.get("uri", "").startswith(p) for p in ["/health", "/_next/", "/favicon", "/icon."]
+    )]
+
+    all_ips = set(e.get("ip", "") for e in page_entries)
+    page_views = [e for e in page_entries if e.get("method") == "GET" and not e.get("uri", "").startswith("/api/")]
+    api_calls = [e for e in page_entries if e.get("uri", "").startswith("/api/")]
+
+    # By hour
+    by_hour: dict[str, dict] = {}
+    for e in page_entries:
+        dt = e.get("_dt")
+        if dt:
+            hour_key = dt.strftime("%Y-%m-%d %H:00")
+            if hour_key not in by_hour:
+                by_hour[hour_key] = {"time": hour_key, "requests": 0, "unique_ips": set()}
+            by_hour[hour_key]["requests"] += 1
+            by_hour[hour_key]["unique_ips"].add(e.get("ip", ""))
+    by_hour_list = [
+        {"time": v["time"], "requests": v["requests"], "visitors": len(v["unique_ips"])}
+        for v in sorted(by_hour.values(), key=lambda x: x["time"])
+    ]
+
+    # Top pages
+    page_counts: dict[str, int] = {}
+    for e in page_views:
+        uri = e.get("uri", "").split("?")[0]
+        if uri:
+            page_counts[uri] = page_counts.get(uri, 0) + 1
+    top_pages = sorted(page_counts.items(), key=lambda x: x[1], reverse=True)[:15]
+
+    # Top IPs
+    ip_counts: dict[str, int] = {}
+    for e in page_entries:
+        ip = e.get("ip", "")
+        if ip:
+            ip_counts[ip] = ip_counts.get(ip, 0) + 1
+    top_ips = sorted(ip_counts.items(), key=lambda x: x[1], reverse=True)[:10]
+
+    # Status codes
+    status_counts: dict[str, int] = {}
+    for e in page_entries:
+        s = str(e.get("status", 0))
+        status_counts[s] = status_counts.get(s, 0) + 1
+
+    return {
+        "period_hours": hours,
+        "total_requests": len(page_entries),
+        "unique_ips": len(all_ips),
+        "page_views": len(page_views),
+        "api_calls": len(api_calls),
+        "by_hour": by_hour_list,
+        "top_pages": [{"path": p, "count": c} for p, c in top_pages],
+        "top_ips": [{"ip": ip, "count": c} for ip, c in top_ips],
+        "status_codes": status_counts,
+    }
