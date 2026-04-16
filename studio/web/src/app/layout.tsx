@@ -4,6 +4,7 @@ import { Geist } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
+import MobileGuard from "@/components/MobileGuard";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 
@@ -33,7 +34,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <ThemeProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider><MobileGuard>{children}</MobileGuard></AuthProvider>
         </ThemeProvider>
         <Script id="bfcache-reload" strategy="afterInteractive">{`
           window.addEventListener('pageshow', function(e) {
