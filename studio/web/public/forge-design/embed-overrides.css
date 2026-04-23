@@ -1,0 +1,5 @@
+/* iframe 内嵌时：隐藏内部导航，工作区全宽 */
+.page { grid-template-columns: 1fr !important; padding: 28px 32px 80px !important; gap: 0 !important; }
+.nav { display: none !important; }
+.back { display: none !important; }
+html, body { background: var(--bg-primary, #f7f5f2) !important; }

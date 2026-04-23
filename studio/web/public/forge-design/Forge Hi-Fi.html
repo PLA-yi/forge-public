@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · Hi-Fi v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* =========  TOKENS  ========= */
+:root{
+  --bg-primary:#f7f5f2;
+  --bg-surface:#ffffff;
+  --bg-dark:#0c0c14;
+  --bg-dark-surf:#12121c;
+  --text-primary:#1a2332;
+  --text-muted:#8e8e93;
+  --text-light:#c7c7cc;
+  --accent-coral:#c75c3a;
+  --accent-coral-wash:rgba(199,92,58,.12);
+  --accent-coral-soft:rgba(199,92,58,.20);
+  --accent-gold:#c89856;
+  --line-soft:#e5e5ea;
+  --line-strong:#1a2332;
+  --scrim:rgba(12,12,20,.32);
+
+  --serif: Georgia, 'Noto Serif SC', 'Times New Roman', serif;
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --nav-w: 170px;
+  --main-w: 780px;
+  --aside-w: 300px;
+  --gutter: 40px;
+}
+[data-theme="dark"]{
+  --bg-primary:#0c0c14;
+  --bg-surface:#12121c;
+  --text-primary:#f2f2f5;
+  --text-muted:#8a8a92;
+  --text-light:#4a4a54;
+  --line-soft:#23232e;
+  --line-strong:#e8e8ee;
+  --accent-coral-wash:rgba(199,92,58,.18);
+  --accent-coral-soft:rgba(199,92,58,.32);
+  --scrim:rgba(0,0,0,.5);
+}
+[data-theme="dark"] .ec .why{color:#cfd4df}
+[data-theme="dark"] .empty-state p{color:#c5c9d2}
+[data-theme="dark"] .drawer .dleft{background:var(--bg-surface)}
+[data-theme="dark"] .drawer .dleft .mini-ec{background:var(--bg-primary)}
+[data-theme="dark"] .mode-tabs button.on{background:var(--accent-coral);color:#fff}
+[data-theme="dark"] .btn:hover{background:var(--accent-coral);color:#fff;border-color:var(--accent-coral)}
+[data-theme="dark"] .id-card.on,[data-theme="dark"] .onb-id.on{background:var(--accent-coral);border-color:var(--accent-coral);color:#fff}
+[data-theme="dark"] .id-card.on small,[data-theme="dark"] .onb-id.on small{color:rgba(255,255,255,.78)}
+[data-theme="dark"] .ec .pick{background:var(--bg-primary)}
+[data-theme="dark"] .empty-state svg g[stroke]{stroke:#e8e8ee}
+[data-theme="dark"] .empty-state svg circle[fill="#f7f5f2"],[data-theme="dark"] .empty-state svg rect[fill="#f7f5f2"]{fill:var(--bg-surface)}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg-primary);color:var(--text-primary);font-family:var(--sans);font-size:13px;line-height:1.7;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+button{font-family:inherit;color:inherit}
+
+/* ========= LAYOUT ========= */
+.shell{
+  display:grid;
+  grid-template-columns: var(--nav-w) minmax(0,var(--main-w)) var(--aside-w);
+  gap: var(--gutter);
+  max-width: calc(var(--nav-w) + var(--main-w) + var(--aside-w) + var(--gutter)*2 + 48px);
+  margin: 0 auto;
+  padding: 28px 24px 64px;
+}
+
+/* ========= LEFT NAV ========= */
+.nav{position:sticky;top:28px;align-self:start;height:max-content}
+.nav .logo{
+  font-family:var(--serif);font-weight:900;font-size:20px;
+  letter-spacing:.5px;color:var(--text-primary);
+  padding-bottom:14px;border-bottom:1px solid var(--line-strong);
+  margin-bottom:18px;
+}
+.nav .logo .dot{color:var(--accent-coral)}
+.nav ul{list-style:none;margin:0;padding:0}
+.nav li{
+  font-size:13px;line-height:1.5;color:var(--text-muted);
+  padding:8px 10px 8px 12px;border-left:2px solid transparent;cursor:pointer;
+  transition:color .12s;
+  letter-spacing:.3px;
+}
+.nav li:hover{color:var(--text-primary)}
+.nav li a{color:inherit;text-decoration:none;display:block;margin:-8px -10px -8px -12px;padding:8px 10px 8px 12px}
+.nav li.on{
+  border-left-color:var(--accent-coral);background:rgba(26,35,50,.03);
+  color:var(--text-primary);font-weight:700;
+}
+.nav .sect{
+  font-family:var(--mono);font-size:10px;color:var(--text-muted);
+  letter-spacing:.12em;margin:22px 12px 6px;text-transform:uppercase;font-weight:500;
+}
+.nav .foot{
+  margin-top:28px;padding-top:14px;border-top:1px solid var(--line-soft);
+  font-family:var(--mono);font-size:10px;color:var(--text-muted);line-height:1.6;letter-spacing:.04em;
+}
+
+/* ========= MAIN COLUMN ========= */
+.main{min-width:0;padding-bottom:96px}
+.masthead{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:16px;
+  padding-bottom:14px;border-bottom:2px solid var(--line-strong);
+}
+.masthead h1{
+  margin:0;font-family:var(--serif);font-weight:900;font-size:22px;letter-spacing:.3px;white-space:nowrap;
+}
+.masthead .meta{white-space:nowrap}
+.masthead h1 .sep{color:var(--accent-coral);padding:0 4px;font-weight:900}
+.masthead .meta{
+  font-family:var(--mono);font-size:11px;color:var(--text-muted);text-align:right;line-height:1.5;letter-spacing:.03em;
+}
+.masthead .meta b{color:var(--text-primary);font-weight:500}
+
+/* mode tab + id strip */
+.modes{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;
+  margin:18px 0 0;
+}
+.mode-tabs{display:flex;border:1px solid var(--line-strong);background:var(--bg-surface)}
+.mode-tabs button{
+  border:0;background:transparent;padding:9px 16px;cursor:pointer;
+  font-family:var(--sans);font-size:13px;font-weight:700;color:var(--text-primary);
+  letter-spacing:.4px;border-right:1px solid var(--line-strong);
+  display:flex;align-items:center;gap:8px;
+}
+.mode-tabs button:last-child{border-right:0}
+.mode-tabs button .ct{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--text-muted);letter-spacing:.04em}
+.mode-tabs button.on{background:var(--text-primary);color:#f7f5f2}
+.mode-tabs button.on .ct{color:rgba(247,245,242,.72)}
+
+.id-strip{
+  margin-top:14px;display:flex;align-items:center;gap:10px;
+  background:var(--bg-surface);border:1px solid var(--line-soft);
+  border-left:2px solid var(--accent-coral);
+  padding:10px 14px;font-size:12.5px;
+}
+.id-strip .label{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em}
+.id-strip .who{font-family:var(--serif);font-weight:700;font-size:14px}
+.id-strip .tags{color:var(--text-muted);font-size:12px}
+.id-strip .tags em{font-style:normal;color:var(--text-primary);font-weight:500;padding:0 2px}
+.id-strip .adj{
+  margin-left:auto;font-size:12px;font-weight:700;letter-spacing:.3px;
+  border:1px solid var(--line-strong);background:var(--bg-surface);color:var(--text-primary);
+  padding:5px 12px;cursor:pointer;transition:background .12s,color .12s;
+}
+.id-strip .adj:hover{background:var(--text-primary);color:#f7f5f2}
+
+/* ========= FOR YOU HEADER ========= */
+.recs-head{
+  margin:34px 0 14px;
+  display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  border-bottom:1px solid var(--line-soft);padding-bottom:10px;
+}
+.recs-head h2{
+  margin:0;font-family:var(--serif);font-weight:900;font-size:20px;letter-spacing:.3px;
+}
+.recs-head .sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em}
+
+/* ========= EVENT CARD ========= */
+.ec{
+  position:relative;
+  background:var(--bg-surface);
+  border:1px solid var(--line-soft);
+  padding:18px 20px 16px 78px;
+  margin-bottom:14px;
+  transition:border-color .18s ease, transform .18s ease, box-shadow .18s ease;
+  cursor:pointer;
+  overflow:hidden;
+}
+.ec::before{content:"";position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,var(--accent-coral-wash),transparent 60%);transition:width .25s ease;pointer-events:none}
+.ec::after{content:"↗";position:absolute;right:14px;top:14px;font-family:var(--mono);font-size:14px;color:var(--accent-coral);opacity:0;transform:translate(-4px,4px);transition:opacity .18s ease,transform .18s ease;pointer-events:none}
+.ec:hover{border-color:var(--accent-coral);transform:translateY(-2px);box-shadow:0 2px 0 rgba(199,92,58,.22)}
+.ec:hover::before{width:6px}
+.ec:hover::after{opacity:.7;transform:translate(0,0)}
+.ec:hover .issue-num,.ec:hover h3{color:var(--accent-coral)}
+.ec .issue-num,.ec h3{transition:color .18s ease}
+.ec .issue-num{
+  position:absolute;left:20px;top:16px;
+  font-family:var(--serif);font-weight:900;font-style:italic;
+  font-size:40px;line-height:.9;letter-spacing:-.02em;
+}
+.ec .issue-num .dot{color:var(--accent-coral)}
+.ec-top{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  margin-bottom:6px;
+}
+.ec-top .cat{
+  font-family:var(--mono);font-size:10px;font-weight:500;letter-spacing:.08em;
+  color:var(--text-primary);
+  text-transform:uppercase;
+}
+.ec-top .when{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.04em}
+.ec-top .imp{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;color:var(--text-muted)}
+.ec-top .imp .meter{display:inline-block;width:48px;height:3px;background:var(--line-soft);position:relative}
+.ec-top .imp .meter::after{content:"";position:absolute;left:0;top:0;bottom:0;background:var(--accent-coral)}
+.ec-top .imp .meter.lvl-hi::after{width:84%;background:var(--accent-coral)}
+.ec-top .imp .meter.lvl-mid::after{width:64%;background:var(--accent-gold)}
+.ec-top .imp .meter.lvl-lo::after{width:40%;background:var(--text-muted)}
+.ec-top .imp b{color:var(--text-primary);font-weight:500}
+
+.ec h3{
+  margin:4px 0 8px;
+  font-family:var(--serif);font-weight:700;font-size:18px;line-height:1.4;
+  color:var(--text-primary);letter-spacing:.1px;
+}
+.ec .why{
+  color:#2a3648;
+  border-left:3px solid var(--accent-coral);
+  padding:2px 0 2px 12px;
+  margin:10px 0 12px;
+  font-family:var(--serif);font-style:italic;font-size:14px;line-height:1.65;
+  color:#2a3648;
+}
+.ec-bot{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;
+  font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em;
+  padding-top:2px;
+}
+.ec-bot .badge{
+  background:var(--accent-coral-wash);color:var(--accent-coral);
+  padding:3px 7px;font-weight:700;letter-spacing:.04em;
+  border-radius:2px;
+}
+.ec-bot .tags{color:var(--text-primary);font-family:var(--sans);font-size:11px;font-weight:500}
+.ec-bot .tags span+span::before{content:" · ";color:var(--text-muted);margin:0 2px}
+.ec-bot .hit{
+  margin-left:auto;color:var(--accent-coral);font-weight:500;
+  padding:3px 7px;border:1px solid var(--accent-coral-soft);
+  border-radius:2px;
+}
+.ec-srcs{
+  margin-top:8px;font-family:var(--mono);font-size:10px;color:var(--text-muted);
+  letter-spacing:.02em;line-height:1.6;
+}
+.ec-srcs .h{color:var(--text-primary);font-weight:500}
+
+/* editor's pick scribble */
+.ec .pick{
+  position:absolute;right:-4px;top:-10px;
+  font-family:var(--serif);font-style:italic;font-weight:700;font-size:13px;
+  color:var(--accent-gold);letter-spacing:.2px;
+  background:var(--bg-primary);padding:0 6px;
+  transform:rotate(-2.5deg);
+  white-space:nowrap;
+}
+
+/* expanded state */
+.ec.expanded{border-color:var(--accent-coral);box-shadow:0 1px 0 rgba(199,92,58,.25)}
+.ec.expanded .expbody{display:block}
+.expbody{display:none;margin-top:14px;padding-top:14px;border-top:1px dashed var(--line-soft)}
+.src-head{
+  display:flex;align-items:center;justify-content:space-between;
+  font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;
+  margin-bottom:6px;
+}
+.src-list{border-top:1px solid var(--line-soft)}
+.src-row{
+  display:grid;grid-template-columns:120px 1fr 56px 24px;gap:10px;align-items:center;
+  padding:9px 0;border-bottom:1px dotted var(--line-soft);
+  font-size:12px;
+}
+.src-row .src{font-family:var(--mono);font-size:11px;color:var(--accent-coral);font-weight:500}
+.src-row .tt{color:var(--text-primary);line-height:1.45}
+.src-row .tt .o{color:var(--text-muted);font-family:var(--mono);font-size:10px;margin-left:4px}
+.src-row .tm{font-family:var(--mono);font-size:10px;color:var(--text-muted);text-align:right}
+.src-row .go{text-align:right;color:var(--text-muted);font-family:var(--mono);font-size:13px}
+.src-row:hover .go{color:var(--accent-coral)}
+.expand-actions{
+  display:flex;gap:8px;margin-top:14px;
+}
+.btn{
+  font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.3px;
+  padding:8px 14px;border:1px solid var(--line-strong);background:var(--bg-surface);
+  color:var(--text-primary);cursor:pointer;border-radius:2px;
+  transition:background .12s,color .12s;
+}
+.btn:hover{background:var(--text-primary);color:#f7f5f2}
+.btn.pri{background:var(--accent-coral);border-color:var(--accent-coral);color:#fff}
+.btn.pri:hover{background:#a94b30;border-color:#a94b30;color:#fff}
+.btn.ghost{background:transparent}
+.btn-collapse{margin-left:auto;background:transparent;border-color:var(--line-soft);color:var(--text-muted)}
+.btn-collapse:hover{background:var(--bg-primary);color:var(--text-primary);border-color:var(--text-muted)}
+
+/* ========= ALL EVENTS (S2) ========= */
+.chips{
+  display:flex;gap:6px;flex-wrap:wrap;margin-top:16px;
+}
+.chip{
+  font-family:var(--sans);font-size:12px;font-weight:700;letter-spacing:.3px;
+  padding:5px 11px;border:1px solid var(--line-strong);background:var(--bg-surface);color:var(--text-primary);
+  cursor:pointer;border-radius:2px;
+  display:inline-flex;align-items:center;gap:6px;
+}
+.chip .n{font-family:var(--mono);font-size:10px;font-weight:500;color:var(--text-muted);letter-spacing:.02em}
+.chip.on{background:var(--accent-coral);border-color:var(--accent-coral);color:#fff}
+.chip.on .n{color:rgba(255,255,255,.8)}
+.chip:not(.on):hover{border-color:var(--accent-coral);color:var(--accent-coral)}
+
+/* section divider */
+.div-rule{display:flex;align-items:center;gap:10px;margin:28px 0 10px;color:var(--text-muted);font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase}
+.div-rule .bar{flex:1;height:1px;background:var(--line-soft)}
+.div-rule .diamond{width:6px;height:6px;background:var(--text-primary);transform:rotate(45deg)}
+.div-rule b{color:var(--text-primary);font-weight:500}
+
+.cta{
+  text-align:center;margin:22px 0 6px;padding:14px 0;
+  border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);
+}
+.cta a{color:var(--accent-coral);font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.3px;text-decoration:none;cursor:pointer}
+.cta a:hover{text-decoration:underline;text-underline-offset:3px}
+
+/* ========= ASIDE ========= */
+.aside{position:sticky;top:28px;align-self:start;height:max-content;font-size:12.5px}
+.aside h4{
+  font-family:var(--serif);font-weight:900;font-size:14px;margin:0 0 10px;
+  letter-spacing:.4px;padding-bottom:6px;border-bottom:1px solid var(--line-strong);
+}
+.aside .blk{border:1px solid var(--line-soft);background:var(--bg-surface);padding:10px 12px;margin-bottom:10px}
+.aside .blk .lbl{
+  font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em;
+  margin-bottom:4px;text-transform:uppercase;
+}
+.aside .blk .ln{line-height:1.55;font-size:12.5px}
+.aside .blk .ln b{font-family:var(--serif);font-weight:700}
+.aside .wk{color:var(--text-muted);font-size:12px;padding:4px 0}
+.aside .wk:before{content:"·  ";color:var(--accent-coral)}
+
+/* ========= DRAWER (S4) ========= */
+.scrim{position:fixed;inset:0;background:var(--scrim);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+
+/* ========= ONBOARDING ========= */
+.onb{position:fixed;left:50%;top:50%;transform:translate(-50%,-48%) scale(.98);width:720px;max-width:calc(100vw - 32px);max-height:calc(100vh - 48px);overflow:auto;background:var(--bg-primary);border:1.5px solid var(--line-strong);z-index:60;padding:28px 32px;opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.onb.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+.onb-close{position:absolute;right:14px;top:10px;background:none;border:0;font-size:22px;color:var(--text-muted);cursor:pointer;line-height:1}
+.onb-mast{display:flex;align-items:center;justify-content:space-between;padding-bottom:14px;border-bottom:1.5px solid var(--line-strong);margin-bottom:20px}
+.onb-issue{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.16em}
+.onb-dots{display:flex;gap:4px}
+.onb-dot{width:24px;height:3px;background:var(--line-soft);transition:background .2s}
+.onb-dot.on{background:var(--accent-coral)}
+.onb-step{display:none;animation:onbFade .3s ease}
+.onb-step.on{display:block}
+@keyframes onbFade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.onb-eyebrow{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}
+.onb-title{font-family:var(--serif);font-weight:900;font-size:24px;line-height:1.35;margin:0 0 10px;letter-spacing:.2px}
+.onb-lede{font-family:var(--serif);font-size:14px;line-height:1.7;color:var(--text-muted);margin:0 0 16px}
+.onb-lede b{color:var(--accent-coral);font-weight:700}
+.onb-quote{font-style:italic;border-left:3px solid var(--accent-coral);padding-left:12px;color:var(--text-primary);margin-top:14px}
+.onb-id-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0 20px}
+.onb-id{border:1px solid var(--line-strong);background:var(--bg-surface);padding:14px 16px;cursor:pointer;transition:all .18s ease}
+.onb-id b{font-family:var(--serif);font-weight:700;font-size:15px;display:block;line-height:1.2}
+.onb-id small{display:block;font-family:var(--mono);font-size:10px;color:var(--text-muted);margin-top:4px;letter-spacing:.03em}
+.onb-id:hover{border-color:var(--accent-coral);transform:translateY(-1px)}
+.onb-id.on{background:var(--text-primary);color:#f7f5f2;border-color:var(--text-primary)}
+.onb-id.on small{color:rgba(247,245,242,.7)}
+.onb-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:16px;margin-top:20px;border-top:1px solid var(--line-soft)}
+.onb-tip{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.04em}
+.onb-foot .btn.pri:disabled{opacity:.35;cursor:not-allowed;background:var(--line-soft);border-color:var(--line-soft);color:var(--text-muted)}
+.onb-preview{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.onb-p{display:grid;grid-template-columns:60px 1fr;gap:12px;padding:14px 16px;background:var(--bg-surface);border:1px solid var(--line-soft);align-items:start;transition:border-color .18s ease}
+.onb-p:hover{border-color:var(--accent-coral)}
+.onb-rk{font-family:var(--serif);font-style:italic;font-weight:900;font-size:34px;line-height:.9;color:var(--text-primary)}
+.onb-rk .d{color:var(--accent-coral)}
+.onb-p h4{font-family:var(--serif);font-weight:700;font-size:15px;margin:4px 0 6px;line-height:1.4}
+.onb-p-cat{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase}
+.onb-p-m{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em}
+.scrim.on{opacity:1;pointer-events:auto}
+.drawer{
+  position:fixed;top:0;right:0;bottom:0;width:720px;max-width:calc(100vw - 60px);
+  background:var(--bg-primary);border-left:1px solid var(--line-strong);
+  z-index:50;transform:translateX(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);
+  display:grid;grid-template-columns: 1fr 320px;
+}
+.drawer.on{transform:translateX(0)}
+.drawer .dleft{
+  padding:22px 24px;background:var(--bg-surface);border-right:1px solid var(--line-soft);
+  overflow:auto;
+}
+.drawer .dleft .tag-badge{
+  font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.1em;
+  text-transform:uppercase;font-weight:500;
+}
+.drawer .dleft h5{font-family:var(--serif);font-weight:900;font-size:16px;margin:6px 0 14px}
+.drawer .dleft .mini-ec{
+  background:var(--bg-primary);border:1px solid var(--line-soft);padding:12px 14px;margin-bottom:10px;position:relative;
+}
+.drawer .dleft .mini-ec .chg{
+  position:absolute;right:10px;top:10px;font-family:var(--mono);font-size:10px;color:var(--accent-coral);font-weight:500;
+}
+.drawer .dleft .mini-ec .rk{
+  font-family:var(--serif);font-weight:900;font-style:italic;font-size:22px;line-height:1;color:var(--text-primary);
+}
+.drawer .dleft .mini-ec .rk .d{color:var(--accent-coral)}
+.drawer .dleft .mini-ec h6{font-family:var(--serif);font-size:14px;font-weight:700;margin:4px 0 4px}
+.drawer .dleft .mini-ec .m{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em}
+.drawer .dleft .hint{
+  margin-top:6px;font-family:var(--mono);font-size:10px;color:var(--text-muted);line-height:1.6;letter-spacing:.04em;
+  padding:8px 10px;border:1px dashed var(--line-soft);
+}
+.drawer .dright{
+  padding:22px 22px;display:flex;flex-direction:column;gap:16px;overflow:auto;background:var(--bg-primary);
+}
+.drawer .dright .title-row{display:flex;align-items:center;justify-content:space-between}
+.drawer .dright h4{font-family:var(--serif);font-weight:900;font-size:18px;margin:0}
+.drawer .dright .close{
+  background:none;border:0;font-size:20px;cursor:pointer;color:var(--text-muted);padding:0;line-height:1;
+}
+.drawer .dright .sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em;margin-top:-8px}
+.grp{border-top:1px solid var(--line-soft);padding-top:14px}
+.grp .gl{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.1em;margin-bottom:8px;text-transform:uppercase}
+.id-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.id-card{
+  border:1px solid var(--line-strong);background:var(--bg-surface);
+  padding:10px 12px;cursor:pointer;border-radius:2px;transition:background .12s,color .12s;
+}
+.id-card b{font-family:var(--serif);font-weight:700;font-size:13px;display:block;line-height:1.2}
+.id-card small{display:block;font-family:var(--mono);font-size:9.5px;color:var(--text-muted);margin-top:4px;letter-spacing:.03em}
+.id-card.on{background:var(--text-primary);color:#f7f5f2;border-color:var(--text-primary)}
+.id-card.on small{color:rgba(247,245,242,.7)}
+.tag-pool{display:flex;flex-wrap:wrap;gap:5px}
+.tg{
+  font-family:var(--sans);font-size:11.5px;font-weight:700;letter-spacing:.3px;
+  padding:4px 9px;border:1px solid var(--line-strong);background:var(--bg-surface);color:var(--text-primary);
+  cursor:pointer;border-radius:2px;
+}
+.tg.on{background:var(--accent-coral);border-color:var(--accent-coral);color:#fff}
+.tg:not(.on):hover{border-color:var(--accent-coral);color:var(--accent-coral)}
+.tag-counter{font-family:var(--mono);font-size:10px;color:var(--text-muted);margin-top:8px;letter-spacing:.04em}
+.tag-counter b{color:var(--accent-coral);font-weight:500}
+.save-bar{
+  margin-top:auto;padding-top:14px;border-top:1px solid var(--line-soft);
+  display:flex;gap:8px;
+}
+.save-bar .btn.pri{flex:1}
+
+/* ========= EMPTY (S5) ========= */
+.empty-state{
+  display:none;
+  background:var(--bg-surface);border:1px solid var(--line-soft);padding:42px 32px;
+  text-align:left;margin-top:20px;
+  position:relative;
+}
+.empty-state.on{display:block}
+.empty-state .il{
+  float:right;margin-left:20px;
+}
+.empty-state h3{
+  font-family:var(--serif);font-weight:900;font-style:italic;font-size:30px;margin:0 0 6px;letter-spacing:.3px;
+}
+.empty-state .sub{
+  font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.12em;margin-bottom:16px;text-transform:uppercase;
+}
+.empty-state p{font-family:var(--serif);font-size:15px;line-height:1.7;max-width:480px;color:#3a4658}
+.empty-state .acts{margin-top:18px;display:flex;gap:8px}
+.empty-state .sig{
+  margin-top:28px;font-family:var(--serif);font-style:italic;font-size:12px;color:var(--text-muted);letter-spacing:.3px;
+}
+.empty-state .sig b{color:var(--text-primary);font-weight:700}
+
+/* ========= STATE SWITCHER (demo) ========= */
+.state-bar{
+  position:fixed;left:24px;bottom:24px;z-index:30;
+  background:var(--bg-surface);border:1px solid var(--line-strong);padding:10px 12px;
+  display:flex;gap:10px;align-items:center;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em;
+  box-shadow:0 1px 0 rgba(0,0,0,.04);
+}
+.state-bar b{color:var(--text-primary);font-weight:500;letter-spacing:.1em}
+.state-bar button{
+  font-family:var(--sans);font-size:11px;font-weight:700;
+  padding:4px 9px;border:1px solid var(--line-strong);background:var(--bg-surface);color:var(--text-primary);
+  cursor:pointer;border-radius:2px;
+}
+.state-bar button.on{background:var(--text-primary);color:#f7f5f2}
+
+/* hide/show by state */
+.state-view{display:none}
+.state-view.on{display:block}
+
+/* page footer */
+.page-foot{
+  display:flex;align-items:center;gap:10px;margin:50px 0 0;padding-top:18px;
+  border-top:1px solid var(--line-soft);color:var(--text-muted);
+  font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;
+}
+.page-foot .bar{flex:1;height:1px;background:var(--line-soft)}
+.page-foot .diamond{width:6px;height:6px;background:var(--text-primary);transform:rotate(45deg)}
+
+/* ========= RESPONSIVE ========= */
+@media (max-width: 1280px){
+  .shell{grid-template-columns: var(--nav-w) 1fr;gap:32px}
+  .aside{display:none}
+}
+@media (max-width: 820px){
+  .shell{grid-template-columns: 1fr;padding:20px 18px 80px;gap:0}
+  .nav{position:static;display:flex;gap:16px;align-items:center;margin-bottom:18px;border-bottom:1px solid var(--line-strong);padding-bottom:12px}
+  .nav .logo{border:0;padding:0;margin:0;font-size:18px}
+  .nav ul{display:flex;gap:2px;flex-wrap:wrap;margin-left:auto}
+  .nav li{padding:4px 10px;font-size:12px;border-left:0}
+  .nav li.on{background:var(--text-primary);color:#f7f5f2}
+  .nav .sect,.nav .foot{display:none}
+  .drawer{width:100vw}
+  .ec{padding:14px 14px 14px 62px}
+  .ec .issue-num{left:14px;top:12px;font-size:32px}
+  .ec h3{font-size:16px}
+  .masthead{flex-direction:column;align-items:flex-start;gap:8px}
+  .masthead h1{white-space:normal;font-size:20px}
+  .masthead .meta{text-align:left;white-space:normal}
+  .mode-tabs button{padding:8px 12px;font-size:12px}
+  .src-row{grid-template-columns:84px 1fr 36px}
+  .src-row .go{display:none}
+  .state-bar{left:12px;bottom:12px;padding:8px 10px;gap:6px}
+}
+</style>
+</head>
+<body>
+
+<!-- ============== SHELL ============== -->
+<div class="shell">
+
+  <!-- LEFT NAV -->
+  <aside class="nav">
+    <div class="logo">FORGE<span class="dot">.</span></div>
+    <ul>
+      <li class="on">信息聚合</li>
+      <li><a href="Forge Pipeline.html">信息处理</a></li>
+      <li><a href="Forge Knowledge.html">知识库</a></li>
+      <li><a href="Forge API.html">各类接口</a></li>
+    </ul>
+    <div class="sect">Workspace</div>
+    <ul>
+      <li>工作台</li>
+      <li><a href="Forge Bookmarks.html">收藏</a></li>
+      <li><a href="Forge Subscriptions.html">订阅源</a></li>
+    </ul>
+    <div class="foot">
+      FORGE v1.4<br/>
+      2026 · 04 · 18
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- MASTHEAD -->
+    <header class="masthead">
+      <div>
+        <h1>今日简报 <span class="sep">·</span> FORGE Daily</h1>
+      </div>
+      <div class="meta">
+        ISSUE 287 &nbsp;·&nbsp; <b>2026 · 04 · 17</b><br/>
+        <span id="stat-line">共 <b>468</b> 篇 · <b>47</b> 个事件</span>
+      </div>
+    </header>
+
+    <!-- MODE TABS -->
+    <nav class="modes">
+      <div class="mode-tabs" id="modeTabs">
+        <button data-mode="fy" class="on">为你推荐 <span class="ct">12</span></button>
+        <button data-mode="all">看全部 <span class="ct">47</span></button>
+      </div>
+      <div style="font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em">按重要度排序 · 更新于 07:14</div>
+    </nav>
+
+    <!-- IDENTITY STRIP -->
+    <div class="id-strip">
+      <span class="label">为你</span>
+      <span class="who">AI 工程师</span>
+      <span class="tags">·&nbsp;&nbsp;<em>LLM</em> · <em>AI Agent</em> · <em>开源</em> · <em>推理</em> · <em>评测</em></span>
+      <button class="adj" id="openDrawerBtn">调整</button>
+    </div>
+
+    <!-- ============== FOR YOU VIEW ============== -->
+    <section class="state-view on" id="view-fy">
+      <div class="recs-head">
+        <h2>为你推荐</h2>
+        <span class="sub">Top 12 · 命中身份 + 兴趣</span>
+      </div>
+
+      <!-- 01 · with editor's pick + why_matters + expanded demo -->
+      <article class="ec expanded" data-i="1">
+        <span class="pick">· 编辑推荐 · 今日必读</span>
+        <div class="issue-num">01<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">模型发布</span>
+          <span class="when">2 小时前</span>
+          <span class="imp"><span class="meter lvl-hi"></span><b>8.4</b></span>
+        </div>
+        <h3>Claude Opus 4.7：长任务自我验证能力首次跑通</h3>
+        <div class="why">
+          对 Agent 开发者意味着 24h 无人值守成为可能 —— self-check 环节的收敛率从 41% 推到 78%，
+          新一代 orchestration 模式正在形成。
+        </div>
+        <div class="ec-bot">
+          <span class="badge">10 篇 / 7 源</span>
+          <span class="tags"><span>LLM</span><span>AI Agent</span><span>评测</span></span>
+          <span class="hit">命中 · LLM</span>
+        </div>
+        <div class="ec-srcs">
+          <span class="h">@claudeai</span> · @swyx · @mattwolfe · @simonw · <span>+6</span>
+        </div>
+
+        <!-- EXPANDED -->
+        <div class="expbody">
+          <div class="src-head">
+            <span>10 篇原文 · 按权重排序</span>
+            <span>当前展开态 · 点击收起</span>
+          </div>
+          <div class="src-list">
+            <div class="src-row"><span class="src">@claudeai</span><span class="tt">Introducing Claude Opus 4.7 <span class="o">· 官方</span></span><span class="tm">2h 前</span><span class="go">↗</span></div>
+            <div class="src-row"><span class="src">@swyx</span><span class="tt">The self-check trick that unlocks long-running agents</span><span class="tm">3h 前</span><span class="go">↗</span></div>
+            <div class="src-row"><span class="src">@mattwolfe</span><span class="tt">Opus 4.7 first impressions thread (20+ tests)</span><span class="tm">3h 前</span><span class="go">↗</span></div>
+            <div class="src-row"><span class="src">@simonw</span><span class="tt">Benchmarks: agent convergence on SWE-bench+</span><span class="tm">4h 前</span><span class="go">↗</span></div>
+            <div class="src-row"><span class="src">@latentspace</span><span class="tt">Podcast: 24h autonomous agents are arriving</span><span class="tm">5h 前</span><span class="go">↗</span></div>
+            <div class="src-row"><span class="src">@thegradient</span><span class="tt">Long-horizon reasoning survey (updated)</span><span class="tm">6h 前</span><span class="go">↗</span></div>
+          </div>
+          <div class="expand-actions">
+            <button class="btn pri">发送到工作台</button>
+            <button class="btn">收藏</button>
+            <button class="btn ghost">不感兴趣</button>
+            <button class="btn btn-collapse">收起 ↑</button>
+          </div>
+        </div>
+      </article>
+
+      <article class="ec" data-i="2">
+        <div class="issue-num">02<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">融资</span>
+          <span class="when">2 小时前</span>
+          <span class="imp"><span class="meter lvl-mid"></span><b>7.1</b></span>
+        </div>
+        <h3>具身智能公司 X 完成 B+ 轮 1.4 亿美元，红杉领投</h3>
+        <div class="ec-bot">
+          <span class="badge">6 篇 / 4 源</span>
+          <span class="tags"><span>具身智能</span><span>机器人</span></span>
+        </div>
+        <div class="ec-srcs"><span class="h">@theinformation</span> · @sequoia · @reuters · +1</div>
+      </article>
+
+      <article class="ec" data-i="3">
+        <div class="issue-num">03<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">开源</span>
+          <span class="when">3 小时前</span>
+          <span class="imp"><span class="meter lvl-hi"></span><b>6.9</b></span>
+        </div>
+        <h3>vLLM 0.9 发布：吞吐提升 2.1×，支持分离式 KV 缓存</h3>
+        <div class="why">推理基础设施再下一城 —— 分离式 KV 让 A/H 卡的成本曲线重新变得有趣。</div>
+        <div class="ec-bot">
+          <span class="badge">4 篇 / 3 源</span>
+          <span class="tags"><span>推理</span><span>基础设施</span></span>
+          <span class="hit">命中 · 开源</span>
+        </div>
+        <div class="ec-srcs"><span class="h">@vllm_project</span> · @danielhanchen · @anyscalecompute</div>
+      </article>
+
+      <article class="ec" data-i="4">
+        <div class="issue-num">04<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">论文</span>
+          <span class="when">4 小时前</span>
+          <span class="imp"><span class="meter lvl-mid"></span><b>6.2</b></span>
+        </div>
+        <h3>DeepMind 新论文：在线 RL 与 LLM 对齐的统一框架</h3>
+        <div class="ec-bot">
+          <span class="badge">3 篇 / 2 源</span>
+          <span class="tags"><span>对齐</span><span>强化学习</span></span>
+        </div>
+        <div class="ec-srcs"><span class="h">@arxiv</span> · @googledeepmind</div>
+      </article>
+
+      <article class="ec" data-i="5">
+        <div class="issue-num">05<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">产品</span>
+          <span class="when">5 小时前</span>
+          <span class="imp"><span class="meter lvl-mid"></span><b>5.8</b></span>
+        </div>
+        <h3>Linear 上线 AI Triage：自动分诊 issue · 准确率 86%</h3>
+        <div class="ec-bot">
+          <span class="badge">2 篇 / 2 源</span>
+          <span class="tags"><span>工具</span><span>开发</span></span>
+        </div>
+      </article>
+
+      <article class="ec" data-i="6">
+        <div class="issue-num">06<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">工具</span>
+          <span class="when">6 小时前</span>
+          <span class="imp"><span class="meter lvl-mid"></span><b>5.4</b></span>
+        </div>
+        <h3>Cursor Composer 2 内测：多文件重构 + 人工检查点</h3>
+        <div class="ec-bot">
+          <span class="badge">5 篇 / 3 源</span>
+          <span class="tags"><span>开发工具</span><span>AI Agent</span></span>
+          <span class="hit">命中 · AI Agent</span>
+        </div>
+        <div class="ec-srcs"><span class="h">@cursor_ai</span> · @levelsio · @karpathy</div>
+      </article>
+
+      <article class="ec" data-i="7">
+        <div class="issue-num">07<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">政策</span>
+          <span class="when">7 小时前</span>
+          <span class="imp"><span class="meter lvl-hi"></span><b>7.8</b></span>
+        </div>
+        <h3>欧盟 AI 法案第二阶段实施细则公布：通用模型登记制落地</h3>
+        <div class="ec-bot">
+          <span class="badge">3 篇 / 2 源</span>
+          <span class="tags"><span>监管</span><span>欧盟</span></span>
+        </div>
+      </article>
+
+      <article class="ec" data-i="8">
+        <div class="issue-num">08<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">行业</span>
+          <span class="when">9 小时前</span>
+          <span class="imp"><span class="meter lvl-mid"></span><b>5.1</b></span>
+        </div>
+        <h3>Anthropic 公布 Q1 营收：环比增长 47%，企业渠道占 68%</h3>
+        <div class="ec-bot">
+          <span class="badge">4 篇 / 3 源</span>
+          <span class="tags"><span>财报</span><span>商业</span></span>
+        </div>
+      </article>
+
+      <article class="ec" data-i="9">
+        <div class="issue-num">09<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">开源</span>
+          <span class="when">12 小时前</span>
+          <span class="imp"><span class="meter lvl-lo"></span><b>5.0</b></span>
+        </div>
+        <h3>llama.cpp 新推理 kernel：低端 GPU 提速 60%</h3>
+        <div class="ec-bot">
+          <span class="badge">3 篇 / 2 源</span>
+          <span class="tags"><span>推理</span><span>边缘</span></span>
+          <span class="hit">命中 · 开源</span>
+        </div>
+      </article>
+
+      <article class="ec" data-i="10">
+        <div class="issue-num">10<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">论文</span>
+          <span class="when">14 小时前</span>
+          <span class="imp"><span class="meter lvl-lo"></span><b>4.7</b></span>
+        </div>
+        <h3>MIT：稀疏 MoE 的涌现现象能被几何量化</h3>
+        <div class="ec-bot">
+          <span class="badge">2 篇 / 2 源</span>
+          <span class="tags"><span>MoE</span><span>可解释性</span></span>
+        </div>
+      </article>
+
+      <article class="ec" data-i="11">
+        <div class="issue-num">11<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">评测</span>
+          <span class="when">16 小时前</span>
+          <span class="imp"><span class="meter lvl-lo"></span><b>4.3</b></span>
+        </div>
+        <h3>SWE-bench 2026 更新：任务量 4×，基线模型全部下滑</h3>
+        <div class="ec-bot">
+          <span class="badge">3 篇 / 2 源</span>
+          <span class="tags"><span>评测</span><span>Agent</span></span>
+          <span class="hit">命中 · 评测</span>
+        </div>
+      </article>
+
+      <article class="ec" data-i="12">
+        <div class="issue-num">12<span class="dot">.</span></div>
+        <div class="ec-top">
+          <span class="cat">产品</span>
+          <span class="when">18 小时前</span>
+          <span class="imp"><span class="meter lvl-lo"></span><b>4.0</b></span>
+        </div>
+        <h3>Perplexity 上线企业版 API：接入内部文档的 RAG 托管服务</h3>
+        <div class="ec-bot">
+          <span class="badge">2 篇 / 2 源</span>
+          <span class="tags"><span>RAG</span><span>企业</span></span>
+        </div>
+      </article>
+
+      <div class="cta"><a id="goAll">不够看？查看全部 47 个事件 →</a></div>
+    </section>
+
+    <!-- ============== ALL EVENTS VIEW ============== -->
+    <section class="state-view" id="view-all">
+      <div class="recs-head">
+        <h2>全部事件</h2>
+        <span class="sub">最近 48 小时 · 按时间倒序</span>
+      </div>
+
+      <div class="chips" id="chips">
+        <button class="chip on">全部 <span class="n">47</span></button>
+        <button class="chip">模型 <span class="n">9</span></button>
+        <button class="chip">融资 <span class="n">7</span></button>
+        <button class="chip">开源 <span class="n">11</span></button>
+        <button class="chip">论文 <span class="n">8</span></button>
+        <button class="chip">产品 <span class="n">6</span></button>
+        <button class="chip">工具 <span class="n">5</span></button>
+        <button class="chip">政策 <span class="n">3</span></button>
+        <button class="chip">行业 <span class="n">3</span></button>
+      </div>
+
+      <div class="div-rule"><b>2 小时内</b><div class="bar"></div><div class="diamond"></div></div>
+
+      <article class="ec" data-i="a1">
+        <div class="issue-num">01<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">模型发布</span><span class="when">2h 前</span><span class="imp"><span class="meter lvl-hi"></span><b>8.4</b></span></div>
+        <h3>Claude Opus 4.7：长任务自我验证能力首次跑通</h3>
+        <div class="ec-bot"><span class="badge">10 篇 / 7 源</span><span class="tags"><span>LLM</span><span>AI Agent</span></span></div>
+      </article>
+      <article class="ec" data-i="a2">
+        <div class="issue-num">02<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">融资</span><span class="when">2h 前</span><span class="imp"><span class="meter lvl-mid"></span><b>7.1</b></span></div>
+        <h3>具身智能公司 X 完成 B+ 轮 1.4 亿美元</h3>
+        <div class="ec-bot"><span class="badge">6 篇 / 4 源</span><span class="tags"><span>具身智能</span><span>机器人</span></span></div>
+      </article>
+
+      <div class="div-rule"><b>6 小时内</b><div class="bar"></div><div class="diamond"></div></div>
+
+      <article class="ec" data-i="a3">
+        <div class="issue-num">03<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">开源</span><span class="when">3h 前</span><span class="imp"><span class="meter lvl-hi"></span><b>6.9</b></span></div>
+        <h3>vLLM 0.9 发布：吞吐提升 2.1×</h3>
+        <div class="ec-bot"><span class="badge">4 篇 / 3 源</span><span class="tags"><span>推理</span></span></div>
+      </article>
+      <article class="ec" data-i="a4">
+        <div class="issue-num">04<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">论文</span><span class="when">4h 前</span><span class="imp"><span class="meter lvl-mid"></span><b>6.2</b></span></div>
+        <h3>DeepMind：在线 RL 与 LLM 对齐的统一框架</h3>
+        <div class="ec-bot"><span class="badge">3 篇 / 2 源</span><span class="tags"><span>对齐</span></span></div>
+      </article>
+      <article class="ec" data-i="a5">
+        <div class="issue-num">05<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">产品</span><span class="when">5h 前</span><span class="imp"><span class="meter lvl-mid"></span><b>5.8</b></span></div>
+        <h3>Linear 上线 AI Triage 自动分诊</h3>
+        <div class="ec-bot"><span class="badge">2 篇 / 2 源</span><span class="tags"><span>工具</span></span></div>
+      </article>
+      <article class="ec" data-i="a6">
+        <div class="issue-num">06<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">工具</span><span class="when">6h 前</span><span class="imp"><span class="meter lvl-mid"></span><b>5.4</b></span></div>
+        <h3>Cursor Composer 2 内测：多文件重构</h3>
+        <div class="ec-bot"><span class="badge">5 篇 / 3 源</span><span class="tags"><span>开发工具</span></span></div>
+      </article>
+
+      <div class="div-rule"><b>12 小时内</b><div class="bar"></div><div class="diamond"></div></div>
+
+      <article class="ec" data-i="a7">
+        <div class="issue-num">07<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">政策</span><span class="when">7h 前</span><span class="imp"><span class="meter lvl-hi"></span><b>7.8</b></span></div>
+        <h3>欧盟 AI 法案二阶段实施细则公布</h3>
+        <div class="ec-bot"><span class="badge">3 篇 / 2 源</span><span class="tags"><span>监管</span></span></div>
+      </article>
+      <article class="ec" data-i="a8">
+        <div class="issue-num">08<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">行业</span><span class="when">9h 前</span><span class="imp"><span class="meter lvl-mid"></span><b>5.1</b></span></div>
+        <h3>Anthropic 公布 Q1 营收：环比 +47%</h3>
+        <div class="ec-bot"><span class="badge">4 篇 / 3 源</span><span class="tags"><span>财报</span></span></div>
+      </article>
+      <article class="ec" data-i="a9">
+        <div class="issue-num">09<span class="dot">.</span></div>
+        <div class="ec-top"><span class="cat">开源</span><span class="when">12h 前</span><span class="imp"><span class="meter lvl-lo"></span><b>5.0</b></span></div>
+        <h3>llama.cpp 新推理 kernel：低端 GPU 提速 60%</h3>
+        <div class="ec-bot"><span class="badge">3 篇 / 2 源</span><span class="tags"><span>推理</span></span></div>
+      </article>
+
+      <div class="cta"><a>加载更多 · 还有 38 条 ↓</a></div>
+    </section>
+
+    <!-- ============== EMPTY STATE (S5 · A: newsboy editorial) ============== -->
+    <section class="empty-state" id="view-empty">
+      <svg class="il" width="150" height="150" viewBox="0 0 150 150" fill="none">
+        <!-- newsboy -->
+        <g stroke="#1a2332" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <!-- hat -->
+          <path d="M45 52 Q60 35 88 36 Q104 37 109 52 L109 58 L45 58 Z"/>
+          <path d="M45 58 L115 58"/>
+          <!-- head -->
+          <circle cx="78" cy="72" r="13" fill="#f7f5f2"/>
+          <!-- body -->
+          <path d="M56 128 Q56 96 78 94 Q100 96 100 128"/>
+          <!-- bag strap -->
+          <path d="M62 100 L112 124"/>
+          <!-- newspaper bag -->
+          <rect x="100" y="110" width="32" height="26" fill="#f7f5f2"/>
+          <path d="M104 118 L128 118 M104 124 L126 124 M104 130 L122 130"/>
+          <!-- mouth -->
+          <path d="M74 76 Q78 79 82 76"/>
+          <!-- eyes -->
+          <circle cx="73" cy="71" r="1.2" fill="#1a2332"/>
+          <circle cx="83" cy="71" r="1.2" fill="#1a2332"/>
+        </g>
+        <!-- coral paper being waved -->
+        <g transform="rotate(-16 32 60)">
+          <rect x="16" y="50" width="28" height="22" fill="#c75c3a" opacity=".12" stroke="#c75c3a" stroke-width="1"/>
+          <path d="M20 56 L40 56 M20 60 L38 60 M20 64 L36 64" stroke="#c75c3a" stroke-width="1"/>
+        </g>
+        <!-- ground line -->
+        <line x1="32" y1="138" x2="130" y2="138" stroke="#1a2332" stroke-width="1"/>
+      </svg>
+
+      <div class="sub">FORGE · Issue 287 · 编辑部留言</div>
+      <h3>今日风平浪静。</h3>
+      <p>
+        编辑部从 400+ 篇稿子里转了一圈，没有一条值得占用你 3 分钟。
+        明天见 —— 在那之前，你可以<b>翻翻昨日简报</b>，
+        或者<b>调整兴趣范围</b>让 FORGE 下次能抓到更对胃口的信号。
+      </p>
+      <div class="acts">
+        <button class="btn pri">订阅晨报邮件</button>
+        <button class="btn" id="openDrawerBtn2">调整兴趣</button>
+        <button class="btn ghost">看昨日</button>
+      </div>
+      <div class="sig">— <b>FORGE</b> &nbsp;编辑部 · 2026·04·17</div>
+    </section>
+
+    <div class="page-foot">
+      <span>FORGE</span>
+      <div class="bar"></div>
+      <div class="diamond"></div>
+      <div class="bar"></div>
+      <span>3 分钟读完今日必看</span>
+    </div>
+
+  </main>
+
+  <!-- ASIDE -->
+  <aside class="aside">
+    <h4>今日提要</h4>
+    <div class="blk">
+      <div class="lbl">Top Theme</div>
+      <div class="ln"><b>长任务 Agent</b> 与 <b>具身智能</b> 并列今日热度峰值。</div>
+    </div>
+    <div class="blk">
+      <div class="lbl">New Voice</div>
+      <div class="ln">@mattwolfe 首次进入你的源列表 · 本周已 3 次命中。</div>
+    </div>
+    <div class="blk">
+      <div class="lbl">信号 / 噪音</div>
+      <div class="ln">468 篇 → 47 事件<br/>压缩率 <b>10.1×</b></div>
+    </div>
+
+    <h4 style="margin-top:22px">收藏</h4>
+    <div class="wk">尚无收藏</div>
+    <div class="wk" style="color:var(--text-muted);font-family:var(--mono);font-size:10px;letter-spacing:.04em">长按卡片 → 收入工作台</div>
+  </aside>
+
+</div>
+
+<!-- SCRIM + DRAWER (S4 · C · live preview split) -->
+<div class="scrim" id="scrim"></div>
+<aside class="drawer" id="drawer">
+
+  <!-- LEFT: live preview of Top 3 -->
+  <div class="dleft">
+    <div class="tag-badge">LIVE · 你的 Top 3 会变成</div>
+    <h5>如果这样选，今日推荐会调整为</h5>
+
+    <div class="mini-ec">
+      <span class="chg">↑ 排名 +6</span>
+      <div class="rk">01<span class="d">.</span></div>
+      <h6>vLLM 0.9 吞吐提升 2.1×</h6>
+      <div class="m">开源 · 推理 · 命中 +2</div>
+    </div>
+    <div class="mini-ec">
+      <span class="chg">↑ 新进 Top 12</span>
+      <div class="rk">02<span class="d">.</span></div>
+      <h6>DeepMind · 在线 RL 对齐统一框架</h6>
+      <div class="m">论文 · 对齐 · 命中 +1</div>
+    </div>
+    <div class="mini-ec">
+      <span class="chg">↑ 排名 +3</span>
+      <div class="rk">03<span class="d">.</span></div>
+      <h6>Cursor Composer 2 · 多文件重构</h6>
+      <div class="m">工具 · AI Agent · 命中 +1</div>
+    </div>
+
+    <div class="hint">勾选右侧兴趣 → 左侧排名实时调整。保存前 <b>随便改</b>。</div>
+  </div>
+
+  <!-- RIGHT: identity + tags form -->
+  <div class="dright">
+    <div class="title-row">
+      <div>
+        <h4>编辑推荐</h4>
+        <div class="sub">AI 工程师 · 5 / 5 标签</div>
+      </div>
+      <button class="close" id="closeDrawer" aria-label="关闭">×</button>
+    </div>
+
+    <div class="grp">
+      <div class="gl">01 · 身份</div>
+      <div class="id-grid">
+        <div class="id-card on"><b>AI 工程师</b><small>paper · oss · api</small></div>
+        <div class="id-card"><b>创始人</b><small>融资 · 政策</small></div>
+        <div class="id-card"><b>产品 / 投资</b><small>产品 · 市场</small></div>
+        <div class="id-card"><b>内容 / 学习</b><small>教程 · 观点</small></div>
+      </div>
+    </div>
+
+    <div class="grp">
+      <div class="gl">02 · 兴趣 · <span id="tagCount">3</span> / 5</div>
+      <div class="tag-pool" id="tagPool">
+        <span class="tg on">LLM</span>
+        <span class="tg on">AI Agent</span>
+        <span class="tg on">开源</span>
+        <span class="tg">NLP</span>
+        <span class="tg">CV</span>
+        <span class="tg">多模态</span>
+        <span class="tg">RAG</span>
+        <span class="tg">具身智能</span>
+        <span class="tg">推理</span>
+        <span class="tg">对齐</span>
+        <span class="tg">评测</span>
+        <span class="tg">融资</span>
+        <span class="tg">政策</span>
+        <span class="tg">产品</span>
+        <span class="tg">工具</span>
+        <span class="tg">教程</span>
+        <span class="tg">观点</span>
+        <span class="tg">财报</span>
+        <span class="tg">监管</span>
+        <span class="tg">机器人</span>
+        <span class="tg">训练</span>
+        <span class="tg">数据</span>
+        <span class="tg">音频</span>
+        <span class="tg">GPU</span>
+        <span class="tg">产品经理</span>
+        <span class="tg">开发工具</span>
+        <span class="tg">研究</span>
+      </div>
+      <div class="tag-counter">至少选 3 个 · 最多 5 个 · 已选 <b id="tagCount2">3</b></div>
+    </div>
+
+    <div class="save-bar">
+      <button class="btn pri">保存并刷新推荐</button>
+      <button class="btn" id="cancelDrawer">取消</button>
+    </div>
+  </div>
+</aside>
+
+<!-- STATE SWITCHER (demo) -->
+<div class="state-bar">
+  <b>DEMO</b>
+  <span>状态</span>
+  <button data-s="fy" class="on">For You</button>
+  <button data-s="all">全部</button>
+  <button data-s="empty">零事件</button>
+  <span style="margin:0 4px">·</span>
+  <button id="demoDrawer">Drawer</button>
+  <button id="demoOnb">新用户引导</button>
+  <span style="margin:0 4px">·</span>
+  <button id="themeBtn">☾ 深</button>
+</div>
+
+<!-- ONBOARDING -->
+<div class="scrim" id="scrimOnb"></div>
+<div class="onb" id="onb" role="dialog" aria-label="新用户引导">
+  <button class="onb-close" id="onbClose" aria-label="关闭">×</button>
+  <div class="onb-mast">
+    <div class="onb-issue">FORGE · WELCOME · ISSUE 001</div>
+    <div class="onb-dots"><span class="onb-dot on"></span><span class="onb-dot"></span><span class="onb-dot"></span></div>
+  </div>
+  <section class="onb-step on" data-step="1">
+    <div class="onb-eyebrow">01 · 你是哪种身份</div>
+    <h2 class="onb-title">FORGE 为你从 400+ 篇稿里挑什么给你。</h2>
+    <p class="onb-lede">不同身份的订阅模型不一样 —— 选一个最接近的。后面随时可改。</p>
+    <div class="onb-id-grid">
+      <div class="onb-id"><b>AI 工程师</b><small>paper · oss · api · 推理</small></div>
+      <div class="onb-id"><b>创始人·管理</b><small>融资 · 政策 · 行业报告</small></div>
+      <div class="onb-id"><b>产品·投资</b><small>产品发布 · 市场数据</small></div>
+      <div class="onb-id"><b>内容·学习</b><small>教程 · 工具评测 · 观点</small></div>
+    </div>
+    <div class="onb-foot"><span class="onb-tip">选一个身份，继续 →</span><button class="btn pri onb-next" id="onbStep1Next" disabled>下一步</button></div>
+  </section>
+  <section class="onb-step" data-step="2">
+    <div class="onb-eyebrow">02 · 选 3–5 个最关心的话题</div>
+    <h2 class="onb-title">更细的信号筛——命中越多，事件排越前。</h2>
+    <div class="tag-pool" id="onbTagPool" style="margin:10px 0 14px">
+      <span class="tg">LLM</span><span class="tg">AI Agent</span><span class="tg">开源</span><span class="tg">NLP</span><span class="tg">CV</span><span class="tg">多模态</span><span class="tg">RAG</span><span class="tg">具身智能</span><span class="tg">推理</span><span class="tg">对齐</span><span class="tg">评测</span><span class="tg">融资</span><span class="tg">政策</span><span class="tg">产品</span><span class="tg">工具</span><span class="tg">教程</span><span class="tg">观点</span><span class="tg">财报</span><span class="tg">监管</span><span class="tg">机器人</span><span class="tg">训练</span><span class="tg">数据</span><span class="tg">音频</span><span class="tg">GPU</span><span class="tg">开发工具</span><span class="tg">研究</span><span class="tg">产品经理</span>
+    </div>
+    <p class="onb-lede">已选 <b id="onbTagCount">0</b> / 5 · 至少 3 个才能解锁个性化推荐</p>
+    <div class="onb-foot"><button class="btn ghost onb-prev">← 返回</button><button class="btn pri onb-next" id="onbStep2Next" disabled>解锁预览</button></div>
+  </section>
+  <section class="onb-step" data-step="3">
+    <div class="onb-eyebrow">03 · 你的今日推荐将是</div>
+    <h2 class="onb-title">今天我们给你挑了这 3 条。</h2>
+    <div class="onb-preview">
+      <div class="onb-p"><div class="onb-rk">01<span class="d">.</span></div><div><div class="onb-p-cat">模型发布 · 命中 LLM</div><h4>Claude Opus 4.7 长任务自我验证首次跑通</h4><div class="onb-p-m">10 篇 / 7 源 · 重要度 8.4</div></div></div>
+      <div class="onb-p"><div class="onb-rk">02<span class="d">.</span></div><div><div class="onb-p-cat">开源 · 命中 开源 + 推理</div><h4>vLLM 0.9 发布：吞吐提升 2.1×</h4><div class="onb-p-m">4 篇 / 3 源 · 重要度 6.9</div></div></div>
+      <div class="onb-p"><div class="onb-rk">03<span class="d">.</span></div><div><div class="onb-p-cat">工具 · 命中 AI Agent</div><h4>Cursor Composer 2 内测：多文件重构</h4><div class="onb-p-m">5 篇 / 3 源 · 重要度 5.4</div></div></div>
+    </div>
+    <p class="onb-lede onb-quote">“ 3 分钟读完今日必看 —— FORGE 编辑部 ”</p>
+    <div class="onb-foot"><button class="btn ghost onb-prev">← 调整</button><button class="btn pri" id="onbFinish">进入 FORGE →</button></div>
+  </section>
+</div>
+
+<script>
+  // ---------- mode tabs / state switcher ----------
+  const modeBtns = document.querySelectorAll('#modeTabs button');
+  const stateBtns = document.querySelectorAll('.state-bar [data-s]');
+  const views = {
+    fy: document.getElementById('view-fy'),
+    all: document.getElementById('view-all'),
+    empty: document.getElementById('view-empty'),
+  };
+  const idStrip = document.querySelector('.id-strip');
+  const asideEl = document.querySelector('.aside');
+
+  function setState(s){
+    Object.entries(views).forEach(([k,el])=> el.classList.toggle('on', k===s));
+    // mode tabs only reflect fy/all
+    modeBtns.forEach(b=>{
+      if(b.dataset.mode==='fy') b.classList.toggle('on', s==='fy');
+      if(b.dataset.mode==='all') b.classList.toggle('on', s==='all');
+    });
+    stateBtns.forEach(b=> b.classList.toggle('on', b.dataset.s===s));
+    // hide id strip in empty
+    idStrip.style.display = s==='empty' ? 'none' : '';
+    try{ localStorage.setItem('forge_state', s);}catch(e){}
+  }
+  modeBtns.forEach(b=> b.addEventListener('click', ()=> setState(b.dataset.mode)));
+  stateBtns.forEach(b=> b.addEventListener('click', ()=> setState(b.dataset.s)));
+  document.getElementById('goAll').addEventListener('click', ()=> setState('all'));
+
+  try{
+    const saved = localStorage.getItem('forge_state');
+    if(saved && views[saved]) setState(saved);
+  }catch(e){}
+
+  // ---------- card expand ----------
+  document.querySelectorAll('.ec').forEach(card=>{
+    card.addEventListener('click', (e)=>{
+      if(e.target.closest('.expand-actions')) return;
+      // single-open
+      if(!card.classList.contains('expanded')){
+        document.querySelectorAll('.ec.expanded').forEach(c=>c.classList.remove('expanded'));
+        card.classList.add('expanded');
+      } else {
+        // click again on a card without an expbody doesn't collapse; only the collapse button
+        if(!card.querySelector('.expbody')) card.classList.remove('expanded');
+      }
+    });
+  });
+  document.querySelectorAll('.btn-collapse').forEach(b=>{
+    b.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      b.closest('.ec').classList.remove('expanded');
+    });
+  });
+  // prevent action buttons from re-toggling card
+  document.querySelectorAll('.expand-actions .btn').forEach(b=>{
+    b.addEventListener('click', e=> e.stopPropagation());
+  });
+
+  // ---------- drawer ----------
+  const drawer = document.getElementById('drawer');
+  const scrim = document.getElementById('scrim');
+  function openDrawer(){ drawer.classList.add('on'); scrim.classList.add('on'); }
+  function closeDrawer(){ drawer.classList.remove('on'); scrim.classList.remove('on'); }
+  document.getElementById('openDrawerBtn').addEventListener('click', openDrawer);
+  document.getElementById('openDrawerBtn2')?.addEventListener('click', openDrawer);
+  document.getElementById('demoDrawer').addEventListener('click', openDrawer);
+  document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+  document.getElementById('cancelDrawer').addEventListener('click', closeDrawer);
+  scrim.addEventListener('click', closeDrawer);
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDrawer(); });
+
+  // tag selection
+  const tagPool = document.getElementById('tagPool');
+  const tagCount = document.getElementById('tagCount');
+  const tagCount2 = document.getElementById('tagCount2');
+  tagPool.addEventListener('click', e=>{
+    const t = e.target.closest('.tg'); if(!t) return;
+    const nOn = tagPool.querySelectorAll('.tg.on').length;
+    if(!t.classList.contains('on') && nOn>=5) return;
+    t.classList.toggle('on');
+    const n = tagPool.querySelectorAll('.tg.on').length;
+    tagCount.textContent = n; tagCount2.textContent = n;
+  });
+
+  // identity cards
+  document.querySelectorAll('.id-card').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('.id-card').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');
+    });
+  });
+
+  // chips single-select
+  document.querySelectorAll('#chips .chip').forEach(c=>{
+    c.addEventListener('click', ()=>{
+      document.querySelectorAll('#chips .chip').forEach(x=>x.classList.remove('on'));
+      c.classList.add('on');
+    });
+  });
+
+  // theme toggle
+  const themeBtn = document.getElementById('themeBtn');
+  function setTheme(t){document.documentElement.setAttribute('data-theme',t);themeBtn.textContent = t==='dark' ? '☼ 浅' : '☾ 深';try{localStorage.setItem('forge_theme',t)}catch(e){}}
+  themeBtn.addEventListener('click',()=>setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark'));
+  try{const st=localStorage.getItem('forge_theme');if(st)setTheme(st)}catch(e){}
+
+  // onboarding
+  const onb=document.getElementById('onb');
+  const onbSteps=[...document.querySelectorAll('.onb-step')];
+  let onbIdx=0;
+  function onbShow(i){onbIdx=Math.max(0,Math.min(onbSteps.length-1,i));onbSteps.forEach((s,j)=>s.classList.toggle('on',j===onbIdx));document.querySelectorAll('.onb-dot').forEach((d,j)=>d.classList.toggle('on',j<=onbIdx))}
+  function onbOpen(){onb.classList.add('on');document.getElementById('scrimOnb').classList.add('on');onbShow(0)}
+  function onbClose(){onb.classList.remove('on');document.getElementById('scrimOnb').classList.remove('on');try{localStorage.setItem('forge_onb','done')}catch(e){}}
+  document.getElementById('demoOnb').addEventListener('click',onbOpen);
+  document.getElementById('onbClose').addEventListener('click',onbClose);
+  document.getElementById('scrimOnb').addEventListener('click',onbClose);
+  document.querySelectorAll('.onb-next').forEach(b=>b.addEventListener('click',()=>onbShow(onbIdx+1)));
+  document.querySelectorAll('.onb-prev').forEach(b=>b.addEventListener('click',()=>onbShow(onbIdx-1)));
+  document.getElementById('onbFinish').addEventListener('click',onbClose);
+  document.querySelectorAll('.onb-id').forEach(c=>c.addEventListener('click',()=>{document.querySelectorAll('.onb-id').forEach(x=>x.classList.remove('on'));c.classList.add('on');document.getElementById('onbStep1Next').disabled=false}));
+  const onbPool=document.getElementById('onbTagPool');
+  const onbCnt=document.getElementById('onbTagCount');
+  onbPool.addEventListener('click',e=>{const t=e.target.closest('.tg');if(!t)return;const n=onbPool.querySelectorAll('.tg.on').length;if(!t.classList.contains('on')&&n>=5)return;t.classList.toggle('on');const m=onbPool.querySelectorAll('.tg.on').length;onbCnt.textContent=m;document.getElementById('onbStep2Next').disabled=m<3});
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+# API
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+pydantic-settings==2.7.1
+
+# Database
+sqlalchemy[asyncio]==2.0.36
+asyncpg==0.30.0
+psycopg2-binary==2.9.10
+alembic==1.14.1
+
+# Task Queue
+celery[redis]==5.4.0
+redis==5.2.1
+
+# Crawlers
+feedparser==6.0.11
+requests==2.32.3
+httpx==0.28.1
+readability-lxml==0.8.1
+lxml==5.3.0
+lxml_html_clean==0.4.1
+
+# LLM
+openai==1.58.1
+
+# Logging
+structlog==24.4.0
+
+# Utils
+simhash==2.1.2
+trafilatura
+twscrape>=0.17.0

@@ -1,0 +1,1622 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 信息聚合 v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f2ec;
+  --bg-card:#ffffff;
+  --ink:#1a2332;
+  --ink-soft:#4a5464;
+  --muted:#8a8f96;
+  --line:#e5dfd3;
+  --line-soft:#efeae0;
+  --coral:#c75c3a;
+  --coral-wash:#fbe8de;
+  --gold:#c49656;
+  --ink-dark:#0d1620;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Noto Serif SC","Songti SC",serif;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+
+/* ===== TOP BAR ===== */
+.topbar{position:sticky;top:0;z-index:60;background:var(--bg);border-bottom:1px solid var(--line);display:flex;align-items:center;height:48px;padding:0 20px 0 0}
+.tb-brand{display:flex;align-items:center;gap:10px;width:200px;padding-left:18px}
+.tb-brand .mark{width:26px;height:26px;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;font-family:"Noto Serif SC",serif;font-weight:900;font-size:11px;letter-spacing:-.5px}
+.tb-brand .name{font-family:"Noto Serif SC",serif;font-weight:900;font-size:15px;letter-spacing:.5px}
+.tb-seg{display:flex;gap:24px;align-items:center}
+.tb-seg a{font-size:13px;color:var(--muted);padding:14px 2px;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.tb-seg a.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.tb-right .login{background:var(--ink-dark);color:#fff;padding:7px 16px;font-size:12px;border:1px solid var(--ink-dark);font-family:"Noto Serif SC",serif;font-weight:700}
+.tb-right .login:hover{background:var(--coral);border-color:var(--coral)}
+.foryou-link{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 12px 6px 10px;
+  border:1.5px solid var(--ink-dark);
+  background:transparent;
+  color:var(--ink);
+  font-family:"Noto Serif SC",serif;
+  font-size:13px;font-weight:700;letter-spacing:.4px;
+  text-decoration:none;
+  transition:background .15s, color .15s, transform .15s;
+  position:relative;
+}
+.foryou-link:hover{background:var(--coral);border-color:var(--coral);color:#fff}
+.foryou-link:hover .fy-badge{background:#fff;color:var(--coral)}
+.foryou-link .fy-mark{color:var(--coral);font-size:14px;line-height:1}
+.foryou-link:hover .fy-mark{color:#fff}
+.foryou-link .fy-badge{
+  background:var(--coral);color:#fff;
+  font-family:"JetBrains Mono",monospace;
+  font-size:11px;font-weight:600;
+  padding:1px 6px;letter-spacing:.5px;
+  min-width:20px;text-align:center;
+}
+
+/* View toggle (全部信息 / 为你推荐) */
+.view-toggle{display:inline-flex;border:1.5px solid var(--ink-dark)}
+.view-toggle .vt{
+  display:inline-flex;align-items:center;gap:7px;
+  padding:7px 13px;background:transparent;border:none;
+  color:var(--muted);font-family:"Noto Serif SC",serif;
+  font-size:13px;font-weight:700;letter-spacing:.4px;
+  cursor:pointer;position:relative;
+  border-right:1px solid var(--ink-dark);
+  transition:background .18s, color .18s;
+}
+.view-toggle .vt:last-child{border-right:none}
+.view-toggle .vt .vt-ico{font-size:13px;color:var(--muted);transition:color .18s}
+.view-toggle .vt .vt-badge{
+  background:var(--line-soft);color:var(--muted);
+  font-family:"JetBrains Mono",monospace;
+  font-size:10px;font-weight:600;
+  padding:1px 6px;letter-spacing:.5px;min-width:22px;text-align:center;
+  transition:background .18s, color .18s;
+}
+.view-toggle .vt.on{background:var(--ink-dark);color:#fff}
+.view-toggle .vt.on .vt-ico{color:var(--coral)}
+.view-toggle .vt.on .vt-badge{background:var(--coral);color:#fff}
+.view-toggle .vt:not(.on):hover{background:var(--cream-deep);color:var(--ink)}
+
+/* ===== SHELL ===== */
+.shell{display:grid;grid-template-columns:200px 1fr 340px;min-height:calc(100vh - 48px)}
+
+/* foryou 视图下：隐藏右栏，主区全宽 */
+body[data-mode="foryou"] .shell{grid-template-columns:200px 1fr}
+body[data-mode="foryou"] .detail{display:none}
+
+/* ===== LEFT NAV ===== */
+.nav{border-right:1px solid var(--line);padding:20px 0;background:var(--bg)}
+.nav .item{display:block;padding:10px 18px;font-size:13px;color:var(--muted);border-left:2px solid transparent;font-weight:500}
+.nav .item:hover{color:var(--ink)}
+.nav .item.on{color:var(--ink);font-weight:700;background:var(--bg-card);border-left-color:var(--coral)}
+.nav .group{padding:18px 18px 6px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted)}
+
+/* ===== MAIN ===== */
+.main{padding:24px 28px 60px;min-width:0}
+
+/* Section head */
+.sh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px}
+.sh h2{margin:0;font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;letter-spacing:.5px}
+.sh .su{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.08em}
+
+/* ===== Timeline ===== */
+.timeline{background:var(--bg-card);border:1px solid var(--line);padding:20px 24px 16px;margin-bottom:18px}
+.tl-track{position:relative;height:4px;background:var(--line);margin:18px 0 10px}
+.tl-fill{position:absolute;left:0;top:0;bottom:0;background:var(--ink);width:72%}
+.tl-knob{position:absolute;top:50%;left:72%;transform:translate(-50%,-50%);width:24px;height:24px;background:var(--coral);cursor:grab;box-shadow:0 0 0 4px var(--bg-card),0 2px 0 var(--ink-dark);z-index:2}
+.tl-stages{display:grid;grid-template-columns:repeat(6,1fr);margin-top:6px}
+.tl-stages .st{font-size:12px;color:var(--muted);text-align:center;padding:4px 0;cursor:pointer}
+.tl-stages .st.past{color:var(--ink-soft)}
+.tl-stages .st.on{color:var(--coral);font-weight:700}
+.tl-stages .st.future{color:var(--muted);opacity:.5}
+
+.stage-card{background:var(--ink-dark);color:#f0ebe0;padding:22px 24px 20px;margin-top:14px;position:relative}
+.stage-card .tag{display:inline-block;background:var(--coral);color:#fff;padding:3px 9px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.12em;margin-bottom:12px}
+.stage-card h3{margin:0 0 10px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;letter-spacing:.5px;color:#fff}
+.stage-card p{margin:0 0 12px;font-size:13px;line-height:1.75;color:#d6cfbf}
+.stage-card .kw{font-size:12px;color:#9c9385;letter-spacing:.2px}
+.stage-card .kw b{color:#f0ebe0;font-weight:500}
+
+/* ===== Keyword pool ===== */
+.kwpool{margin-bottom:22px}
+.kwpool-h{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:10px}
+.kwpool-h h3{margin:0;font-family:"Noto Serif SC",serif;font-weight:700;font-size:15px;letter-spacing:.3px}
+.kwpool-h .cnt{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.04em}
+.kw-chips{display:flex;flex-wrap:wrap;gap:6px}
+.kw-chip{font-family:"Noto Serif SC",serif;font-size:12px;padding:5px 10px;border:1px solid var(--line);color:var(--ink);background:var(--bg-card);cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .12s}
+.kw-chip .n{font-family:"JetBrains Mono",ui-monospace,monospace;color:var(--muted);font-size:10px;letter-spacing:.02em}
+.kw-chip:hover{border-color:var(--ink)}
+.kw-chip.hot{background:var(--coral);border-color:var(--coral);color:#fff}
+.kw-chip.hot .n{color:#fae4d9}
+.kw-chip.warm{background:#faefe8;border-color:#f0dccd}
+
+/* ===== TOP STORY ===== */
+.top-story{border-top:1.5px solid var(--ink);padding-top:14px;margin-top:16px}
+.ts-meta{display:flex;align-items:center;gap:10px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin-bottom:8px}
+.ts-meta .big{color:var(--ink);font-weight:700;letter-spacing:.2em}
+.ts-meta .cat{background:var(--coral-wash);color:var(--coral);padding:1px 6px;text-transform:none;letter-spacing:.02em;font-weight:500}
+.ts-meta .ago{margin-left:4px}
+.ts-meta .author{margin-left:auto}
+.ts-title{font-family:"Noto Serif SC",serif;font-weight:900;font-size:36px;line-height:1.2;letter-spacing:.5px;margin:0 0 14px;max-width:640px}
+.ts-tags{display:flex;align-items:center;gap:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px}
+.ts-tags .t{background:var(--coral-wash);color:var(--coral);padding:4px 10px;font-family:"Noto Serif SC",serif;font-size:12px;letter-spacing:.1px}
+.ts-tags .heat{margin-left:auto;color:var(--muted);letter-spacing:.08em;font-size:10px}
+.ts-tags .heat b{color:var(--ink);font-family:"Noto Serif SC",serif;font-size:13px;font-style:italic;font-weight:900;margin-left:4px}
+.ts-tags .bar{display:inline-block;width:46px;height:2px;background:var(--ink);vertical-align:middle;margin:0 6px;position:relative}
+.ts-tags .bar::after{content:"";position:absolute;left:0;top:-1px;bottom:-1px;width:77%;background:var(--coral)}
+
+/* ===== CENTER hot list ===== */
+.hot-list{background:var(--bg-card);border:1px solid var(--line);padding:16px 18px;margin-bottom:16px}
+.hot-list h4{margin:0 0 10px;font-family:"Noto Serif SC",serif;font-weight:700;font-size:14px;letter-spacing:.3px}
+.hot-row{display:grid;grid-template-columns:28px 1fr;gap:10px;padding:10px 0;border-bottom:1px dotted var(--line-soft);cursor:pointer}
+.hot-row:last-child{border-bottom:0}
+.hot-row .no{font-family:"Noto Serif SC",serif;font-style:italic;font-weight:900;font-size:17px;color:var(--ink);line-height:1.2}
+.hot-row h5{margin:0 0 3px;font-family:"Noto Serif SC",serif;font-weight:700;font-size:13px;line-height:1.45;color:var(--ink)}
+.hot-row:hover h5{color:var(--coral)}
+.hot-row .m{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.02em}
+.hot-row .m b{color:var(--ink);font-weight:500}
+
+/* ===== Insight box ===== */
+.insight{background:var(--coral-wash);border:1px solid var(--coral);padding:16px 18px 14px}
+.insight h4{margin:0 0 8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.14em;color:var(--coral);text-transform:uppercase;font-weight:700}
+.insight h4::before{content:"✦ ";letter-spacing:0}
+.insight p{margin:0;font-family:"Noto Serif SC",serif;font-size:13px;line-height:1.85;color:var(--ink);text-indent:0}
+.insight p b{color:var(--coral);font-weight:700}
+
+/* Hero grid: left big + right stack */
+.hero-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:22px;margin-top:16px}
+
+/* ===== Reader toolbar ===== */
+.reader-tools{display:flex;align-items:center;gap:10px;margin:36px 0 10px}
+.rt-btn{display:inline-flex;align-items:center;gap:6px;font-family:"Noto Serif SC",serif;font-size:13px;font-weight:700;padding:10px 22px;background:var(--bg-card);border:1px solid var(--line);color:var(--ink-soft)}
+.rt-btn.on{background:var(--ink-dark);color:#fff;border-color:var(--ink-dark)}
+.rt-pager{display:flex;align-items:center;gap:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:11px;color:var(--muted);margin-left:4px}
+.rt-pager button{width:24px;height:24px;border:1px solid var(--line);background:var(--bg-card);display:flex;align-items:center;justify-content:center}
+.rt-spacer{flex:1}
+
+.funding-banner{background:var(--coral);color:#fff;padding:12px 18px;display:flex;align-items:center;justify-content:space-between;margin-left:auto;max-width:340px}
+.funding-banner .fb-l h5{margin:0;font-family:"Noto Serif SC",serif;font-weight:900;font-size:14px}
+.funding-banner .fb-l .s{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;opacity:.85;letter-spacing:.04em;margin-top:2px}
+.funding-banner .fb-r{text-align:right;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;opacity:.85;letter-spacing:.04em}
+.funding-banner .fb-r b{display:block;font-family:"Noto Serif SC",serif;font-style:italic;font-size:20px;color:#fff}
+
+/* ===== For You ===== */
+.foryou{background:var(--bg-card);border:1px solid var(--line);margin:30px 0 6px;padding:22px 24px 18px;position:relative}
+.foryou::before{content:"";position:absolute;left:-1px;top:18px;width:4px;height:48px;background:var(--coral)}
+.fy-head{display:flex;justify-content:space-between;align-items:flex-start;gap:18px;margin-bottom:16px;padding-bottom:14px;border-bottom:1px dashed var(--line)}
+.fy-head h3{margin:0;font-family:"Noto Serif SC",serif;font-weight:900;font-size:20px;letter-spacing:.5px}
+.fy-head h3 .fy-sub{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--coral);letter-spacing:.18em;margin-left:8px;font-weight:700}
+.fy-lede{font-size:12px;color:var(--ink-soft);margin-top:4px;letter-spacing:.2px}
+.fy-lede b{color:var(--ink);font-weight:700}
+.fy-identity{display:flex;flex-wrap:wrap;gap:4px;max-width:320px;justify-content:flex-end}
+.fy-chip{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;padding:3px 8px;border:1px solid var(--line);color:var(--muted);letter-spacing:.04em}
+.fy-chip.on{background:var(--ink-dark);color:#fff;border-color:var(--ink-dark)}
+
+.fy-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:20px}
+.fy-big{background:var(--bg);border:1.5px solid var(--ink);padding:18px 20px 16px;position:relative;cursor:pointer;transition:all .14s}
+.fy-big:hover{border-color:var(--coral);transform:translateY(-2px)}
+.fy-big .fy-rank{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--coral);letter-spacing:.14em;text-transform:uppercase;font-weight:700;margin-bottom:10px}
+.fy-big .c-head{display:flex;justify-content:space-between;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.08em;margin-bottom:6px}
+.fy-big .c-head .cat{color:var(--coral);font-weight:700}
+.fy-big .c-head .src{color:var(--muted)}
+.fy-big h4{margin:4px 0 10px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;line-height:1.3;letter-spacing:.3px}
+.fy-why{font-size:12px;line-height:1.7;color:var(--ink-soft);padding:10px 12px;background:var(--coral-wash);border-left:2px solid var(--coral);margin:0 0 12px}
+.fy-why b{color:var(--coral);font-weight:700}
+.fy-why i{color:var(--ink);font-style:normal;font-weight:700}
+.fy-big .c-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}
+.fy-big .c-tags span{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;padding:2px 7px;background:var(--bg-card);border:1px solid var(--line);color:var(--ink-soft);letter-spacing:.02em}
+.fy-big .c-foot{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px dotted var(--line);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.04em}
+.fy-big .c-foot .heat b{color:var(--ink);font-family:"Noto Serif SC",serif;font-style:italic;font-weight:900;font-size:13px;margin-left:4px}
+.fy-big .c-foot .heat .bar{display:inline-block;width:36px;height:2px;background:var(--line);position:relative;margin-right:6px}
+.fy-big .c-foot .heat .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+
+.fy-stack{display:flex;flex-direction:column;gap:8px}
+.fy-row{display:grid;grid-template-columns:36px 1fr;gap:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--line);cursor:pointer;transition:all .12s}
+.fy-row:hover{border-color:var(--ink);transform:translateX(-2px)}
+.fy-row .rk{font-family:"Noto Serif SC",serif;font-style:italic;font-weight:900;font-size:22px;color:var(--coral);line-height:1}
+.fy-row .c-head{display:flex;justify-content:space-between;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.08em;margin-bottom:3px}
+.fy-row .c-head .cat{color:var(--coral);font-weight:700}
+.fy-row .c-head .src{color:var(--muted)}
+.fy-row h5{margin:2px 0 4px;font-family:"Noto Serif SC",serif;font-weight:700;font-size:13px;line-height:1.4}
+.fy-reason{font-size:11px;color:var(--ink-soft);line-height:1.55;letter-spacing:.1px}
+.fy-reason b{color:var(--coral);font-weight:700}
+.fy-mini{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);margin-top:4px;display:flex;align-items:center;gap:6px;letter-spacing:.04em}
+.fy-mini i{display:inline-block;width:3px;height:3px;background:var(--line);border-radius:50%}
+
+.fy-foot{display:flex;justify-content:space-between;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);gap:12px;flex-wrap:wrap}
+.fy-fn{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.04em}
+.fy-fn b{color:var(--ink);font-weight:700}
+.fy-actions{display:flex;gap:6px}
+.fy-btn{font-family:"Noto Serif SC",serif;font-size:12px;font-weight:700;padding:7px 14px;background:var(--ink-dark);color:#fff;border:1px solid var(--ink-dark)}
+.fy-btn.ghost{background:var(--bg-card);color:var(--ink-soft);border-color:var(--line)}
+.fy-btn:hover:not(.ghost){background:var(--coral);border-color:var(--coral)}
+.fy-btn.ghost:hover{color:var(--ink);border-color:var(--ink)}
+
+@media (max-width:1380px){.fy-grid{grid-template-columns:1fr}}
+
+/* ===== Category tabs ===== */
+.cat-row{display:flex;align-items:center;gap:4px;margin:18px 0 10px;flex-wrap:wrap}
+.cat-row .lab{font-family:"Noto Serif SC",serif;font-weight:700;font-size:15px;margin-right:16px}
+.cat-row .cat{font-family:"Noto Serif SC",serif;font-size:13px;padding:6px 14px;color:var(--ink-soft);cursor:pointer;border:1px solid transparent}
+.cat-row .cat:hover{color:var(--ink)}
+.cat-row .cat.on{background:#7a9e5f;color:#fff;font-weight:700}
+
+.searchbar{display:flex;align-items:center;justify-content:space-between;margin:8px 0 14px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.04em}
+.searchbar .total b{color:var(--ink);font-weight:700;font-family:"Noto Serif SC",serif;font-size:13px;margin-right:4px}
+.sbox{display:flex;align-items:center;gap:6px;background:var(--bg-card);border:1px solid var(--line);padding:6px 12px;min-width:260px}
+.sbox input{flex:1;border:0;background:none;outline:0;font:inherit;color:var(--ink);font-family:"Noto Serif SC",serif}
+.sbox .ic{color:var(--muted)}
+
+/* ===== Card grid ===== */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.card{background:var(--bg-card);border:1px solid var(--line);padding:16px 18px 14px;display:flex;flex-direction:column;cursor:pointer;transition:all .14s;min-height:200px}
+.card:hover{border-color:var(--ink);transform:translateY(-2px);box-shadow:0 2px 0 rgba(26,35,50,.12)}
+.card.active{border-color:var(--coral);box-shadow:0 0 0 1px var(--coral)}
+.card .c-head{display:flex;justify-content:space-between;align-items:baseline;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.08em;margin-bottom:6px}
+.card .c-head .cat{color:var(--coral);font-weight:700}
+.card .c-head .src{color:var(--muted)}
+.card h4{margin:0 0 10px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:15px;line-height:1.4;letter-spacing:.2px;color:var(--ink)}
+.card .c-tags{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12px}
+.card .c-tags span{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;padding:2px 7px;background:var(--bg);border:1px solid var(--line);color:var(--ink-soft);letter-spacing:.02em}
+.card .c-foot{margin-top:auto;display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px dotted var(--line-soft);font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.04em}
+.card .c-foot .heat{display:flex;align-items:center;gap:6px}
+.card .c-foot .heat .bar{display:inline-block;width:36px;height:2px;background:var(--line);position:relative}
+.card .c-foot .heat .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+.card .c-foot .heat b{color:var(--ink);font-family:"Noto Serif SC",serif;font-style:italic;font-weight:900;font-size:13px}
+
+.card.fin{background:var(--coral-wash)}
+.card.fin h4{color:var(--ink)}
+
+/* ===== RIGHT DETAIL ===== */
+.detail{border-left:1px solid var(--line);padding:20px 22px;position:sticky;top:48px;align-self:start;height:calc(100vh - 48px);overflow:auto;background:var(--bg)}
+.d-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.d-source{display:flex;align-items:center;gap:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.d-source .tag{background:var(--coral);color:#fff;padding:2px 7px;letter-spacing:.12em;font-weight:700}
+.d-source .media{color:var(--ink);font-weight:700}
+.d-back{font-family:"Noto Serif SC",serif;font-size:12px;color:var(--muted);border:1px solid var(--line);padding:4px 10px;background:var(--bg-card)}
+.d-back:hover{color:var(--ink);border-color:var(--ink)}
+
+.d-title{margin:4px 0 10px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:22px;line-height:1.35;letter-spacing:.4px}
+.d-meta{display:flex;align-items:center;gap:8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.06em;margin-bottom:14px}
+.d-meta .bar{display:inline-block;width:40px;height:2px;background:var(--line);position:relative}
+.d-meta .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+.d-meta .heat{color:var(--ink);font-family:"Noto Serif SC",serif;font-style:italic;font-weight:900;font-size:14px}
+
+.d-actions{display:flex;gap:8px;margin-bottom:14px}
+.d-actions .a{flex:1;padding:10px 12px;text-align:center;font-family:"Noto Serif SC",serif;font-weight:700;font-size:12px;background:var(--ink-dark);color:#fff;border:1px solid var(--ink-dark)}
+.d-actions .a.ghost{background:var(--bg-card);color:var(--ink);border-color:var(--line)}
+.d-actions .a:hover:not(.ghost){background:var(--coral);border-color:var(--coral)}
+.d-actions .a.ghost:hover{border-color:var(--ink)}
+
+.d-tags{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:14px}
+.d-tags span{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;padding:3px 8px;background:var(--bg-card);border:1px solid var(--line);letter-spacing:.04em;color:var(--ink-soft)}
+
+.d-one{font-family:"Noto Serif SC",serif;font-size:13px;line-height:1.75;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:14px}
+.d-one b{color:var(--ink);font-weight:500}
+
+.d-section-h{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.14em;text-transform:uppercase;margin:22px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+
+.d-srclist .s{padding:8px 0;border-bottom:1px dotted var(--line-soft);display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline}
+.d-srclist .s:last-child{border-bottom:0}
+.d-srclist .s .ttl{font-family:"Noto Serif SC",serif;font-size:12px;line-height:1.45;font-weight:700}
+.d-srclist .s .by{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:9px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.d-srclist .s:hover .ttl{color:var(--coral)}
+
+.d-timeline{position:relative;padding-left:14px}
+.d-timeline::before{content:"";position:absolute;left:3px;top:4px;bottom:4px;width:1px;background:var(--line)}
+.d-timeline .ev{position:relative;padding:6px 0 6px 8px;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:10px;color:var(--muted);letter-spacing:.02em}
+.d-timeline .ev::before{content:"";position:absolute;left:-14px;top:11px;width:7px;height:7px;background:var(--bg-card);border:1.5px solid var(--coral);border-radius:50%}
+.d-timeline .ev b{display:block;color:var(--ink);font-family:"Noto Serif SC",serif;font-size:12px;font-weight:700;margin-bottom:1px;letter-spacing:.1px}
+
+/* Floating screenshot preview bottom-right */
+.float-shot{position:fixed;right:18px;bottom:18px;width:154px;height:98px;background:var(--bg-card);border:1px solid var(--line);padding:4px;box-shadow:0 4px 0 rgba(26,35,50,.1);z-index:40;overflow:hidden}
+.float-shot .m{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:8px;color:var(--muted);letter-spacing:.1em;padding:2px 2px 3px}
+.float-shot .thumb{background:linear-gradient(135deg,#1a2332 0%,#c75c3a 120%);height:74px;display:flex;align-items:center;justify-content:center;color:#fff;font-family:"Noto Serif SC",serif;font-weight:900;font-size:18px;letter-spacing:1px}
+
+/* narrow width safety */
+@media (max-width:1380px){
+  .shell{grid-template-columns:180px 1fr 300px}
+  .grid{grid-template-columns:repeat(2,1fr)}
+}
+
+/* ===== Interactive additions ===== */
+.kw-chip{cursor:pointer;transition:transform .12s ease, box-shadow .12s ease;}
+.kw-chip:hover{transform:translateY(-1px);box-shadow:0 2px 0 0 rgba(0,0,0,.06)}
+.kw-chip.active{outline:2px solid var(--coral);outline-offset:2px;background:#1a2332;color:#fff}
+.kw-chip.active .n{background:rgba(255,255,255,.2);color:#fff}
+
+.tb-seg a{cursor:pointer}
+.cat-row .cat{cursor:pointer;transition:color .15s}
+.cat-row .cat:hover{color:var(--coral)}
+
+.hot-row, .fy-row, .fy-big, .top-story, .card{transition:transform .18s ease, box-shadow .18s ease, border-color .18s ease}
+.hot-row:hover, .fy-row:hover{background:rgba(199,92,58,.04)}
+.card:hover{transform:translateY(-1px);box-shadow:0 6px 0 -2px rgba(26,35,50,.08);border-color:#1a2332}
+.fy-big:hover, .top-story:hover{border-color:var(--coral)}
+.hot-row.active, .fy-row.active{background:rgba(199,92,58,.08);border-left:3px solid var(--coral);padding-left:13px}
+.fy-big.active, .top-story.active{border-color:var(--coral);box-shadow:0 0 0 2px rgba(199,92,58,.15)}
+
+.login{cursor:pointer;transition:background .15s, color .15s}
+.login:hover{background:#1a2332;color:#fff}
+
+/* Toast */
+.toast[hidden]{display:none !important}
+.toast{
+  position:fixed;left:50%;bottom:32px;transform:translateX(-50%);
+  background:#1a2332;color:#fff;padding:10px 18px;
+  font-size:13px;letter-spacing:.4px;
+  border-radius:2px;z-index:9000;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+  font-family:'Noto Serif SC',serif;
+  animation:toastIn .2s ease;
+}
+@keyframes toastIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+
+/* Modal */
+.modal-backdrop[hidden]{display:none !important}
+.modal-backdrop{
+  position:fixed;inset:0;background:rgba(26,35,50,.48);
+  display:flex;align-items:center;justify-content:center;
+  z-index:9100;
+}
+.modal{
+  background:#fff;width:420px;padding:32px;
+  border:1.5px solid #1a2332;
+  box-shadow:8px 8px 0 0 #1a2332;
+  font-family:'Noto Serif SC',serif;
+}
+.modal .m-head{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:4px}
+.modal h3{font-size:22px;font-weight:900;margin:0;letter-spacing:.5px}
+.modal .x{background:none;border:none;font-size:24px;cursor:pointer;color:#1a2332;line-height:1;padding:0}
+.modal .m-sub{font-size:13px;color:#8b7a6b;margin:0 0 24px;letter-spacing:.3px}
+.modal .m-field{display:flex;flex-direction:column;gap:6px;margin-bottom:16px}
+.modal .m-field label{font-size:11px;letter-spacing:1px;color:#8b7a6b;text-transform:uppercase;font-family:'JetBrains Mono',monospace}
+.modal .m-field input{border:1.5px solid #1a2332;padding:10px 12px;font-size:14px;font-family:inherit;background:#faf8f5}
+.modal .m-field input:focus{outline:2px solid var(--coral);outline-offset:-1px}
+.modal .m-submit{
+  width:100%;background:#1a2332;color:#fff;border:none;
+  padding:13px;font-size:14px;letter-spacing:2px;font-weight:700;
+  cursor:pointer;font-family:inherit;margin-top:8px;
+  transition:background .15s;
+}
+.modal .m-submit:hover{background:var(--coral)}
+.modal .m-foot{display:flex;justify-content:center;gap:8px;margin-top:16px;font-size:12px;color:#8b7a6b}
+.modal .m-foot a{color:var(--coral);text-decoration:none;border-bottom:1px solid var(--coral)}
+
+/* ========================================================== */
+/* =============== VIEW: 为你推荐 (view-foryou) ============== */
+/* ========================================================== */
+.view-foryou{padding:4px 0 40px}
+
+/* Masthead */
+.fy-mast{
+  display:grid;grid-template-columns:1fr auto;align-items:end;gap:28px;
+  padding:18px 0 22px;margin-bottom:18px;
+  border-bottom:3px double var(--ink-dark);
+}
+.fy-mast .left h1{
+  margin:0;font-family:"Noto Serif SC",serif;font-weight:900;
+  font-size:56px;line-height:1;letter-spacing:-1px;color:var(--ink-dark);
+}
+.fy-mast .left h1 .amp{color:var(--coral);margin:0 6px;font-weight:400}
+.fy-mast .left .sub{
+  margin-top:12px;font-size:13.5px;color:var(--ink);max-width:640px;line-height:1.7;
+}
+.fy-mast .left .sub b{color:var(--ink-dark);font-weight:700}
+.fy-mast .right{
+  text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:4px;
+  padding:10px 0 6px 18px;border-left:1px solid var(--line);
+}
+.fy-mast .right .num{
+  font-family:"JetBrains Mono",monospace;font-weight:800;
+  font-size:60px;line-height:1;color:var(--coral);letter-spacing:-2px;
+}
+.fy-mast .right .lbl{
+  display:flex;flex-direction:column;gap:2px;font-family:"JetBrains Mono",monospace;
+  font-size:10px;letter-spacing:1.5px;color:var(--muted);
+}
+.fy-mast .right .lbl b{color:var(--ink-dark);letter-spacing:2px}
+.fy-mast .right .lbl span{letter-spacing:1px}
+
+/* Identity strip */
+.fy-identity-strip{
+  display:grid;grid-template-columns:auto 1fr auto;gap:22px;align-items:center;
+  background:var(--bg-card);border:1px solid var(--line);
+  padding:14px 18px;margin-bottom:14px;position:relative;
+}
+.fy-identity-strip::before{
+  content:"";position:absolute;left:-1px;top:14px;bottom:14px;width:3px;background:var(--coral);
+}
+.fy-identity-strip .role{display:flex;align-items:center;gap:12px;padding-left:6px}
+.fy-identity-strip .av{
+  width:40px;height:40px;background:var(--ink-dark);color:#fff;
+  display:grid;place-items:center;font-family:"JetBrains Mono",monospace;
+  font-weight:700;font-size:13px;letter-spacing:1px;
+}
+.fy-identity-strip .txt h3{
+  margin:0;font-family:"Noto Serif SC",serif;font-weight:800;font-size:15px;
+}
+.fy-identity-strip .txt .m{
+  font-size:11px;color:var(--muted);margin-top:2px;
+  font-family:"JetBrains Mono",monospace;letter-spacing:.5px;
+}
+.fy-identity-strip .chips{display:flex;flex-wrap:wrap;gap:6px}
+.fy-identity-strip .chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 10px;font-size:12px;
+  background:#fff;border:1px solid var(--line);color:var(--ink);
+  cursor:pointer;transition:.15s;
+}
+.fy-identity-strip .chip:hover{border-color:var(--ink-dark)}
+.fy-identity-strip .chip.on{background:var(--ink-dark);color:#fff;border-color:var(--ink-dark)}
+.fy-identity-strip .chip .w{
+  font-family:"JetBrains Mono",monospace;font-size:10px;opacity:.7;
+}
+.fy-identity-strip .chip.on .w{color:var(--coral);opacity:1}
+.fy-identity-strip .adj{
+  padding:7px 12px;background:transparent;border:1px dashed var(--muted);
+  font-family:"Noto Serif SC",serif;font-size:12px;color:var(--muted);
+  cursor:pointer;white-space:nowrap;
+}
+.fy-identity-strip .adj:hover{border-color:var(--coral);color:var(--coral)}
+
+/* Controls */
+.fy-ctrl{
+  display:flex;justify-content:space-between;align-items:center;gap:16px;
+  margin:18px 0 14px;padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.fy-ctrl .seg{display:inline-flex;border:1.5px solid var(--ink-dark)}
+.fy-ctrl .seg button{
+  padding:7px 14px;background:transparent;border:none;
+  border-right:1px solid var(--line);
+  font-family:"Noto Serif SC",serif;font-size:12px;color:var(--ink);
+  cursor:pointer;transition:.15s;
+}
+.fy-ctrl .seg button:last-child{border-right:none}
+.fy-ctrl .seg button.on{background:var(--ink-dark);color:#fff}
+.fy-ctrl .seg button:not(.on):hover{background:var(--cream-deep)}
+.fy-ctrl .sort{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+.fy-ctrl .sort > span{
+  font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1.5px;
+}
+.fy-ctrl .sort .s{
+  padding:5px 10px;background:transparent;border:1px solid var(--line);
+  font-family:"Noto Serif SC",serif;font-size:12px;color:var(--ink);cursor:pointer;
+}
+.fy-ctrl .sort .s.on{background:var(--ink-dark);color:#fff;border-color:var(--ink-dark)}
+.fy-ctrl .sort .s:not(.on):hover{border-color:var(--ink-dark)}
+
+/* Hero recommendation */
+.fy-hero{
+  display:grid;grid-template-columns:1.5fr 1fr;gap:0;
+  background:var(--bg-card);border:1px solid var(--line);
+  margin-bottom:26px;position:relative;cursor:pointer;transition:.18s;
+}
+.fy-hero:hover{border-color:var(--ink-dark);box-shadow:4px 4px 0 var(--ink-dark)}
+.fy-hero.active{border-color:var(--coral);box-shadow:4px 4px 0 var(--coral)}
+.fy-hero .hl{padding:22px 24px 20px;border-right:1px dashed var(--line)}
+.fy-hero .meta{
+  display:flex;align-items:center;gap:10px;margin-bottom:12px;
+  font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1px;
+}
+.fy-hero .meta .cat{
+  background:var(--coral);color:#fff;padding:3px 9px;font-weight:700;
+}
+.fy-hero .meta .src{color:var(--muted)}
+.fy-hero h2{
+  margin:0 0 10px;font-family:"Noto Serif SC",serif;font-weight:900;
+  font-size:26px;line-height:1.25;color:var(--ink-dark);letter-spacing:-.3px;
+}
+.fy-hero .lede{
+  margin:0 0 14px;font-size:14px;line-height:1.75;color:var(--ink);
+  text-wrap:pretty;
+}
+.fy-hero .c-tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.fy-hero .c-tags span{
+  padding:3px 9px;background:var(--cream-deep);
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--ink);
+  border:1px solid var(--line);letter-spacing:.3px;
+}
+.fy-hero .foot{
+  display:flex;justify-content:space-between;align-items:center;gap:10px;
+  padding-top:12px;border-top:1px dashed var(--line);
+  font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);
+}
+.fy-hero .heat{display:flex;align-items:center;gap:8px;color:var(--ink-dark)}
+.fy-hero .heat .bar{display:inline-block;width:80px;height:4px;background:var(--line-soft);position:relative}
+.fy-hero .heat .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+.fy-hero .heat b{font-weight:800;color:var(--coral)}
+
+/* Hero right = why this */
+.fy-hero .hr{
+  padding:22px 24px 20px;background:linear-gradient(180deg,#fbf7f0 0%,var(--cream) 100%);
+  display:flex;flex-direction:column;gap:12px;
+}
+.fy-hero .why-h{
+  font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:2px;
+  color:var(--coral);font-weight:700;padding-bottom:8px;border-bottom:1px solid var(--line);
+}
+.fy-hero .why-t{
+  font-family:"Noto Serif SC",serif;font-size:13.5px;line-height:1.7;color:var(--ink-dark);
+  font-style:italic;
+}
+.fy-hero .why-list{display:flex;flex-direction:column;gap:6px;margin-top:2px}
+.fy-hero .why-list .r{
+  display:grid;grid-template-columns:80px 1fr auto;gap:8px;align-items:center;
+  padding:6px 0;border-bottom:1px dotted var(--line);font-size:11.5px;
+}
+.fy-hero .why-list .r:last-child{border-bottom:none}
+.fy-hero .why-list .k{
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:1.2px;color:var(--muted);
+}
+.fy-hero .why-list .v{color:var(--ink)}
+.fy-hero .why-list .s{
+  font-family:"JetBrains Mono",monospace;font-weight:800;color:var(--coral);font-size:12px;
+}
+.fy-hero .bar-row{
+  display:grid;grid-template-columns:60px 1fr auto;gap:10px;align-items:center;
+  margin-top:auto;padding-top:12px;border-top:1px solid var(--line);
+}
+.fy-hero .bar-row .lbl{
+  font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1.5px;color:var(--muted);
+}
+.fy-hero .bar-row .bar{display:block;height:6px;background:var(--line-soft);position:relative}
+.fy-hero .bar-row .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+.fy-hero .bar-row .sc{
+  font-family:"JetBrains Mono",monospace;font-weight:800;font-size:20px;color:var(--coral);
+}
+
+/* Section header (inside foryou) */
+.fy-sh{
+  display:flex;justify-content:space-between;align-items:baseline;gap:12px;
+  margin:24px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line);
+}
+.fy-sh h3{
+  margin:0;font-family:"Noto Serif SC",serif;font-weight:900;font-size:19px;
+  letter-spacing:-.2px;color:var(--ink-dark);
+}
+.fy-sh .sub{
+  margin-left:10px;font-family:"JetBrains Mono",monospace;
+  font-size:10px;letter-spacing:1.5px;color:var(--muted);
+}
+.fy-sh .aside{
+  font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);
+}
+.fy-sh .aside b{color:var(--coral);font-weight:800}
+
+/* Topics */
+.fy-topics{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px;
+}
+.fy-topics .topic{
+  background:var(--bg-card);border:1px solid var(--line);padding:14px 14px 12px;
+  position:relative;cursor:pointer;transition:.18s;
+}
+.fy-topics .topic:hover{border-color:var(--ink-dark);transform:translateY(-1px)}
+.fy-topics .topic .k{
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:2px;color:var(--muted);
+  padding-bottom:6px;border-bottom:1px solid var(--line);margin-bottom:8px;
+}
+.fy-topics .topic h5{
+  margin:0 0 10px;font-family:"Noto Serif SC",serif;font-weight:800;font-size:15px;color:var(--ink-dark);
+}
+.fy-topics .topic .c{
+  display:flex;align-items:baseline;gap:6px;margin-bottom:6px;
+}
+.fy-topics .topic .c .n{
+  font-family:"JetBrains Mono",monospace;font-weight:800;font-size:28px;color:var(--coral);line-height:1;
+}
+.fy-topics .topic .c .u{
+  font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--muted);letter-spacing:.5px;
+}
+.fy-topics .topic .t{
+  font-size:11.5px;color:var(--ink);line-height:1.5;padding-top:8px;border-top:1px dashed var(--line);
+}
+
+/* Picks grid */
+.fy-grid2{
+  display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:24px;
+}
+.fy-rec{
+  background:var(--bg-card);border:1px solid var(--line);
+  padding:16px 16px 14px;position:relative;cursor:pointer;transition:.18s;
+  display:flex;flex-direction:column;gap:10px;
+}
+.fy-rec:hover{border-color:var(--ink-dark);box-shadow:3px 3px 0 var(--ink-dark)}
+.fy-rec.active{border-color:var(--coral);box-shadow:3px 3px 0 var(--coral)}
+.fy-rec .rk{
+  position:absolute;top:10px;right:12px;
+  font-family:"JetBrains Mono",monospace;font-weight:800;font-size:11px;
+  color:var(--muted);letter-spacing:1px;
+}
+.fy-rec .c-head{
+  display:flex;align-items:center;gap:8px;
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:1px;
+}
+.fy-rec .c-head .cat{
+  background:var(--ink-dark);color:#fff;padding:2px 7px;font-weight:700;
+}
+.fy-rec .c-head .src{color:var(--muted)}
+.fy-rec h4{
+  margin:0;font-family:"Noto Serif SC",serif;font-weight:800;
+  font-size:15.5px;line-height:1.4;color:var(--ink-dark);
+}
+.fy-rec .c-tags{display:flex;flex-wrap:wrap;gap:5px}
+.fy-rec .c-tags span{
+  padding:2px 7px;background:var(--cream-deep);border:1px solid var(--line);
+  font-family:"JetBrains Mono",monospace;font-size:9.5px;color:var(--ink);
+}
+.fy-rec .fy-why2{
+  margin:0;padding:8px 10px;background:#fbf4eb;border-left:2px solid var(--coral);
+  font-size:11.5px;line-height:1.55;color:var(--ink);
+}
+.fy-rec .fy-why2 b{color:var(--ink-dark);font-weight:700}
+.fy-rec .c-foot{
+  margin-top:auto;padding-top:10px;border-top:1px dashed var(--line);
+  display:flex;justify-content:space-between;align-items:center;
+  font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--muted);
+}
+.fy-rec .c-foot .match{color:var(--ink-dark)}
+.fy-rec .c-foot .match b{color:var(--coral);font-weight:800;font-size:12.5px}
+
+/* Insight block */
+.fy-insight{
+  background:var(--ink-dark);color:#f0e6d6;padding:24px 28px 20px;
+  margin:10px 0 20px;position:relative;
+}
+.fy-insight::before{
+  content:"▤";position:absolute;left:-14px;top:24px;font-size:18px;color:var(--coral);
+  background:var(--cream);padding:2px 0;
+}
+.fy-insight h4{
+  margin:0 0 10px;font-family:"Noto Serif SC",serif;font-weight:900;font-size:17px;
+  color:#fff;letter-spacing:.3px;
+}
+.fy-insight p{
+  margin:0;font-size:13.5px;line-height:1.85;color:#e2d4bc;max-width:860px;text-wrap:pretty;
+}
+.fy-insight p b{color:var(--coral);font-weight:700}
+.fy-insight .bar{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:14px;
+  margin-top:16px;padding-top:14px;border-top:1px solid #3a342b;
+}
+.fy-insight .it .n{
+  font-family:"JetBrains Mono",monospace;font-weight:800;font-size:22px;
+  color:var(--coral);line-height:1;
+}
+.fy-insight .it .k{
+  margin-top:4px;font-family:"JetBrains Mono",monospace;
+  font-size:9.5px;letter-spacing:1.5px;color:#a89a83;
+}
+
+/* Formula footer */
+.fy-fn{
+  margin-top:10px;padding:16px 18px;background:var(--bg-card);border:1px dashed var(--muted);
+  display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;
+}
+.fy-fn .eq{
+  font-family:"Noto Serif SC",serif;font-size:12.5px;color:var(--ink);letter-spacing:.2px;
+}
+.fy-fn .eq b{color:var(--coral);font-weight:700}
+.fy-fn .acts{display:flex;gap:8px}
+.fy-fn .acts button{
+  padding:8px 14px;background:transparent;border:1px solid var(--ink-dark);
+  font-family:"Noto Serif SC",serif;font-size:12px;color:var(--ink-dark);cursor:pointer;
+}
+.fy-fn .acts button.primary{background:var(--ink-dark);color:#fff}
+.fy-fn .acts button.primary:hover{background:var(--coral);border-color:var(--coral)}
+.fy-fn .acts button:not(.primary):hover{background:var(--cream-deep)}
+
+@media (max-width: 1180px){
+  .fy-topics{grid-template-columns:repeat(2,1fr)}
+  .fy-grid2{grid-template-columns:repeat(2,1fr)}
+  .fy-hero{grid-template-columns:1fr}
+  .fy-hero .hl{border-right:none;border-bottom:1px dashed var(--line)}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== TOP BAR ===== -->
+<header class="topbar">
+  <div class="tb-brand">
+    <span class="mark">FI</span>
+    <span class="name">FORGE</span>
+  </div>
+  <nav class="tb-seg">
+    <a href="#" class="on">今日</a>
+    <a href="#">本周</a>
+    <a href="#">本月</a>
+  </nav>
+  <div class="tb-right">
+    <div class="view-toggle" role="tablist">
+      <button class="vt on" data-view="all" role="tab">
+        <span class="vt-ico">◎</span>
+        <span>全部信息</span>
+        <span class="vt-badge">403</span>
+      </button>
+      <button class="vt" data-view="foryou" role="tab">
+        <span class="vt-ico">★</span>
+        <span>为你推荐</span>
+        <span class="vt-badge">48</span>
+      </button>
+    </div>
+    <button class="login">登录 / 注册</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- ===== LEFT NAV ===== -->
+  <aside class="nav">
+    <a class="item on" href="Forge Hi-Fi v2.html">信息聚合</a>
+    <a class="item" href="Forge Pipeline.html">信息处理</a>
+    <a class="item" href="Forge Knowledge.html">知识库</a>
+    <a class="item" href="Forge API.html">各类接口</a>
+    <div class="group">Workspace</div>
+    <a class="item" href="Forge Bookmarks.html">收藏</a>
+    <a class="item" href="Forge Subscriptions.html">订阅源</a>
+  </aside>
+
+  <!-- ===== MAIN ===== -->
+  <main class="main">
+
+    <!-- ========== VIEW: 全部信息 ========== -->
+    <div class="view view-all" data-view="all">
+
+    <!-- Timeline -->
+    <section class="timeline">
+      <div class="sh">
+        <h2>AI 发展历程</h2>
+        <span class="su">更新于 2026/4/18</span>
+      </div>
+      <div class="tl-track">
+        <div class="tl-fill"></div>
+        <div class="tl-knob" id="tlKnob"></div>
+      </div>
+      <div class="tl-stages">
+        <div class="st past">规则系统</div>
+        <div class="st past">机器学习</div>
+        <div class="st past">深度学习</div>
+        <div class="st past">基础大模型</div>
+        <div class="st on">智能体 AI</div>
+        <div class="st future">通用智能</div>
+      </div>
+
+      <div class="stage-card">
+        <span class="tag">当前阶段</span>
+        <h3>智能体 AI 与基础大模型时代</h3>
+        <p>AI 正从单一模型推理走向多智能体协作，具身智能开始落地。基础模型能力持续突破，开源与闭源路线分化加剧。端侧推理与云端协同成为新战场。</p>
+        <div class="kw">关键词：<b>多智能体 · 具身智能 · 开闭源分化 · 端云协同</b></div>
+      </div>
+    </section>
+
+    <!-- Hero grid: left big = keyword pool + top story; right = hot list + insight -->
+    <div class="hero-grid">
+
+      <div>
+        <!-- Keyword pool -->
+        <div class="kwpool">
+          <div class="kwpool-h">
+            <h3>AI 今日关键词</h3>
+            <span class="cnt">(403 articles)</span>
+          </div>
+          <div class="kw-chips">
+            <span class="kw-chip hot">企业AI <span class="n">129</span></span>
+            <span class="kw-chip hot">AI Agent <span class="n">125</span></span>
+            <span class="kw-chip hot">LLM <span class="n">90</span></span>
+            <span class="kw-chip hot">AI工作流 <span class="n">88</span></span>
+            <span class="kw-chip warm">AI编程 <span class="n">87</span></span>
+            <span class="kw-chip warm">AI Infra <span class="n">49</span></span>
+            <span class="kw-chip">独立开发 <span class="n">42</span></span>
+            <span class="kw-chip">具身智能 <span class="n">35</span></span>
+            <span class="kw-chip">开源模型 <span class="n">32</span></span>
+            <span class="kw-chip">AI安全 <span class="n">27</span></span>
+            <span class="kw-chip">多模态 <span class="n">24</span></span>
+            <span class="kw-chip">AI芯片 <span class="n">20</span></span>
+            <span class="kw-chip">RAG <span class="n">19</span></span>
+            <span class="kw-chip">融资 <span class="n">18</span></span>
+            <span class="kw-chip">AI视频 <span class="n">15</span></span>
+            <span class="kw-chip">NLP <span class="n">14</span></span>
+            <span class="kw-chip">AI变现 <span class="n">12</span></span>
+            <span class="kw-chip">CV <span class="n">9</span></span>
+            <span class="kw-chip">政策法规 <span class="n">8</span></span>
+            <span class="kw-chip">AI绘画 <span class="n">6</span></span>
+          </div>
+        </div>
+
+        <!-- TOP STORY -->
+        <div class="top-story">
+          <div class="ts-meta">
+            <span class="big">TOP STORY</span>
+            <span class="cat">开源项目</span>
+            <span class="ago">3小时前</span>
+            <span class="author">X GARRYTAN</span>
+          </div>
+          <h2 class="ts-title">GStack：基于 Claude Code 和 Codex 的编程智能体与可编程浏览器</h2>
+          <div class="ts-tags">
+            <span class="t">AI Agent</span>
+            <span class="t">AI编程</span>
+            <span class="t">开源模型</span>
+            <span class="heat">Heat:<b>7.7</b><span class="bar"></span>10</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column of hero -->
+      <div>
+        <div class="hot-list">
+          <h4>热度排行</h4>
+          <div class="hot-row"><div class="no" style="color:var(--coral)">01</div><div><h5>基于评估与爬山算法的数据驱动智能体设计</h5><div class="m">热度 <b>8.9/10</b></div></div></div>
+          <div class="hot-row"><div class="no" style="color:var(--coral)">02</div><div><h5>Anthropic 发布 Claude Design：通过对话生成设计稿的新产品</h5><div class="m">热度 <b>8.9/10</b></div></div></div>
+          <div class="hot-row"><div class="no" style="color:var(--coral)">03</div><div><h5>请务必亨于手中的工作去尝试 Codex 桌面端的全新计算机使用功能，简直令人震撼</h5><div class="m">热度 <b>8.9/10</b></div></div></div>
+          <div class="hot-row"><div class="no">04</div><div><h5>重磅！Gemini 桌面客户端上线，可直接读取屏幕上下文解读一切</h5><div class="m">热度 <b>8.9/10</b></div></div></div>
+          <div class="hot-row"><div class="no">05</div><div><h5>智元机器人，要做 AI 大模型平台和开放生态</h5><div class="m">热度 <b>8.9/10</b></div></div></div>
+        </div>
+
+        <div class="insight">
+          <h4>AI 每日洞察</h4>
+          <p>"AI 行业正从"对话生成"迈向"深度执行"。从 Cursor 的估值狂飙到 Claude Design 与桌面自动化功能的爆发，智能体已从单纯的推理工具进化为重塑生产力流程的核心引擎。"</p>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- ===== READER TOOLBAR ===== -->
+    <div class="reader-tools">
+      <button class="rt-btn on">阅读</button>
+      <button class="rt-btn">内容摘要</button>
+      <button class="rt-btn">☆ 收藏</button>
+      <div class="rt-pager">
+        <button>‹</button>
+        <span>3 / 8</span>
+        <button>›</button>
+      </div>
+      <div class="rt-spacer"></div>
+      <div class="funding-banner">
+        <div class="fb-l">
+          <h5>元，估值达 500 亿美元</h5>
+          <div class="s">融资动态 · 重要度 10.0</div>
+        </div>
+        <div class="fb-r">
+          <b></b>
+          基于 403 篇文章分析
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== For You ===== -->
+    <section class="foryou">
+      <div class="fy-head">
+        <div>
+          <h3>为你推荐 <span class="fy-sub">FOR YOU</span></h3>
+          <div class="fy-lede">基于你的身份 <b>AI 产品经理</b> · <b>独立开发者</b> · 收藏的 <b>6 个主题</b> 精选</div>
+        </div>
+        <div class="fy-identity">
+          <span class="fy-chip on">AI Agent</span>
+          <span class="fy-chip on">AI 编程</span>
+          <span class="fy-chip on">独立开发</span>
+          <span class="fy-chip">调整兴趣 ⌥</span>
+        </div>
+      </div>
+
+      <div class="fy-grid">
+        <!-- Pick 1 (large) -->
+        <article class="fy-big">
+          <div class="fy-rank">#01 · 为你精选</div>
+          <div class="c-head"><span class="cat">开源项目</span><span class="src">X GARRYTAN</span></div>
+          <h4>GStack：基于 Claude Code 和 Codex 的编程智能体与可编程浏览器</h4>
+          <p class="fy-why"><b>为什么推给你：</b>命中「AI Agent × AI 编程」高权重兴趣，且与你上周收藏的 <i>Replit Agent v3</i> 主题强相关。</p>
+          <div class="c-tags"><span>AI Agent</span><span>AI编程</span><span>开源模型</span></div>
+          <div class="c-foot"><span>3 小时前 · 7 篇原文</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span></div>
+        </article>
+
+        <!-- 4 pick rows -->
+        <div class="fy-stack">
+          <article class="fy-row">
+            <div class="rk">02</div>
+            <div>
+              <div class="c-head"><span class="cat">产品发布</span><span class="src">MEDIA WIRED</span></div>
+              <h5>Schematik 是"硬件界的 Cursor"，Anthropic 想杀入局</h5>
+              <div class="fy-reason">× 你关注 <b>AI 编程</b> · 与 <b>Anthropic 动态</b> 主题 18 条相关</div>
+              <div class="fy-mini"><span>2h</span><i></i><span>Heat 7.6</span></div>
+            </div>
+          </article>
+          <article class="fy-row">
+            <div class="rk">03</div>
+            <div>
+              <div class="c-head"><span class="cat">模型发布</span><span class="src">X GARRYTAN</span></div>
+              <h5>gbrain v0.11 发布：推出 Minions 智能体编排系统</h5>
+              <div class="fy-reason">× 命中 <b>独立开发 × AI Agent</b> · 作者在你的订阅精选中</div>
+              <div class="fy-mini"><span>3h</span><i></i><span>Heat 7.7</span></div>
+            </div>
+          </article>
+          <article class="fy-row">
+            <div class="rk">04</div>
+            <div>
+              <div class="c-head"><span class="cat">论文</span><span class="src">ARXIV 2604.08712</span></div>
+              <h5>Self-Verification in Long-Horizon Tasks: A Survey</h5>
+              <div class="fy-reason">× 延续你已收藏的 <b>主题 A「Agent 自我验证」</b>（14 条剪报）</div>
+              <div class="fy-mini"><span>昨日</span><i></i><span>Heat 6.4</span></div>
+            </div>
+          </article>
+          <article class="fy-row">
+            <div class="rk">05</div>
+            <div>
+              <div class="c-head"><span class="cat">观点洞察</span><span class="src">X KARPATHY</span></div>
+              <h5>Karpathy 长推：LLM 作为操作系统的范式</h5>
+              <div class="fy-reason">× 精选作者 · 与你主题 <b>A · D</b> 同时关联</div>
+              <div class="fy-mini"><span>昨日 21:14</span><i></i><span>Heat 7.9</span></div>
+            </div>
+          </article>
+        </div>
+      </div>
+
+      <div class="fy-foot">
+        <span class="fy-fn">推荐评分 = <b>命中兴趣 × 0.4</b> + <b>订阅信任度 × 0.3</b> + <b>事件重要度 × 0.2</b> + <b>时效衰减 × 0.1</b></span>
+        <div class="fy-actions">
+          <button class="fy-btn">▸ 查看全部 48 条为你推荐</button>
+          <button class="fy-btn ghost">不感兴趣 / 调低权重</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Category row ===== -->
+    <div class="cat-row">
+      <span class="lab">分类浏览</span>
+      <span class="cat on">全部</span>
+      <span class="cat">观点洞察</span>
+      <span class="cat">产品发布</span>
+      <span class="cat">模型发布</span>
+      <span class="cat">行业报告</span>
+      <span class="cat">论文</span>
+      <span class="cat">工具测评</span>
+    </div>
+
+    <div class="searchbar">
+      <span class="total"><b>392 篇</b>文章 · 今日</span>
+      <div class="sbox">
+        <span class="ic">⌕</span>
+        <input placeholder="搜索文章..." />
+      </div>
+    </div>
+
+    <!-- ===== GRID ===== -->
+    <div class="grid">
+
+      <article class="card">
+        <div class="c-head"><span class="cat">行业报告</span><span class="src">MEDIA XINZHIYUAN</span></div>
+        <h4>AI 芯片初创公司，进入"斩杀线"</h4>
+        <div class="c-tags"><span>AI芯片</span><span>企业AI</span></div>
+        <div class="c-foot"><span>4 小时前</span><span class="heat"><span class="bar"><i style="width:82%"></i></span><b>8.2</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">产品发布</span><span class="src">MEDIA WIRED</span></div>
+        <h4>Schematik 是"硬件界的 Cursor"。Anthropic 想杀入局</h4>
+        <div class="c-tags"><span>AI编程</span><span>AI Agent</span><span>企业AI</span></div>
+        <div class="c-foot"><span>2 小时前</span><span class="heat"><span class="bar"><i style="width:76%"></i></span><b>7.6</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">开源项目</span><span class="src">X GARRYTAN</span></div>
+        <h4>GStack：基于 Claude Code 和 Codex 的编程智能体与可编程浏览器</h4>
+        <div class="c-tags"><span>AI Agent</span><span>AI编程</span><span>开源模型</span></div>
+        <div class="c-foot"><span>3 小时前</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">模型发布</span><span class="src">X GARRYTAN</span></div>
+        <h4>gbrain v0.11 发布：Garry Tan 推出的智能体编排系统</h4>
+        <div class="c-tags"><span>AI Agent</span><span>AI工作流</span><span>独立开发</span></div>
+        <div class="c-foot"><span>3 小时前</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">产品发布</span><span class="src">MEDIA 36KR</span></div>
+        <h4>智元机器人，要做 AI 大模型平台和开放生态</h4>
+        <div class="c-tags"><span>具身智能</span><span>开源模型</span><span>企业AI</span></div>
+        <div class="c-foot"><span>10 小时前</span><span class="heat"><span class="bar"><i style="width:89%"></i></span><b>8.9</b></span></div>
+      </article>
+
+      <article class="card active">
+        <div class="c-head"><span class="cat">融资动态</span><span class="src">MEDIA TMTPOST</span></div>
+        <h4>不缺钱的梁文锋，为什么还要融资？</h4>
+        <div class="c-tags"><span>LLM</span><span>融资</span></div>
+        <div class="c-foot"><span>9 小时前</span><span class="heat"><span class="bar"><i style="width:86%"></i></span><b>8.6</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">市场数据</span><span class="src">X ETHANMOLLICK</span></div>
+        <h4>Claude Opus 4.7 在 Artificial Analysis 智能指数中与 GPT-5.4 和 Gemini…</h4>
+        <div class="c-tags"><span>LLM</span><span>AI Agent</span></div>
+        <div class="c-foot"><span>12 小时前</span><span class="heat"><span class="bar"><i style="width:88%"></i></span><b>8.8</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">产品发布</span><span class="src">X GARRYTAN</span></div>
+        <h4>GBrain v0.12 发布，具备自连接知识图谱功能</h4>
+        <div class="c-tags"><span>AI Agent</span><span>RAG</span></div>
+        <div class="c-foot"><span>2 小时前</span><span class="heat"><span class="bar"><i style="width:70%"></i></span><b>7.0</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">产品发布</span><span class="src">X MLSTREETTALK</span></div>
+        <h4>Anthropic 推出的今人惊叹的产品：Claude Code</h4>
+        <div class="c-tags"><span>AI Agent</span><span>AI编程</span></div>
+        <div class="c-foot"><span>5 小时前</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">市场数据</span><span class="src">MEDIA HUXIU</span></div>
+        <h4>1 年 15 倍，光模块背后最大赢家</h4>
+        <div class="c-tags"><span>AI芯片</span><span>AI Infra</span></div>
+        <div class="c-foot"><span>2 小时前</span><span class="heat"><span class="bar"><i style="width:70%"></i></span><b>7.0</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">观点洞察</span><span class="src">MEDIA 36KR</span></div>
+        <h4>智元晖君谈特斯拉：相比于我们有点落后 先阶段性享受领跑快乐</h4>
+        <div class="c-tags"><span>具身智能</span></div>
+        <div class="c-foot"><span>8 小时前</span><span class="heat"><span class="bar"><i style="width:82%"></i></span><b>8.2</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">政策法规</span><span class="src">MEDIA WIRED</span></div>
+        <h4>破解秋盟新年龄验证应用仅需 2 分钟</h4>
+        <div class="c-tags"><span>AI安全</span><span>CV</span><span>政策法规</span></div>
+        <div class="c-foot"><span>2 小时前</span><span class="heat"><span class="bar"><i style="width:69%"></i></span><b>6.9</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">教程观点</span><span class="src">X HWCHASE17</span></div>
+        <h4>基于评估与爬山算法的数据驱动智能体设计</h4>
+        <div class="c-tags"><span>AI Agent</span><span>AI Infra</span><span>AI工作流</span></div>
+        <div class="c-foot"><span>15 小时前</span><span class="heat"><span class="bar"><i style="width:89%"></i></span><b>8.9</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">观点洞察</span><span class="src">X GARRYTAN</span></div>
+        <h4>在创业学校与 Varun Vummadi 分享舞台</h4>
+        <div class="c-tags"><span>企业AI</span><span>AI工作流</span></div>
+        <div class="c-foot"><span>21 小时前</span><span class="heat"><span class="bar"><i style="width:63%"></i></span><b>6.3</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">产品发布</span><span class="src">X GARRYTAN</span></div>
+        <h4>GStack 正式发布 1.0 版本</h4>
+        <div class="c-tags"><span>AI编程</span><span>独立开发</span></div>
+        <div class="c-foot"><span>3 小时前</span><span class="heat"><span class="bar"><i style="width:70%"></i></span><b>7.0</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">工具测评</span><span class="src">X GARRYTAN</span></div>
+        <h4>gbrain v0.11 发布：Garry Tan 推出 Minions 智能体编排系统</h4>
+        <div class="c-tags"><span>AI Agent</span><span>AI编程</span></div>
+        <div class="c-foot"><span>3 小时前</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">开源项目</span><span class="src">INFRA VLLM</span></div>
+        <h4>vLLM v0.19.1 版本发布：增强 Gemma 4 模型支持与 Bug 修复</h4>
+        <div class="c-tags"><span>LLM</span><span>AI Infra</span><span>开源模型</span></div>
+        <div class="c-foot"><span>4 小时前</span><span class="heat"><span class="bar"><i style="width:72%"></i></span><b>7.2</b></span></div>
+      </article>
+
+      <article class="card">
+        <div class="c-head"><span class="cat">行业报告</span><span class="src">MEDIA XINZHIYUAN</span></div>
+        <h4>万字拆解：AI 五大门派的底牌、命门与终极棋局</h4>
+        <div class="c-tags"><span>LLM</span><span>AI Infra</span><span>AI Agent</span></div>
+        <div class="c-foot"><span>6 小时前</span><span class="heat"><span class="bar"><i style="width:84%"></i></span><b>8.4</b></span></div>
+      </article>
+
+    </div>
+
+    </div><!-- /.view-all -->
+
+    <!-- ========== VIEW: 为你推荐 ========== -->
+    <div class="view view-foryou" data-view="foryou" hidden>
+
+      <!-- Masthead -->
+      <header class="fy-mast">
+        <div class="left">
+          <h1>为你<span class="amp">·</span>推荐</h1>
+          <div class="sub">基于你的身份 <b>AI 产品经理 · 独立开发者</b> · 从今日 <b>403 篇</b> 聚合为 <b>48 条</b> 个性化信息 · 每日 09:00 更新</div>
+        </div>
+        <div class="right">
+          <div class="num">48</div>
+          <div class="lbl"><b>FOR YOU</b><span>TODAY / 12 未读</span></div>
+        </div>
+      </header>
+
+      <!-- Identity strip -->
+      <section class="fy-identity-strip">
+        <div class="role">
+          <div class="av">PM</div>
+          <div class="txt">
+            <h3>AI 产品经理</h3>
+            <div class="m">身份 · 6 标签 · 权重 73%</div>
+          </div>
+        </div>
+        <div class="chips">
+          <span class="chip on">AI Agent <span class="w">w .34</span></span>
+          <span class="chip on">AI 编程 <span class="w">w .28</span></span>
+          <span class="chip on">独立开发 <span class="w">w .21</span></span>
+          <span class="chip on">LLM <span class="w">w .18</span></span>
+          <span class="chip">Anthropic 动态 <span class="w">w .12</span></span>
+          <span class="chip">RAG <span class="w">w .09</span></span>
+        </div>
+        <button class="adj" id="fyAdjBtn">调整兴趣 ⌥</button>
+      </section>
+
+      <!-- Controls -->
+      <div class="fy-ctrl">
+        <div class="seg" id="fyModeSeg">
+          <button class="on" data-m="all">全部</button>
+          <button data-m="deep">深度长读</button>
+          <button data-m="news">新闻速报</button>
+          <button data-m="paper">论文 · 前沿</button>
+        </div>
+        <div class="sort">
+          <span>排序</span>
+          <button class="s on">匹配度</button>
+          <button class="s">时间</button>
+          <button class="s">热度</button>
+        </div>
+      </div>
+
+      <!-- Hero recommendation -->
+      <article class="fy-hero card">
+        <div class="hl">
+          <div class="meta">
+            <span class="cat">开源项目</span>
+            <span class="src">X GARRYTAN · 3h · 同主题 7 篇</span>
+          </div>
+          <h2>GStack：基于 Claude Code 和 Codex 的编程智能体与可编程浏览器</h2>
+          <p class="lede">Garry Tan 开源其内部使用的编程智能体栈 GStack，支持 Claude Code 与 Codex 双模型热切换，并首次公开其「可编程浏览器」——一个专为 Agent 设计的、可被代码完全控制的头部浏览器运行时。</p>
+          <div class="c-tags"><span>AI Agent</span><span>AI 编程</span><span>开源模型</span><span>独立开发</span></div>
+          <div class="foot"><span>3 小时前 · 7 篇聚合</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span></div>
+        </div>
+        <aside class="hr">
+          <div class="why-h">为什么推给你 · WHY THIS</div>
+          <div class="why-t">"这条信息命中你「AI Agent × AI 编程 × 独立开发」三个高权重兴趣，且与你上周收藏的 Replit Agent v3 强相关。"</div>
+          <div class="why-list">
+            <div class="r"><span class="k">IDENTITY</span><span class="v">AI Agent · AI 编程</span><span class="s">+3.1</span></div>
+            <div class="r"><span class="k">BOOKMARK</span><span class="v">Replit Agent v3 · 同主题</span><span class="s">+1.8</span></div>
+            <div class="r"><span class="k">SOURCE</span><span class="v">X GARRYTAN · 订阅精选</span><span class="s">+1.2</span></div>
+            <div class="r"><span class="k">EVENT IMP</span><span class="v">事件重要度 8 / 10</span><span class="s">+1.6</span></div>
+          </div>
+          <div class="bar-row">
+            <span class="lbl">MATCH</span>
+            <span class="bar"><i style="width:91%"></i></span>
+            <span class="sc">9.1</span>
+          </div>
+        </aside>
+      </article>
+
+      <!-- Topics -->
+      <div class="fy-sh">
+        <div><h3>你关注的主题</h3><span class="sub">TOPICS · 6 ACTIVE</span></div>
+        <span class="aside">今日相关 <b>+26 条</b></span>
+      </div>
+      <div class="fy-topics">
+        <div class="topic"><div class="k">TOPIC A</div><h5>Agent 自我验证</h5><div class="c"><span class="n">14</span><span class="u">新增 / 昨日 22</span></div><div class="t">Self-Verification · 14 条剪报</div></div>
+        <div class="topic"><div class="k">TOPIC B</div><h5>Anthropic 动态</h5><div class="c"><span class="n">9</span><span class="u">新增 / 昨日 12</span></div><div class="t">Claude Design · Codex 桌面 · Haiku 4.5</div></div>
+        <div class="topic"><div class="k">TOPIC C</div><h5>开源 Infra</h5><div class="c"><span class="n">6</span><span class="u">新增 / 昨日 8</span></div><div class="t">vLLM · SGLang · 推理优化</div></div>
+        <div class="topic"><div class="k">TOPIC D</div><h5>LLM 作为 OS</h5><div class="c"><span class="n">3</span><span class="u">新增 / 昨日 5</span></div><div class="t">Karpathy 视角 · Agent OS 范式</div></div>
+      </div>
+
+      <!-- Picks -->
+      <div class="fy-sh">
+        <div><h3>今日精选 <span style="color:var(--coral);font-weight:900">12</span></h3><span class="sub">TOP PICKS · 基于你的 6 个主题</span></div>
+        <span class="aside">匹配度均 <b>≥ 7.5</b></span>
+      </div>
+      <div class="fy-grid2">
+        <article class="card fy-rec"><div class="rk">02</div>
+          <div class="c-head"><span class="cat">产品发布</span><span class="src">WIRED · 2h</span></div>
+          <h4>Schematik 是"硬件界的 Cursor"——Anthropic 想杀入局</h4>
+          <div class="c-tags"><span>AI 编程</span><span>AI Agent</span></div>
+          <p class="fy-why2"><b>为什么：</b>命中 <b>AI 编程</b>，关联主题 <b>B · Anthropic 动态</b>（18 条）。</p>
+          <div class="c-foot"><span>Heat 7.6</span><span class="match">匹配 <b>8.4</b></span></div>
+        </article>
+        <article class="card fy-rec"><div class="rk">03</div>
+          <div class="c-head"><span class="cat">模型发布</span><span class="src">X GARRYTAN · 3h</span></div>
+          <h4>gbrain v0.11 发布：推出 Minions 智能体编排系统</h4>
+          <div class="c-tags"><span>AI Agent</span><span>独立开发</span></div>
+          <p class="fy-why2"><b>为什么：</b>命中 <b>独立开发 × AI Agent</b>，作者在订阅精选中。</p>
+          <div class="c-foot"><span>Heat 7.7</span><span class="match">匹配 <b>8.2</b></span></div>
+        </article>
+        <article class="card fy-rec"><div class="rk">04</div>
+          <div class="c-head"><span class="cat">论文</span><span class="src">ARXIV · 昨日</span></div>
+          <h4>Self-Verification in Long-Horizon Tasks: A Survey</h4>
+          <div class="c-tags"><span>AI Agent</span><span>论文</span></div>
+          <p class="fy-why2"><b>为什么：</b>延续你已收藏的主题 <b>A「Agent 自我验证」</b>（14 条剪报）。</p>
+          <div class="c-foot"><span>Heat 6.4</span><span class="match">匹配 <b>8.0</b></span></div>
+        </article>
+        <article class="card fy-rec"><div class="rk">05</div>
+          <div class="c-head"><span class="cat">观点洞察</span><span class="src">X KARPATHY · 昨日</span></div>
+          <h4>Karpathy 长推：LLM 作为操作系统的范式</h4>
+          <div class="c-tags"><span>LLM</span><span>观点洞察</span></div>
+          <p class="fy-why2"><b>为什么：</b>精选作者 · 同时关联主题 <b>A · D</b>。</p>
+          <div class="c-foot"><span>Heat 7.9</span><span class="match">匹配 <b>7.9</b></span></div>
+        </article>
+        <article class="card fy-rec"><div class="rk">06</div>
+          <div class="c-head"><span class="cat">工具测评</span><span class="src">X HWCHASE17 · 15h</span></div>
+          <h4>基于评估与爬山算法的数据驱动智能体设计</h4>
+          <div class="c-tags"><span>AI Agent</span><span>AI 工作流</span></div>
+          <p class="fy-why2"><b>为什么：</b>命中 <b>AI Agent</b>，事件重要度 <b>8.9</b>（今日 Top 1）。</p>
+          <div class="c-foot"><span>Heat 8.9</span><span class="match">匹配 <b>7.8</b></span></div>
+        </article>
+        <article class="card fy-rec"><div class="rk">07</div>
+          <div class="c-head"><span class="cat">开源项目</span><span class="src">INFRA VLLM · 4h</span></div>
+          <h4>vLLM v0.19.1 发布：Gemma 4 支持与推理优化</h4>
+          <div class="c-tags"><span>AI Infra</span><span>LLM</span></div>
+          <p class="fy-why2"><b>为什么：</b>主题 <b>C · 开源 Infra</b>，你收藏过上一版。</p>
+          <div class="c-foot"><span>Heat 7.2</span><span class="match">匹配 <b>7.6</b></span></div>
+        </article>
+      </div>
+
+      <!-- Insight -->
+      <section class="fy-insight">
+        <h4>AI 每日洞察 · 为你定制</h4>
+        <p>今日你的推荐集中体现两条暗线：<b>Agent 编排工具链</b>（GStack / gbrain / LangGraph）正在收敛出可复用模式；<b>推理基础设施</b>（vLLM / Infra / 光模块）的商业化持续加固。两条线的交汇点就是你本周正在思考的「独立开发者如何构建可持续的 Agent 产品」。</p>
+        <div class="bar">
+          <div class="it"><div class="n">48</div><div class="k">TODAY / PICKS</div></div>
+          <div class="it"><div class="n">12</div><div class="k">UNREAD</div></div>
+          <div class="it"><div class="n">6</div><div class="k">TOPICS ACTIVE</div></div>
+          <div class="it"><div class="n">73%</div><div class="k">MATCH AVG</div></div>
+        </div>
+      </section>
+
+      <!-- Formula footer -->
+      <div class="fy-fn">
+        <div class="eq">推荐评分 = <b>命中兴趣 × 0.4</b> + <b>订阅信任度 × 0.3</b> + <b>事件重要度 × 0.2</b> + <b>时效衰减 × 0.1</b></div>
+        <div class="acts">
+          <button class="primary">加载更多 36 条</button>
+          <button>导出为简报</button>
+        </div>
+      </div>
+
+    </div><!-- /.view-foryou -->
+
+  </main>
+
+  <!-- ===== RIGHT DETAIL ===== -->
+  <aside class="detail">
+    <div class="d-head">
+      <div class="d-source">
+        <span class="tag">融资动态</span>
+        <span class="media">MEDIA XINZHIYUAN</span>
+      </div>
+      <button class="d-back">← 返回目录</button>
+    </div>
+
+    <h3 class="d-title">梁文锋的电话，被投资人打爆了</h3>
+
+    <div class="d-meta">
+      <span>2026/4/18 13:20:23</span>
+      <span class="bar"><i style="width:82%"></i></span>
+      <span class="heat">8.2</span>
+    </div>
+
+    <div class="d-actions">
+      <button class="a">跳转原文</button>
+      <button class="a ghost">＋ 信息处理</button>
+    </div>
+
+    <div class="d-tags">
+      <span>融资</span><span>LLM</span><span>企业AI</span><span>AI Agent</span>
+    </div>
+
+    <p class="d-one">梁文锋的电话，被投资人打爆了 · <b>36kr.com</b></p>
+
+    <div class="d-section-h">同主题 7 篇原文</div>
+    <div class="d-srclist">
+      <div class="s"><div class="ttl">DeepSeek 新一轮融资估值 500 亿美元，老股东争相加码</div><div class="by">TMTPOST · 3h</div></div>
+      <div class="s"><div class="ttl">梁文锋回应：不追求估值，只追求算力</div><div class="by">36KR · 5h</div></div>
+      <div class="s"><div class="ttl">从杭州到硅谷：DeepSeek 的投资人光谱</div><div class="by">LATEPOST · 8h</div></div>
+      <div class="s"><div class="ttl">开源与融资：DeepSeek 的平衡术</div><div class="by">HUXIU · 9h</div></div>
+      <div class="s"><div class="ttl">DeepSeek Raises at $50B Valuation</div><div class="by">BLOOMBERG · 11h</div></div>
+      <div class="s"><div class="ttl">Why Investors Are Knocking On Liang Wenfeng's Door</div><div class="by">FT · 12h</div></div>
+      <div class="s"><div class="ttl">DeepSeek 融资风云：一场关于算力主权的豪赌</div><div class="by">XINZHIYUAN · 14h</div></div>
+    </div>
+
+    <div class="d-section-h">事件脉络</div>
+    <div class="d-timeline">
+      <div class="ev"><b>2024 · 07</b>DeepSeek V2 开源 · 估值 $2B</div>
+      <div class="ev"><b>2025 · 01</b>R1 推理模型全球破圈 · 估值 $8B</div>
+      <div class="ev"><b>2025 · 09</b>V3.5 发布 · Pre-money $20B</div>
+      <div class="ev" style="color:var(--coral)"><b>2026 · 04</b>新一轮接洽 · 估值冲击 $50B</div>
+    </div>
+
+    <div class="d-section-h">实体</div>
+    <div class="d-tags">
+      <span>DeepSeek</span><span>梁文锋</span><span>Fidelity</span><span>红杉</span><span>高瓴</span>
+    </div>
+  </aside>
+
+</div>
+
+<!-- Floating mini screenshot like the lower-right on reference -->
+<div class="float-shot" title="已打开的文章">
+  <div class="thumb">GSTACK</div>
+  <div class="m">3·5 已开启</div>
+</div>
+
+<!-- ==== Login modal ==== -->
+<div class="modal-backdrop" id="loginModal" hidden>
+  <div class="modal">
+    <div class="m-head">
+      <h3>登录 FORGE</h3>
+      <button class="x" data-close>×</button>
+    </div>
+    <p class="m-sub">专业信息工作者的情报站</p>
+    <div class="m-field"><label>邮箱</label><input type="email" placeholder="you@example.com" /></div>
+    <div class="m-field"><label>密码</label><input type="password" placeholder="········" /></div>
+    <button class="m-submit">登录 · 继续</button>
+    <div class="m-foot"><span>新用户？</span><a href="#">3 步完成初始化</a></div>
+  </div>
+</div>
+
+<!-- ==== Toast ==== -->
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* =========================================================
+   FORGE · 信息聚合交互脚本
+   - 时间轴 (AI 发展历程) 拖拽
+   - 顶部时间段切换 (今日/本周/本月)
+   - 左侧导航 active 与高亮
+   - 关键词池筛选
+   - 分类筛选
+   - 卡片点击 -> 右栏详情刷新
+   - 登录浮层
+   ========================================================= */
+
+/* ---------- tiny toast ---------- */
+const toastEl=document.getElementById('toast');let _toastT;
+function toast(msg){toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(_toastT);_toastT=setTimeout(()=>toastEl.hidden=true,1800);}
+
+/* ---------- Timeline knob drag ---------- */
+const track=document.querySelector('.tl-track'),knob=document.getElementById('tlKnob'),fill=document.querySelector('.tl-fill'),stages=document.querySelectorAll('.tl-stages .st');
+const stageDescs=[
+  {t:'规则系统时代',d:'专家系统与手写规则主导，AI 能力边界由工程师定义。',kw:'专家系统 · if/else 推理 · 知识图谱雏形'},
+  {t:'机器学习时代',d:'SVM、决策树与早期神经网络崛起，数据驱动取代手写规则。',kw:'SVM · 随机森林 · 特征工程'},
+  {t:'深度学习时代',d:'CNN/RNN 与 GPU 算力让视觉、语音任务取得突破。',kw:'CNN · RNN · ImageNet · AlphaGo'},
+  {t:'基础大模型时代',d:'Transformer 架构统一语言任务，预训练 + 微调成为范式。',kw:'Transformer · GPT · 预训练 · 微调'},
+  {t:'智能体 AI 与基础大模型时代',d:'AI 正从单一模型推理走向多智能体协作，具身智能开始落地。基础模型能力持续突破，开源与闭源路线分化加剧。端侧推理与云端协同成为新战场。',kw:'多智能体 · 具身智能 · 开闭源分化 · 端云协同'},
+  {t:'通用智能时代',d:'推测性阶段：跨模态通用智能，自主规划与长期记忆。',kw:'AGI · 自主规划 · 长期记忆 · 世界模型'}
+];
+const stageCardH=document.querySelector('.stage-card h3'),stageCardP=document.querySelector('.stage-card p'),stageCardKw=document.querySelector('.stage-card .kw b');
+function setPct(p){
+  p=Math.max(0,Math.min(100,p));
+  knob.style.left=p+'%';fill.style.width=p+'%';
+  const i=Math.min(stages.length-1,Math.round(p/100*(stages.length-1)));
+  stages.forEach((s,k)=>{s.classList.remove('on','past','future');if(k<i)s.classList.add('past');else if(k===i)s.classList.add('on');else s.classList.add('future')});
+  const d=stageDescs[i];
+  if(stageCardH){stageCardH.textContent=d.t;stageCardP.textContent=d.d;stageCardKw.textContent=d.kw;}
+  const tagEl=document.querySelector('.stage-card .tag');
+  if(tagEl) tagEl.textContent = i<4?'历史阶段':(i===4?'当前阶段':'展望阶段');
+}
+let drag=false;knob.addEventListener('mousedown',e=>{drag=true;e.preventDefault()});
+window.addEventListener('mouseup',()=>drag=false);
+window.addEventListener('mousemove',e=>{if(!drag)return;const r=track.getBoundingClientRect();setPct(((e.clientX-r.left)/r.width)*100)});
+stages.forEach((s,i)=>s.addEventListener('click',()=>setPct((i/(stages.length-1))*100)));
+// init at current stage (index 4 = 智能体 AI)
+setPct(4/(stages.length-1)*100);
+
+/* ---------- 顶部时间段 ---------- */
+document.querySelectorAll('.tb-seg a').forEach(a=>{
+  a.addEventListener('click',e=>{
+    e.preventDefault();
+    document.querySelectorAll('.tb-seg a').forEach(x=>x.classList.remove('on'));
+    a.classList.add('on');
+    toast('已切换到「'+a.textContent.trim()+'」· 正在重新聚合');
+  });
+});
+
+/* ---------- 左侧导航 active ---------- */
+(function(){
+  const cur=(location.pathname.split('/').pop()||'').toLowerCase();
+  document.querySelectorAll('.nav .item').forEach(a=>{
+    const href=(a.getAttribute('href')||'').toLowerCase();
+    if(href && cur.includes(decodeURIComponent(href).toLowerCase())) a.classList.add('on');
+    else a.classList.remove('on');
+  });
+  // fallback: first item on
+  if(!document.querySelector('.nav .item.on')) document.querySelector('.nav .item').classList.add('on');
+})();
+
+/* ---------- 关键词池筛选 ---------- */
+let activeKw=null;
+const grid=document.querySelector('.grid');
+function applyKwFilter(){
+  document.querySelectorAll('.grid .card').forEach(card=>{
+    if(!activeKw){card.style.opacity='';card.style.filter='';return;}
+    const tags=[...card.querySelectorAll('.c-tags span')].map(s=>s.textContent.trim());
+    const title=card.querySelector('h4')?.textContent||'';
+    const hit=tags.includes(activeKw)||title.includes(activeKw);
+    card.style.opacity=hit?'1':'.28';
+    card.style.filter=hit?'':'grayscale(.6)';
+  });
+}
+document.querySelectorAll('.kw-chip').forEach(chip=>{
+  chip.addEventListener('click',()=>{
+    const label=chip.childNodes[0].nodeValue.trim();
+    if(activeKw===label){activeKw=null;chip.classList.remove('active');toast('已清除关键词筛选');}
+    else{activeKw=label;document.querySelectorAll('.kw-chip.active').forEach(c=>c.classList.remove('active'));chip.classList.add('active');toast('筛选关键词：'+label);}
+    applyKwFilter();
+    if(activeKw) grid.scrollIntoView?null:null; // no-op to avoid scrollIntoView per guideline
+  });
+});
+
+/* ---------- 分类筛选 ---------- */
+document.querySelectorAll('.cat-row .cat').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.cat-row .cat').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+    const cat=c.textContent.trim();
+    document.querySelectorAll('.grid .card').forEach(card=>{
+      const v=card.querySelector('.c-head .cat')?.textContent.trim();
+      const match=cat==='全部'||v===cat;
+      card.style.display=match?'':'none';
+    });
+    toast('分类：'+cat);
+  });
+});
+
+/* ---------- Reader toolbar ---------- */
+document.querySelectorAll('.rt-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.rt-btn').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    if(b.textContent.includes('收藏')) toast('★ 已加入收藏');
+  });
+});
+
+/* ---------- 详情栏数据与切换 ---------- */
+const detail=document.querySelector('.detail');
+const detailDefault=detail.innerHTML; // snapshot (default state = 融资动态 · 梁文锋)
+
+function renderDetail(d){
+  detail.innerHTML = `
+    <div class="d-head">
+      <div class="d-source">
+        <span class="tag">${d.cat}</span>
+        <span class="media">${d.src}</span>
+      </div>
+      <button class="d-back">← 返回目录</button>
+    </div>
+    <h3 class="d-title">${d.title}</h3>
+    <div class="d-meta">
+      <span>${d.time||'2026/4/18 '+((new Date()).getHours())+':'+String((new Date()).getMinutes()).padStart(2,'0')}</span>
+      <span class="bar"><i style="width:${Math.round((d.heat||7)*10)}%"></i></span>
+      <span class="heat">${(d.heat||7).toFixed(1)}</span>
+    </div>
+    <div class="d-actions">
+      <button class="a" data-act="open">跳转原文</button>
+      <button class="a ghost" data-act="pipe">＋ 信息处理</button>
+    </div>
+    <div class="d-tags">${(d.tags||[]).map(t=>'<span>'+t+'</span>').join('')}</div>
+    <p class="d-one">${d.desc||d.title}</p>
+    <div class="d-section-h">同主题 ${d.same||Math.floor(3+Math.random()*6)} 篇原文</div>
+    <div class="d-srclist">
+      ${(d.related||[
+        {t:'原文标题 · 同主题报道 01',by:'TMTPOST · 3h'},
+        {t:'原文标题 · 同主题报道 02',by:'36KR · 5h'},
+        {t:'原文标题 · 同主题报道 03',by:'HUXIU · 9h'},
+        {t:'原文标题 · 同主题报道 04',by:'LATEPOST · 11h'}
+      ]).map(r=>`<div class="s"><div class="ttl">${r.t}</div><div class="by">${r.by}</div></div>`).join('')}
+    </div>
+    <div class="d-section-h">相关标签</div>
+    <div class="d-tags">${(d.tags||[]).map(t=>'<span>'+t+'</span>').join('')}</div>
+  `;
+  bindDetailHandlers();
+}
+
+function bindDetailHandlers(){
+  const back=detail.querySelector('.d-back');
+  if(back) back.addEventListener('click',()=>{
+    detail.innerHTML=detailDefault;
+    bindDetailHandlers();
+    document.querySelectorAll('.grid .card.active,.hot-row.active,.fy-row.active,.fy-big.active,.top-story.active').forEach(x=>x.classList.remove('active'));
+    toast('已返回目录');
+  });
+  detail.querySelectorAll('[data-act]').forEach(b=>{
+    b.addEventListener('click',()=>{
+      const a=b.getAttribute('data-act');
+      if(a==='open') toast('模拟跳转原文');
+      if(a==='pipe') toast('已加入「信息处理 · Pipeline」');
+    });
+  });
+}
+bindDetailHandlers();
+
+function extractCardData(el){
+  const cat=el.querySelector('.c-head .cat,.ts-meta .cat')?.textContent.trim()||'观点';
+  const src=el.querySelector('.c-head .src,.ts-meta .author')?.textContent.trim()||'MEDIA';
+  const title=el.querySelector('h4,h5,.ts-title')?.textContent.trim()||'未命名';
+  const tags=[...el.querySelectorAll('.c-tags span,.ts-tags .t')].map(s=>s.textContent.trim());
+  const heatTxt=el.querySelector('.heat b')?.textContent||el.querySelector('.fy-mini span:last-child')?.textContent.replace(/[^0-9.]/g,'')||'7.0';
+  return {cat,src,title,tags,heat:parseFloat(heatTxt)||7};
+}
+
+/* bind all clickable items */
+function bindItem(el){
+  el.style.cursor='pointer';
+  el.addEventListener('click',e=>{
+    if(e.target.closest('a,button')) return;
+    document.querySelectorAll('.grid .card.active,.hot-row.active,.fy-row.active,.fy-big.active,.top-story.active').forEach(x=>x.classList.remove('active'));
+    el.classList.add('active');
+    renderDetail(extractCardData(el));
+  });
+}
+document.querySelectorAll('.grid .card, .hot-row, .fy-row, .fy-big, .top-story').forEach(bindItem);
+
+/* ---------- 顶部视图切换：全部信息 / 为你推荐 ---------- */
+const viewToggleBtns = document.querySelectorAll('.view-toggle .vt');
+const viewPanels = document.querySelectorAll('.view[data-view]');
+function switchView(name){
+  viewToggleBtns.forEach(b=>b.classList.toggle('on', b.dataset.view===name));
+  viewPanels.forEach(p=>{
+    const active = p.dataset.view===name;
+    p.hidden = !active;
+  });
+  document.body.dataset.mode = name;
+  // 重新绑定该视图内的卡片（以防有新节点），并回到页顶
+  document.querySelectorAll('.grid .card, .hot-row, .fy-row, .fy-big, .top-story').forEach(bindItem);
+  window.scrollTo({top:0, behavior:'smooth'});
+  toast(name==='foryou' ? '已切换到「为你推荐」' : '已切换到「全部信息」');
+}
+viewToggleBtns.forEach(b=>{
+  b.addEventListener('click',()=>switchView(b.dataset.view));
+});
+
+/* ---------- 为你推荐 action buttons ---------- */
+document.querySelectorAll('.fy-btn').forEach(b=>{
+  b.addEventListener('click',()=>{
+    if(b.textContent.includes('查看全部')) toast('加载 48 条为你推荐');
+    else if(b.textContent.includes('不感兴趣')) toast('已调低该类权重，下次刷新见');
+  });
+});
+
+/* ---------- 身份 chip toggle ---------- */
+document.querySelectorAll('.fy-chip').forEach(c=>{
+  c.addEventListener('click',()=>{
+    if(c.textContent.includes('调整兴趣')){toast('打开兴趣面板（示意）');return;}
+    c.classList.toggle('on');
+    toast('兴趣偏好已更新');
+  });
+});
+
+/* ---------- Login modal ---------- */
+const modal=document.getElementById('loginModal');
+function closeModal(){modal.hidden=true;}
+function openModal(){modal.hidden=false;}
+document.querySelector('.login').addEventListener('click',openModal);
+modal.addEventListener('click',e=>{
+  if(e.target===modal) return closeModal();           // backdrop
+  if(e.target.closest('[data-close]')) return closeModal(); // × button or child
+});
+modal.querySelector('.m-submit').addEventListener('click',()=>{closeModal();toast('已登录 · 欢迎回来');});
+
+/* ---------- 浮动缩略图 ---------- */
+document.querySelector('.float-shot')?.addEventListener('click',()=>toast('继续阅读「GSTACK」'));
+
+/* ---------- keyboard: esc ---------- */
+window.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    if(!modal.hidden){modal.hidden=true;return;}
+  }
+});
+</script>
+</body>
+</html>

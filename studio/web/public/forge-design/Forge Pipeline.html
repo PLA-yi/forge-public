@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 信息处理 Pipeline</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forge-shared.css">
+<style>
+/* ============ PIPELINE MODULE ============ */
+
+/* V1 — Flow Diagram */
+.pl-flow{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:20px 0 8px;position:relative}
+.pl-node{background:var(--bg-surface);border:1px solid var(--line-soft);padding:16px 14px 14px;position:relative;min-height:180px;display:flex;flex-direction:column}
+.pl-node + .pl-node{border-left:0}
+.pl-node::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;background:var(--bg-primary);border-top:1px solid var(--line-strong);border-right:1px solid var(--line-strong);transform:translateY(-50%) rotate(45deg);z-index:2}
+.pl-node:last-child::after{display:none}
+.pl-node .n-num{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.14em;margin-bottom:4px}
+.pl-node .n-name{font-family:var(--serif);font-weight:700;font-size:16px;line-height:1.2;margin-bottom:2px}
+.pl-node .n-sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);margin-bottom:10px;letter-spacing:.04em}
+.pl-node .n-stat{font-family:var(--mono);font-size:10px;line-height:1.8;color:var(--text-primary);letter-spacing:.02em;flex:1}
+.pl-node .n-stat b{color:var(--accent-coral);font-weight:700}
+.pl-node .n-live{position:absolute;top:10px;right:10px;width:6px;height:6px;border-radius:50%;background:var(--accent-green);box-shadow:0 0 0 3px rgba(107,143,90,.18);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.pl-node .spark{margin-top:6px}
+.pl-node .spark span{opacity:.5}
+.pl-node.bad .n-num{color:var(--accent-red)}
+.pl-node.bad .n-live{background:var(--accent-red);box-shadow:0 0 0 3px rgba(184,68,58,.18)}
+
+.pl-flow-log{background:var(--bg-surface);border:1px solid var(--line-soft);padding:14px 18px;margin-top:14px}
+.pl-flow-log h4{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px;font-weight:500}
+.pl-flow-log .log-line{font-family:var(--mono);font-size:11px;line-height:1.9;color:var(--text-primary);display:grid;grid-template-columns:70px 80px 1fr auto;gap:12px;letter-spacing:.01em;border-bottom:1px dotted var(--line-soft);padding:4px 0}
+.pl-flow-log .log-line:last-child{border-bottom:0}
+.pl-flow-log .log-line .ts{color:var(--text-muted)}
+.pl-flow-log .log-line .stage{color:var(--accent-coral);text-transform:uppercase;letter-spacing:.08em;font-size:10px}
+.pl-flow-log .log-line .stage.warn{color:var(--accent-red)}
+.pl-flow-log .log-line .cnt{color:var(--text-muted);font-size:10px}
+
+/* V2 — Event Forensics */
+.pl-fr{display:grid;grid-template-columns:360px 1fr;gap:0;border:1px solid var(--line-strong);background:var(--bg-surface)}
+.pl-fr .left{border-right:1px solid var(--line-soft);max-height:700px;overflow:auto}
+.pl-fr .left h4{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin:0;padding:14px 18px;border-bottom:1px solid var(--line-soft);font-weight:500;background:var(--bg-primary)}
+.pl-ev-item{padding:14px 18px;border-bottom:1px solid var(--line-soft);cursor:pointer;transition:background .12s;position:relative}
+.pl-ev-item:hover{background:var(--bg-primary)}
+.pl-ev-item.on{background:var(--bg-primary)}
+.pl-ev-item.on::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent-coral)}
+.pl-ev-item .ev-cat{font-family:var(--mono);font-size:9px;color:var(--accent-coral);letter-spacing:.1em;text-transform:uppercase}
+.pl-ev-item h5{font-family:var(--serif);font-weight:700;font-size:14px;margin:4px 0;line-height:1.4}
+.pl-ev-item .ev-m{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em}
+.pl-ev-item .ev-m b{color:var(--text-primary);font-weight:500}
+
+.pl-fr .right{padding:24px 28px;max-height:700px;overflow:auto}
+.pl-fr .right .fr-head{padding-bottom:14px;border-bottom:1.5px solid var(--line-strong);margin-bottom:18px}
+.pl-fr .right .fr-head .inum{font-size:48px;float:left;margin-right:14px}
+.pl-fr .right .fr-head .fr-cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.12em;text-transform:uppercase}
+.pl-fr .right .fr-head h3{font-family:var(--serif);font-weight:900;font-size:20px;margin:4px 0;line-height:1.3}
+.pl-fr .right .fr-head .fr-meta{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em;margin-top:2px}
+
+.fr-timeline{display:grid;grid-template-columns:80px 1fr;gap:0;margin-top:8px}
+.fr-row{display:contents}
+.fr-row .fr-ts{font-family:var(--mono);font-size:10px;color:var(--text-muted);padding:10px 10px 10px 0;letter-spacing:.03em;border-right:1px solid var(--line-soft);text-align:right}
+.fr-row .fr-body{padding:10px 0 10px 16px;position:relative;border-bottom:1px dotted var(--line-soft)}
+.fr-row:last-child .fr-body{border-bottom:0}
+.fr-row .fr-body::before{content:"";position:absolute;left:-5px;top:14px;width:9px;height:9px;background:var(--bg-surface);border:1.5px solid var(--accent-coral);border-radius:50%}
+.fr-row.stage .fr-body::before{background:var(--accent-coral)}
+.fr-stage{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.14em;text-transform:uppercase;font-weight:700}
+.fr-body h6{font-family:var(--serif);font-weight:700;font-size:13px;margin:2px 0 4px;line-height:1.4}
+.fr-body p{margin:0;font-size:12px;color:var(--text-muted);line-height:1.7}
+.fr-src{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em}
+.fr-src .dot{color:var(--accent-coral)}
+
+/* V3 — Dashboard */
+.pl-dash-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:14px}
+.pl-stat{background:var(--bg-surface);border:1px solid var(--line-soft);padding:16px 18px;position:relative}
+.pl-stat .label{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.12em;text-transform:uppercase;font-weight:500}
+.pl-stat .big{font-family:var(--serif);font-weight:900;font-size:40px;line-height:1;margin:8px 0 4px;letter-spacing:-.5px}
+.pl-stat .big .u{font-family:var(--sans);font-weight:500;font-size:13px;color:var(--text-muted);margin-left:4px;letter-spacing:.02em}
+.pl-stat .trend{font-family:var(--mono);font-size:10px;letter-spacing:.04em;color:var(--accent-green)}
+.pl-stat .trend.down{color:var(--accent-red)}
+.pl-stat .trend::before{content:"↑ ";color:inherit}
+.pl-stat .trend.down::before{content:"↓ "}
+.pl-stat .sp{position:absolute;right:14px;top:14px}
+
+.pl-dash-chart{background:var(--bg-surface);border:1px solid var(--line-soft);padding:20px 24px;margin-top:14px}
+.pl-dash-chart h4{margin:0 0 4px;font-family:var(--serif);font-weight:700;font-size:15px}
+.pl-dash-chart .sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;margin-bottom:14px}
+.pl-bars{display:grid;grid-template-columns:1fr;gap:10px}
+.pl-bar-row{display:grid;grid-template-columns:120px 1fr 60px;gap:10px;align-items:center;font-size:12px}
+.pl-bar-row .pbl{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.04em}
+.pl-bar-row .pbt{font-family:var(--mono);font-size:10px;text-align:right;color:var(--text-primary);letter-spacing:.02em}
+.pl-bar{height:18px;background:var(--bg-primary);position:relative;overflow:hidden}
+.pl-bar .fill{position:absolute;left:0;top:0;bottom:0;background:var(--accent-coral);opacity:.2}
+.pl-bar .out{position:absolute;left:0;top:0;bottom:0;background:var(--accent-coral)}
+.pl-bar .lbl{position:absolute;left:8px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.03em;z-index:2}
+
+.pl-dash-hours{display:flex;align-items:flex-end;gap:3px;height:80px;margin-top:12px}
+.pl-dash-hours span{flex:1;background:var(--accent-coral);opacity:.7;min-height:3px;transition:opacity .15s}
+.pl-dash-hours span:hover{opacity:1}
+.pl-dash-hours span.now{background:var(--text-primary);opacity:1}
+.pl-dash-hours-axis{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:.03em;margin-top:4px}
+
+/* live log strip (reused) */
+.pl-live{margin-top:14px;background:#0e0f18;color:#d8d8e0;font-family:var(--mono);font-size:11px;line-height:1.85;padding:14px 18px;max-height:240px;overflow:auto}
+.pl-live h4{color:#8a8f9c;font-size:10px;letter-spacing:.14em;margin:0 0 6px;font-weight:500;text-transform:uppercase}
+.pl-live .ln{display:grid;grid-template-columns:60px 70px 1fr;gap:10px;padding:1px 0}
+.pl-live .ln .ts{color:#6a6f80}
+.pl-live .ln .t{color:#c75c3a}
+.pl-live .ln .t.ok{color:#6b8f5a}
+.pl-live .ln .t.warn{color:#d7a86e}
+.pl-live .ln .t.err{color:#b8443a}
+.pl-live .ln .msg{color:#d8d8e0}
+.pl-live .ln .msg b{color:#fff;font-weight:500}
+.pl-live .ln .msg em{color:#8aa2c4;font-style:normal}
+</style>
+<link rel="stylesheet" href="embed-overrides.css">
+</head>
+<body>
+
+<div class="page">
+
+  <!-- LEFT NAV -->
+  <aside class="nav">
+    <div class="logo">FORGE<span class="dot">.</span></div>
+    <ul>
+      <li><a href="Forge Hi-Fi v2.html">信息聚合</a></li>
+      <li class="on"><a href="Forge Pipeline.html">信息处理</a></li>
+      <li><a href="Forge Knowledge.html">知识库</a></li>
+      <li><a href="Forge API.html">各类接口</a></li>
+    </ul>
+    <div class="sect">Workspace</div>
+    <ul>
+      <li><a href="Forge Bookmarks.html">收藏</a></li>
+      <li><a href="Forge Subscriptions.html">订阅源</a></li>
+    </ul>
+    <div class="foot">FORGE v1.4<br/>2026 · 04 · 18</div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="work">
+
+    <a class="back" href="Forge Hi-Fi v2.html">← 返回首页</a>
+
+    <header class="mast">
+      <div>
+        <h1>信息处理 <span class="sep">·</span> Pipeline</h1>
+        <div class="lede">从 412 个源 · 抓取到成稿的全链路 · 今日已处理 2,847 篇</div>
+      </div>
+      <div class="meta">
+        RUN 8241 &nbsp;·&nbsp; <b>07:14:22</b><br/>
+        <span style="color:var(--accent-green)">● LIVE</span> &nbsp;·&nbsp; 下一轮 <b>07:30</b>
+      </div>
+    </header>
+
+    <!-- VARIANT TABS -->
+    <nav class="variant-bar">
+      <span class="tag">方向</span>
+      <button class="on" data-v="v1"><span class="vnum">01</span>流水线图</button>
+      <button data-v="v2"><span class="vnum">02</span>单事件溯源</button>
+      <button data-v="v3"><span class="vnum">03</span>实时仪表盘</button>
+    </nav>
+
+    <!-- ============ VARIANT 1: Flow ============ -->
+    <section class="variant on" id="v1">
+      <div class="variant-intro">
+        <b>V1 · 流水线可视化</b>
+        5 个阶段横排展开，每个节点显示实时吞吐 / 过滤率 / 耗时；下方是全局日志流。适合「看系统状态」。
+      </div>
+
+      <div class="pl-flow">
+        <div class="pl-node">
+          <span class="n-live"></span>
+          <div class="n-num">STAGE 01</div>
+          <div class="n-name">抓取</div>
+          <div class="n-sub">Fetch · RSS / API / Crawler</div>
+          <div class="n-stat">
+            <b>2,847</b> 篇 / 24h<br/>
+            412 源 · 14 失败<br/>
+            平均 <b>184ms</b>
+          </div>
+          <div class="spark">
+            <span style="height:6px"></span><span style="height:9px"></span><span style="height:5px"></span>
+            <span style="height:11px"></span><span style="height:8px"></span><span style="height:13px"></span>
+            <span style="height:7px"></span><span style="height:10px"></span>
+          </div>
+        </div>
+        <div class="pl-node">
+          <span class="n-live"></span>
+          <div class="n-num">STAGE 02</div>
+          <div class="n-name">去噪</div>
+          <div class="n-sub">Dedupe · Spam · SEO 清洗</div>
+          <div class="n-stat">
+            入 2,847 · 出 <b>1,923</b><br/>
+            过滤率 <b>32.5%</b><br/>
+            重复 612 · 广告 312
+          </div>
+          <div class="spark">
+            <span style="height:8px"></span><span style="height:10px"></span><span style="height:7px"></span>
+            <span style="height:9px"></span><span style="height:11px"></span><span style="height:6px"></span>
+            <span style="height:9px"></span><span style="height:8px"></span>
+          </div>
+        </div>
+        <div class="pl-node">
+          <span class="n-live"></span>
+          <div class="n-num">STAGE 03</div>
+          <div class="n-name">聚类</div>
+          <div class="n-sub">Semantic Cluster · Embedding</div>
+          <div class="n-stat">
+            1,923 篇 → <b>183</b> 簇<br/>
+            平均 <b>10.5</b> 篇/簇<br/>
+            最大簇 47 篇
+          </div>
+          <div class="spark">
+            <span style="height:5px"></span><span style="height:7px"></span><span style="height:9px"></span>
+            <span style="height:6px"></span><span style="height:11px"></span><span style="height:8px"></span>
+            <span style="height:10px"></span><span style="height:7px"></span>
+          </div>
+        </div>
+        <div class="pl-node bad">
+          <span class="n-live"></span>
+          <div class="n-num">STAGE 04</div>
+          <div class="n-name">事件化</div>
+          <div class="n-sub">Event Extraction · LLM</div>
+          <div class="n-stat">
+            183 簇 → <b>47</b> 事件<br/>
+            合并 136 · <span style="color:var(--accent-red)">待审 3</span><br/>
+            重要度均值 <b>5.8</b>
+          </div>
+          <div class="spark">
+            <span style="height:11px"></span><span style="height:9px"></span><span style="height:13px"></span>
+            <span style="height:6px"></span><span style="height:8px"></span><span style="height:10px"></span>
+            <span style="height:7px"></span><span style="height:12px"></span>
+          </div>
+        </div>
+        <div class="pl-node">
+          <span class="n-live"></span>
+          <div class="n-num">STAGE 05</div>
+          <div class="n-name">成稿</div>
+          <div class="n-sub">Summary · Rank · Publish</div>
+          <div class="n-stat">
+            47 事件 → <b>12</b> 为你 + 47 全部<br/>
+            For You 命中 <b>86%</b><br/>
+            发刊 <b>07:00</b>
+          </div>
+          <div class="spark">
+            <span style="height:7px"></span><span style="height:6px"></span><span style="height:8px"></span>
+            <span style="height:9px"></span><span style="height:11px"></span><span style="height:10px"></span>
+            <span style="height:13px"></span><span style="height:12px"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- live log strip -->
+      <div class="pl-live">
+        <h4>实时日志 · RUN 8241 · 07:14:22 → live</h4>
+        <div class="ln"><span class="ts">07:14:22</span><span class="t ok">FETCH</span><span class="msg"><b>arxiv.org/list/cs.CL</b> <em>→ 14 papers, 1 new</em></span></div>
+        <div class="ln"><span class="ts">07:14:21</span><span class="t">CLUSTER</span><span class="msg">事件 <b>#E0287-014</b> 新增 2 篇 · 触发重排</span></div>
+        <div class="ln"><span class="ts">07:14:20</span><span class="t ok">EVENT</span><span class="msg"><b>Claude Opus 4.7 自我验证</b> 重要度 <em>8.4 → 8.6</em> · 源 +1</span></div>
+        <div class="ln"><span class="ts">07:14:18</span><span class="t warn">DEDUPE</span><span class="msg">similar@0.94 <em>tencent.com/news/0417</em> · 已折叠</span></div>
+        <div class="ln"><span class="ts">07:14:17</span><span class="t ok">FETCH</span><span class="msg"><b>36kr.com</b> <em>→ 22 articles, 7 new</em></span></div>
+        <div class="ln"><span class="ts">07:14:15</span><span class="t err">FETCH</span><span class="msg"><b>infoq.cn</b> <em>→ timeout (3s) · retry 2/3</em></span></div>
+        <div class="ln"><span class="ts">07:14:13</span><span class="t">SUMMARY</span><span class="msg">事件 #E0287-007 成稿完成 · 128 词 · 通过</span></div>
+        <div class="ln"><span class="ts">07:14:12</span><span class="t ok">FETCH</span><span class="msg"><b>hacker-news</b> <em>→ 30 items, 11 new</em></span></div>
+        <div class="ln"><span class="ts">07:14:11</span><span class="t">RANK</span><span class="msg">For You 重排 · Top 3 未变化</span></div>
+        <div class="ln"><span class="ts">07:14:08</span><span class="t warn">EVENT</span><span class="msg">簇 <b>#C-089</b> 仅 1 源 · <em>等待 ≥2 源确认</em></span></div>
+      </div>
+    </section>
+
+    <!-- ============ VARIANT 2: Forensics ============ -->
+    <section class="variant" id="v2">
+      <div class="variant-intro">
+        <b>V2 · 单事件溯源</b>
+        点一个事件，右侧展开「这条 Digest 是怎么从 12 篇原文走到你面前的」—— 每一步的决策 + 时间戳 + 源链接都看得见。适合回答「为什么给我推这条」。
+      </div>
+
+      <div class="pl-fr">
+        <!-- LEFT: event list -->
+        <div class="left">
+          <h4>今日事件 · 47 条 · 按重要度</h4>
+          <div class="pl-ev-item on">
+            <div class="ev-cat">模型发布 · 重要度 8.4</div>
+            <h5>Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</h5>
+            <div class="ev-m"><b>12</b> 源 · <b>7</b> 篇原文 · 耗时 <b>14m 22s</b></div>
+          </div>
+          <div class="pl-ev-item">
+            <div class="ev-cat">开源 · 重要度 6.9</div>
+            <h5>vLLM 0.9 发布：吞吐提升 2.1×</h5>
+            <div class="ev-m"><b>6</b> 源 · <b>4</b> 篇原文 · 耗时 <b>8m 10s</b></div>
+          </div>
+          <div class="pl-ev-item">
+            <div class="ev-cat">工具 · 重要度 5.4</div>
+            <h5>Cursor Composer 2 内测：多文件重构</h5>
+            <div class="ev-m"><b>8</b> 源 · <b>5</b> 篇原文 · 耗时 <b>11m 38s</b></div>
+          </div>
+          <div class="pl-ev-item">
+            <div class="ev-cat">融资 · 重要度 5.1</div>
+            <h5>Anthropic 完成 D 轮 45B 融资</h5>
+            <div class="ev-m"><b>23</b> 源 · <b>14</b> 篇原文 · 耗时 <b>22m 04s</b></div>
+          </div>
+          <div class="pl-ev-item">
+            <div class="ev-cat">政策 · 重要度 4.8</div>
+            <h5>欧盟 AI Act 第二阶段生效</h5>
+            <div class="ev-m"><b>11</b> 源 · <b>8</b> 篇原文 · 耗时 <b>15m 50s</b></div>
+          </div>
+          <div class="pl-ev-item">
+            <div class="ev-cat">观点 · 重要度 3.2</div>
+            <h5>Karpathy 长推：LLM 作为操作系统的范式</h5>
+            <div class="ev-m"><b>4</b> 源 · <b>1</b> 篇原文 · 耗时 <b>3m 12s</b></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: forensic detail -->
+        <div class="right">
+          <div class="fr-head">
+            <div class="inum">01<span class="d">.</span></div>
+            <div class="fr-cat">模型发布 · 事件 #E0287-001</div>
+            <h3>Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</h3>
+            <div class="fr-meta">12 源 · 7 篇原文 · 重要度 8.4 · 全链路耗时 <b>14m 22s</b></div>
+          </div>
+
+          <div class="rule">事件形成时间线</div>
+
+          <div class="fr-timeline">
+            <div class="fr-row">
+              <div class="fr-ts">06:58:12</div>
+              <div class="fr-body">
+                <div class="fr-stage">01 · 抓取</div>
+                <h6>首篇命中 — Anthropic 官方博客</h6>
+                <p class="fr-src"><span class="dot">●</span> anthropic.com/research/opus-47 · RSS · 信任度 <b>A</b></p>
+              </div>
+            </div>
+            <div class="fr-row">
+              <div class="fr-ts">07:01:44</div>
+              <div class="fr-body">
+                <div class="fr-stage">01 · 抓取</div>
+                <h6>+ 6 篇跟进 — arXiv / Hacker News / 36Kr</h6>
+                <p class="fr-src">arxiv.org/abs/2604.08712 · news.ycombinator.com · 36kr.com · pingwest.com · infoq.cn · <span style="color:var(--text-muted)">+2 折叠</span></p>
+              </div>
+            </div>
+            <div class="fr-row">
+              <div class="fr-ts">07:03:22</div>
+              <div class="fr-body">
+                <div class="fr-stage">02 · 去噪</div>
+                <h6>跳过 4 条低价值转载</h6>
+                <p>相似度 ≥ 0.92 判定为 SEO 聚合站转载 · <b>保留 7 篇原始</b> · 去重后仍来自 12 个独立源</p>
+              </div>
+            </div>
+            <div class="fr-row">
+              <div class="fr-ts">07:04:08</div>
+              <div class="fr-body">
+                <div class="fr-stage">03 · 聚类</div>
+                <h6>合并为簇 #C-014 · 语义中心：「Opus 4.7 / MLE-Bench / 自我验证」</h6>
+                <p>Embedding 余弦距离中位数 0.18 · 强语义一致 · 作为候选事件入队</p>
+              </div>
+            </div>
+            <div class="fr-row">
+              <div class="fr-ts">07:06:31</div>
+              <div class="fr-body">
+                <div class="fr-stage">04 · 事件化</div>
+                <h6>LLM 抽取：关键实体 · 数字 · 时间</h6>
+                <p>实体: <b>Anthropic</b> · <b>Claude Opus 4.7</b> · <b>MLE-Bench</b>。关键数字: <b>71.4%</b> 通过率 · <b>4.2h</b> 长任务窗口。</p>
+              </div>
+            </div>
+            <div class="fr-row">
+              <div class="fr-ts">07:09:15</div>
+              <div class="fr-body">
+                <div class="fr-stage">04 · 事件化</div>
+                <h6>重要度打分：8.4</h6>
+                <p>权重分解：主体权威 <b>×3.0</b> · 源覆盖 <b>×2.2</b> · 数字可验证 <b>×1.8</b> · 时效新鲜 <b>×1.4</b> = <b>8.4</b></p>
+              </div>
+            </div>
+            <div class="fr-row">
+              <div class="fr-ts">07:11:02</div>
+              <div class="fr-body">
+                <div class="fr-stage">05 · 成稿</div>
+                <h6>你的身份命中：AI 工程师 · LLM · 推理</h6>
+                <p>命中 3/5 兴趣标签 · For You 提权 <b>+0.6</b> → 最终 9.0 · <b>排入 For You Top 1</b></p>
+              </div>
+            </div>
+            <div class="fr-row stage">
+              <div class="fr-ts">07:12:34</div>
+              <div class="fr-body">
+                <div class="fr-stage">✓ 送达</div>
+                <h6>成稿完成 · 128 词 · 推送至 Issue 287</h6>
+                <p class="fr-src">原文链接全部保留 · 可在卡片底部「展开源」查看</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ VARIANT 3: Dashboard ============ -->
+    <section class="variant" id="v3">
+      <div class="variant-intro">
+        <b>V3 · 实时仪表盘</b>
+        SaaS 后台式的数字卡片 + 24 小时活动直方图 + 各阶段吞吐条。今天处理了多少、过滤了多少、命中率如何，一屏看完。
+      </div>
+
+      <div class="pl-dash-grid">
+        <div class="pl-stat">
+          <div class="label">抓取总量 / 24h</div>
+          <div class="big">2,847<span class="u">篇</span></div>
+          <div class="trend">12.4% vs 昨日</div>
+          <div class="spark sp">
+            <span style="height:5px"></span><span style="height:8px"></span><span style="height:6px"></span>
+            <span style="height:11px"></span><span style="height:9px"></span><span style="height:13px"></span>
+          </div>
+        </div>
+        <div class="pl-stat">
+          <div class="label">过滤率 · 去重 + 去广告</div>
+          <div class="big">32.5<span class="u">%</span></div>
+          <div class="trend down">2.1% vs 昨日</div>
+          <div class="spark sp">
+            <span style="height:10px"></span><span style="height:11px"></span><span style="height:9px"></span>
+            <span style="height:12px"></span><span style="height:10px"></span><span style="height:8px"></span>
+          </div>
+        </div>
+        <div class="pl-stat">
+          <div class="label">生成事件数</div>
+          <div class="big">47<span class="u">条</span></div>
+          <div class="trend">8.0% vs 昨日</div>
+          <div class="spark sp">
+            <span style="height:7px"></span><span style="height:9px"></span><span style="height:6px"></span>
+            <span style="height:8px"></span><span style="height:11px"></span><span style="height:13px"></span>
+          </div>
+        </div>
+        <div class="pl-stat">
+          <div class="label">For You 命中率</div>
+          <div class="big">86<span class="u">%</span></div>
+          <div class="trend">4.2% vs 昨日</div>
+          <div class="spark sp">
+            <span style="height:9px"></span><span style="height:8px"></span><span style="height:11px"></span>
+            <span style="height:10px"></span><span style="height:12px"></span><span style="height:13px"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="pl-dash-chart">
+        <h4>各阶段吞吐与转化</h4>
+        <div class="sub">入 → 出 / 百分比 · 近 24 小时</div>
+        <div class="pl-bars">
+          <div class="pl-bar-row">
+            <div class="pbl">01 抓取</div>
+            <div class="pl-bar"><div class="out" style="width:100%"></div><div class="lbl" style="color:#fff">2,847 篇</div></div>
+            <div class="pbt">100%</div>
+          </div>
+          <div class="pl-bar-row">
+            <div class="pbl">02 去噪</div>
+            <div class="pl-bar"><div class="out" style="width:67.5%"></div><div class="lbl" style="color:#fff">1,923 篇</div></div>
+            <div class="pbt">67.5%</div>
+          </div>
+          <div class="pl-bar-row">
+            <div class="pbl">03 聚类</div>
+            <div class="pl-bar"><div class="out" style="width:63.2%"></div><div class="lbl" style="color:#fff">1,800 篇 / 183 簇</div></div>
+            <div class="pbt">63.2%</div>
+          </div>
+          <div class="pl-bar-row">
+            <div class="pbl">04 事件化</div>
+            <div class="pl-bar"><div class="out" style="width:1.65%"></div><div class="lbl">47 事件</div></div>
+            <div class="pbt">1.65%</div>
+          </div>
+          <div class="pl-bar-row">
+            <div class="pbl">05 For You</div>
+            <div class="pl-bar"><div class="out" style="width:0.42%"></div><div class="lbl">12 条</div></div>
+            <div class="pbt">0.42%</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pl-dash-chart">
+        <h4>24 小时活动</h4>
+        <div class="sub">每小时抓取数 · 当前 07:00-07:59</div>
+        <div class="pl-dash-hours" id="hoursChart"></div>
+        <div class="pl-dash-hours-axis">
+          <span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span><span>24</span>
+        </div>
+      </div>
+
+      <div class="pl-live" style="margin-top:14px">
+        <h4>异常 · 最近 6 条</h4>
+        <div class="ln"><span class="ts">07:14:15</span><span class="t err">FETCH</span><span class="msg"><b>infoq.cn</b> <em>→ timeout, retry 2/3</em></span></div>
+        <div class="ln"><span class="ts">07:09:48</span><span class="t warn">DEDUPE</span><span class="msg">tencent news 重复率 0.94 · 已自动折叠</span></div>
+        <div class="ln"><span class="ts">06:58:02</span><span class="t warn">EVENT</span><span class="msg">簇 #C-089 仅 1 源 · 等待 ≥2 源确认</span></div>
+        <div class="ln"><span class="ts">06:42:33</span><span class="t err">FETCH</span><span class="msg"><b>weibo API</b> <em>→ 429 rate limit · 已降速</em></span></div>
+        <div class="ln"><span class="ts">05:18:00</span><span class="t warn">CLUSTER</span><span class="msg">大簇 #C-007 达 47 篇 · 已触发子聚类</span></div>
+        <div class="ln"><span class="ts">04:02:11</span><span class="t err">EVENT</span><span class="msg">LLM <em>timeout(30s)</em> · 已回退至规则抽取</span></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+// variant tabs
+document.querySelectorAll('.variant-bar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.variant-bar button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.variant').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.v).classList.add('on');
+    try{localStorage.setItem('forge_pipeline_v', b.dataset.v)}catch(e){}
+  });
+});
+try{const v=localStorage.getItem('forge_pipeline_v');if(v){const btn=document.querySelector(`.variant-bar button[data-v="${v}"]`);if(btn)btn.click()}}catch(e){}
+
+// V2 event item selection
+document.querySelectorAll('.pl-ev-item').forEach(i=>{
+  i.addEventListener('click', ()=>{
+    document.querySelectorAll('.pl-ev-item').forEach(x=>x.classList.remove('on'));
+    i.classList.add('on');
+  });
+});
+
+// V3 24h hours chart
+const hours = [
+  4,3,3,2,2,3, 6,12,18,22,20,19, 23,24,21,18,16,14, 11,9,8,6,5,4
+];
+const hc = document.getElementById('hoursChart');
+const maxH = Math.max(...hours);
+hours.forEach((h,i)=>{
+  const s = document.createElement('span');
+  s.style.height = (h/maxH*100) + '%';
+  if(i===7) s.classList.add('now');
+  s.title = `${String(i).padStart(2,'0')}:00 · ${h*118}`;
+  hc.appendChild(s);
+});
+</script>
+</body>
+</html>

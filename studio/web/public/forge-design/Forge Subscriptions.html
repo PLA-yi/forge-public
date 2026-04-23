@@ -1,0 +1,589 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 订阅源</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forge-shared.css">
+<style>
+/* ============ SUBSCRIPTIONS ============ */
+
+/* V1 — mixing console (trust / noise / mute) */
+.sub-group{background:var(--bg-surface);border:1px solid var(--line-soft);margin-bottom:14px}
+.sub-group h4{margin:0;font-family:var(--serif);font-weight:700;font-size:15px;letter-spacing:.3px;padding:12px 18px;border-bottom:1.5px solid var(--line-strong);display:flex;justify-content:space-between;align-items:center;background:var(--bg-primary)}
+.sub-group h4 .gcnt{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;font-weight:500}
+
+.sub-row{display:grid;grid-template-columns:40px 1fr 160px 180px 80px 60px;gap:16px;align-items:center;padding:12px 18px;border-bottom:1px dotted var(--line-soft)}
+.sub-row:last-child{border-bottom:0}
+.sub-row:hover{background:var(--bg-primary)}
+.sub-row .fav{width:26px;height:26px;border-radius:4px;background:var(--accent-coral-wash);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;font-size:13px;color:var(--accent-coral);letter-spacing:0}
+.sub-row .fav.dark{background:var(--text-primary);color:#fff}
+.sub-row .fav.green{background:#e3eddd;color:var(--accent-green)}
+.sub-row .fav.gold{background:#f4e9d5;color:var(--accent-gold)}
+.sub-row .s-info h5{font-family:var(--serif);font-weight:700;font-size:13px;margin:0 0 2px;line-height:1.35}
+.sub-row .s-info .murl{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em}
+.sub-row .s-info .murl b{color:var(--text-primary);font-weight:500}
+
+/* weight slider */
+.sub-w{position:relative}
+.sub-w .wlabel{font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;display:flex;justify-content:space-between;margin-bottom:4px}
+.sub-w .wlabel b{color:var(--text-primary);font-weight:600}
+.sub-w .wtrack{height:4px;background:var(--line-soft);position:relative}
+.sub-w .wfill{position:absolute;top:0;left:0;bottom:0;background:var(--accent-coral)}
+.sub-w .wknob{position:absolute;top:50%;width:10px;height:10px;background:var(--accent-coral);transform:translate(-50%,-50%);cursor:ew-resize;box-shadow:0 0 0 2px var(--bg-surface)}
+
+/* noise EQ: coral -> gold -> text-muted indicates too-much noise */
+.sub-w.noise .wfill{background:var(--accent-gold)}
+.sub-w.noise .wknob{background:var(--accent-gold)}
+.sub-w.noise.high .wfill,.sub-w.noise.high .wknob{background:var(--accent-red)}
+
+/* hit */
+.sub-row .hit{font-family:var(--mono);font-size:10px;color:var(--text-primary);letter-spacing:.03em;text-align:right}
+.sub-row .hit b{display:block;font-family:var(--serif);font-style:italic;font-weight:900;font-size:18px;line-height:1;color:var(--text-primary)}
+.sub-row .hit .pct{color:var(--accent-coral);font-family:var(--mono);font-size:10px}
+
+.sub-row .st{display:flex;gap:4px;justify-content:flex-end}
+.sub-row .st button{background:none;border:1px solid var(--line-soft);font-size:10px;padding:4px 6px;font-family:var(--mono);letter-spacing:.04em;color:var(--text-muted);text-transform:uppercase}
+.sub-row .st button:hover{border-color:var(--accent-coral);color:var(--accent-coral)}
+.sub-row .st button.mute.on{background:var(--text-primary);color:#fff;border-color:var(--text-primary)}
+
+.sub-row.muted{opacity:.48}
+.sub-row.muted .fav{filter:grayscale(1)}
+
+/* header row */
+.sub-head{display:grid;grid-template-columns:40px 1fr 160px 180px 80px 60px;gap:16px;padding:10px 18px;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.12em;text-transform:uppercase;border-bottom:1px dotted var(--line-soft);background:var(--bg-surface)}
+.sub-head .right{text-align:right}
+
+/* V2 — Equalizer view */
+.eq-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:10px}
+.eq-card{background:var(--bg-surface);border:1px solid var(--line-soft);padding:18px 20px;position:relative}
+.eq-card .eq-head{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.eq-card .fav{width:32px;height:32px;border-radius:4px;background:var(--accent-coral-wash);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;font-size:15px;color:var(--accent-coral)}
+.eq-card .fav.dark{background:var(--text-primary);color:#fff}
+.eq-card h5{flex:1;font-family:var(--serif);font-weight:700;font-size:13px;margin:0;line-height:1.3}
+.eq-card h5 small{display:block;font-family:var(--mono);font-weight:400;font-size:10px;color:var(--text-muted);margin-top:2px;letter-spacing:.02em}
+
+.eq-bars{display:flex;align-items:flex-end;gap:8px;height:120px;margin:12px 0 10px;padding:10px 6px;background:var(--bg-primary);border:1px solid var(--line-soft)}
+.eq-bars .ebar{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:.03em;text-transform:uppercase}
+.eq-bars .ebar .col{flex:1;width:14px;background:var(--line-soft);position:relative;align-self:stretch}
+.eq-bars .ebar .col .vol{position:absolute;left:0;right:0;bottom:0;background:var(--accent-coral)}
+.eq-bars .ebar.warn .col .vol{background:var(--accent-gold)}
+.eq-bars .ebar.bad .col .vol{background:var(--accent-red)}
+.eq-bars .ebar .val{font-family:var(--serif);font-style:italic;font-weight:900;font-size:14px;color:var(--text-primary);margin-top:3px}
+
+.eq-foot{display:flex;justify-content:space-between;align-items:center;padding-top:10px;border-top:1px dashed var(--line-soft)}
+.eq-foot .state{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.eq-foot .state.warn{color:var(--accent-gold)}
+.eq-foot .state.bad{color:var(--accent-red)}
+.eq-foot .actions{display:flex;gap:4px}
+.eq-foot .actions button{background:none;border:1px solid var(--line-soft);font-size:10px;padding:3px 7px;font-family:var(--mono);letter-spacing:.04em;color:var(--text-muted);text-transform:uppercase;cursor:pointer}
+.eq-foot .actions button:hover{border-color:var(--accent-coral);color:var(--accent-coral)}
+
+/* V3 — add/import flow */
+.add-sub-shell{display:grid;grid-template-columns:1fr 320px;gap:28px;margin-top:8px}
+.add-input-row{display:flex;gap:8px;margin-bottom:14px}
+.add-input-row input{flex:1;font-family:var(--mono);font-size:13px;padding:12px 14px;border:1.5px solid var(--line-strong);background:var(--bg-surface);color:var(--text-primary);letter-spacing:.03em}
+.add-input-row input:focus{outline:0;border-color:var(--accent-coral)}
+
+.detect-card{background:var(--bg-surface);border:1.5px solid var(--accent-coral);padding:20px 24px;margin-top:10px}
+.detect-card .dc-cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.14em;text-transform:uppercase}
+.detect-card h4{font-family:var(--serif);font-weight:900;font-size:18px;margin:4px 0 8px;line-height:1.3}
+.detect-card .dc-url{font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:.02em;margin-bottom:14px}
+.detect-card .dc-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:12px 0;border-top:1px dashed var(--line-soft);border-bottom:1px dashed var(--line-soft);margin-bottom:14px}
+.detect-card .dc-stats .st{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase}
+.detect-card .dc-stats .st b{display:block;font-family:var(--serif);font-style:italic;font-weight:900;font-size:22px;color:var(--text-primary);letter-spacing:0;margin-top:2px}
+.detect-card .dc-sample{font-family:var(--serif);font-size:13px;line-height:1.7}
+.detect-card .dc-sample .sm{padding:6px 0;border-bottom:1px dotted var(--line-soft)}
+.detect-card .dc-sample .sm:last-child{border-bottom:0}
+.detect-card .dc-sample .sm .t{font-family:var(--mono);font-size:10px;color:var(--text-muted);margin-right:8px;letter-spacing:.02em}
+
+.dc-assign{display:flex;gap:6px;flex-wrap:wrap;margin-top:14px}
+.dc-footer{display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:14px;border-top:1px solid var(--line-soft)}
+
+.suggest-col h4{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px;font-weight:500}
+.suggest-item{background:var(--bg-surface);border:1px solid var(--line-soft);padding:12px 14px;margin-bottom:8px;cursor:pointer;transition:all .15s}
+.suggest-item:hover{border-color:var(--accent-coral);transform:translateX(-2px)}
+.suggest-item .cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.08em;text-transform:uppercase}
+.suggest-item h6{font-family:var(--serif);font-weight:700;font-size:13px;margin:2px 0 4px;line-height:1.3}
+.suggest-item p{margin:0;font-size:11px;color:var(--text-muted);line-height:1.5}
+.suggest-item .reason{font-family:var(--mono);font-size:10px;color:var(--accent-gold);letter-spacing:.02em;margin-top:4px}
+
+.import-box{background:var(--bg-primary);border:1px dashed var(--line-strong);padding:16px 18px;margin-top:18px}
+.import-box h5{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 6px;color:var(--text-muted);font-weight:500}
+.import-box .ib{display:flex;gap:8px;flex-wrap:wrap}
+</style>
+<link rel="stylesheet" href="embed-overrides.css">
+</head>
+<body>
+
+<div class="page">
+
+  <aside class="nav">
+    <div class="logo">FORGE<span class="dot">.</span></div>
+    <ul>
+      <li><a href="Forge Hi-Fi v2.html">信息聚合</a></li>
+      <li><a href="Forge Pipeline.html">信息处理</a></li>
+      <li><a href="Forge Knowledge.html">知识库</a></li>
+      <li><a href="Forge API.html">各类接口</a></li>
+    </ul>
+    <div class="sect">Workspace</div>
+    <ul>
+      <li><a href="Forge Bookmarks.html">收藏</a></li>
+      <li class="on"><a href="Forge Subscriptions.html">订阅源</a></li>
+    </ul>
+    <div class="foot">FORGE v1.4<br/>2026 · 04 · 18</div>
+  </aside>
+
+  <main class="work">
+    <a class="back" href="Forge Hi-Fi v2.html">← 返回首页</a>
+
+    <header class="mast">
+      <div>
+        <h1>订阅源 <span class="sep">·</span> Sources</h1>
+        <div class="lede">412 个源 · 分 5 组 · 今日贡献 2,847 篇 / 命中 47 事件</div>
+      </div>
+      <div class="meta">
+        活跃 <b>398</b> &nbsp;·&nbsp; 静音 <b>14</b><br/>
+        失败 <b style="color:var(--accent-red)">3</b> · 上次同步 <b>07:14</b>
+      </div>
+    </header>
+
+    <nav class="variant-bar">
+      <span class="tag">方向</span>
+      <button class="on" data-v="v1"><span class="vnum">01</span>调音台列表</button>
+      <button data-v="v2"><span class="vnum">02</span>EQ 均衡器</button>
+      <button data-v="v3"><span class="vnum">03</span>添加 & 导入</button>
+    </nav>
+
+    <!-- ============ V1 ============ -->
+    <section class="variant on" id="v1">
+      <div class="variant-intro">
+        <b>V1 · 调音台 · 信任度 & 噪声调节</b>
+        按分类分组；每一行：源 · 信任度拉杆（影响排序）· 噪声拉杆（最近太吵可降权）· 命中率 · 静音开关。像 DJ 调台。
+      </div>
+
+      <div class="sub-group">
+        <h4>模型实验室 · 官方 <span class="gcnt">14 个源 · 今日 312 篇</span></h4>
+        <div class="sub-head">
+          <span></span><span>源</span><span>信任度</span><span>噪声</span><span class="right">今日命中</span><span class="right">操作</span>
+        </div>
+
+        <div class="sub-row">
+          <div class="fav dark">A</div>
+          <div class="s-info"><h5>Anthropic Blog</h5><div class="murl"><b>anthropic.com</b> · RSS · 信任 A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.4×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:85%"></div><div class="wknob" style="left:85%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>低</b></div>
+            <div class="wtrack"><div class="wfill" style="width:20%"></div><div class="wknob" style="left:20%"></div></div>
+          </div>
+          <div class="hit"><b>3</b><span class="pct">100%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+
+        <div class="sub-row">
+          <div class="fav dark">O</div>
+          <div class="s-info"><h5>OpenAI · Research</h5><div class="murl"><b>openai.com/research</b> · RSS · 信任 A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.4×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:85%"></div><div class="wknob" style="left:85%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>低</b></div>
+            <div class="wtrack"><div class="wfill" style="width:18%"></div><div class="wknob" style="left:18%"></div></div>
+          </div>
+          <div class="hit"><b>2</b><span class="pct">88%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+
+        <div class="sub-row">
+          <div class="fav dark">G</div>
+          <div class="s-info"><h5>Google DeepMind</h5><div class="murl"><b>deepmind.google</b> · RSS · 信任 A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.3×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:80%"></div><div class="wknob" style="left:80%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>低</b></div>
+            <div class="wtrack"><div class="wfill" style="width:22%"></div><div class="wknob" style="left:22%"></div></div>
+          </div>
+          <div class="hit"><b>1</b><span class="pct">72%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+      </div>
+
+      <div class="sub-group">
+        <h4>研究论文 <span class="gcnt">48 个源 · 今日 612 篇</span></h4>
+        <div class="sub-row">
+          <div class="fav gold">ar</div>
+          <div class="s-info"><h5>arXiv · cs.CL</h5><div class="murl"><b>arxiv.org/list/cs.CL</b> · RSS · 信任 A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.2×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:75%"></div><div class="wknob" style="left:75%"></div></div>
+          </div>
+          <div class="sub-w noise high">
+            <div class="wlabel"><span>噪声</span><b style="color:var(--accent-red)">偏高</b></div>
+            <div class="wtrack"><div class="wfill" style="width:68%"></div><div class="wknob" style="left:68%"></div></div>
+          </div>
+          <div class="hit"><b>4</b><span class="pct">12%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+
+        <div class="sub-row">
+          <div class="fav gold">ar</div>
+          <div class="s-info"><h5>arXiv · cs.LG</h5><div class="murl"><b>arxiv.org/list/cs.LG</b> · RSS · 信任 A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.1×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:65%"></div><div class="wknob" style="left:65%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>中</b></div>
+            <div class="wtrack"><div class="wfill" style="width:50%"></div><div class="wknob" style="left:50%"></div></div>
+          </div>
+          <div class="hit"><b>3</b><span class="pct">9%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+      </div>
+
+      <div class="sub-group">
+        <h4>媒体 & 快讯 <span class="gcnt">128 个源 · 今日 1,214 篇</span></h4>
+        <div class="sub-row">
+          <div class="fav">36</div>
+          <div class="s-info"><h5>36Kr · AI 频道</h5><div class="murl"><b>36kr.com/tag/ai</b> · RSS · 信任 B 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>0.9×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:55%"></div><div class="wknob" style="left:55%"></div></div>
+          </div>
+          <div class="sub-w noise high">
+            <div class="wlabel"><span>噪声</span><b style="color:var(--accent-red)">偏高</b></div>
+            <div class="wtrack"><div class="wfill" style="width:72%"></div><div class="wknob" style="left:72%"></div></div>
+          </div>
+          <div class="hit"><b>6</b><span class="pct">14%</span></div>
+          <div class="st"><button>⋯</button><button class="mute on">静音</button></div>
+        </div>
+
+        <div class="sub-row muted">
+          <div class="fav">T</div>
+          <div class="s-info"><h5>Tencent News · AI</h5><div class="murl"><b>news.qq.com/tag/ai</b> · RSS · <span style="color:var(--accent-red)">已静音 · 重复率 72%</span></div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>0.5×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:28%"></div><div class="wknob" style="left:28%"></div></div>
+          </div>
+          <div class="sub-w noise high">
+            <div class="wlabel"><span>噪声</span><b style="color:var(--accent-red)">极高</b></div>
+            <div class="wtrack"><div class="wfill" style="width:92%"></div><div class="wknob" style="left:92%"></div></div>
+          </div>
+          <div class="hit"><b>0</b><span class="pct">3%</span></div>
+          <div class="st"><button>⋯</button><button class="mute on">已静音</button></div>
+        </div>
+
+        <div class="sub-row">
+          <div class="fav green">HN</div>
+          <div class="s-info"><h5>Hacker News</h5><div class="murl"><b>news.ycombinator.com</b> · API · 信任 A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.1×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:68%"></div><div class="wknob" style="left:68%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>中</b></div>
+            <div class="wtrack"><div class="wfill" style="width:45%"></div><div class="wknob" style="left:45%"></div></div>
+          </div>
+          <div class="hit"><b>8</b><span class="pct">22%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+      </div>
+
+      <div class="sub-group">
+        <h4>个人声音 · Twitter / Blog <span class="gcnt">94 个源 · 今日 488 篇</span></h4>
+        <div class="sub-row">
+          <div class="fav green">K</div>
+          <div class="s-info"><h5>Andrej Karpathy</h5><div class="murl"><b>twitter.com/karpathy</b> · 信任 A 级 · <span style="color:var(--accent-gold)">精选</span></div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.5×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:92%"></div><div class="wknob" style="left:92%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>低</b></div>
+            <div class="wtrack"><div class="wfill" style="width:15%"></div><div class="wknob" style="left:15%"></div></div>
+          </div>
+          <div class="hit"><b>2</b><span class="pct">80%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+
+        <div class="sub-row">
+          <div class="fav">S</div>
+          <div class="s-info"><h5>Sam Altman</h5><div class="murl"><b>twitter.com/sama</b> · 信任 B 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>0.8×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:48%"></div><div class="wknob" style="left:48%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>中</b></div>
+            <div class="wtrack"><div class="wfill" style="width:55%"></div><div class="wknob" style="left:55%"></div></div>
+          </div>
+          <div class="hit"><b>0</b><span class="pct">21%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+      </div>
+
+      <div class="sub-group">
+        <h4>开源社区 · Github / Changelog <span class="gcnt">128 个源 · 今日 221 篇</span></h4>
+        <div class="sub-row">
+          <div class="fav green">V</div>
+          <div class="s-info"><h5>vllm-project / vllm</h5><div class="murl"><b>github.com/vllm-project/vllm/releases</b> · Atom · A 级</div></div>
+          <div class="sub-w">
+            <div class="wlabel"><span>权重</span><b>1.3×</b></div>
+            <div class="wtrack"><div class="wfill" style="width:80%"></div><div class="wknob" style="left:80%"></div></div>
+          </div>
+          <div class="sub-w noise">
+            <div class="wlabel"><span>噪声</span><b>低</b></div>
+            <div class="wtrack"><div class="wfill" style="width:12%"></div><div class="wknob" style="left:12%"></div></div>
+          </div>
+          <div class="hit"><b>1</b><span class="pct">100%</span></div>
+          <div class="st"><button>⋯</button><button class="mute">静音</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ V2: EQ ============ -->
+    <section class="variant" id="v2">
+      <div class="variant-intro">
+        <b>V2 · EQ 均衡器 · 看单源「声谱」</b>
+        每个源是一张小卡，像音频 EQ 一样显示 5 个维度的「音量」：产出 · 原创 · 相关度 · 重复率 · 命中率。用颜色直接传达「这个源最近状态好不好」。
+      </div>
+
+      <div class="eq-grid">
+        <!-- good source -->
+        <div class="eq-card">
+          <div class="eq-head">
+            <div class="fav dark">A</div>
+            <h5>Anthropic Blog<small>anthropic.com · 14 篇/30天</small></h5>
+          </div>
+          <div class="eq-bars">
+            <div class="ebar"><div class="col"><div class="vol" style="height:45%"></div></div><span>产出</span><span class="val">低</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:96%"></div></div><span>原创</span><span class="val">极高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:88%"></div></div><span>相关</span><span class="val">高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:12%"></div></div><span>重复</span><span class="val">低</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:100%"></div></div><span>命中</span><span class="val">100%</span></div>
+          </div>
+          <div class="eq-foot"><span class="state" style="color:var(--accent-green)">● 健康</span><div class="actions"><button>权重</button><button>详情</button></div></div>
+        </div>
+
+        <!-- karpathy -->
+        <div class="eq-card">
+          <div class="eq-head">
+            <div class="fav">K</div>
+            <h5>Andrej Karpathy<small>twitter · 42 条/30天</small></h5>
+          </div>
+          <div class="eq-bars">
+            <div class="ebar"><div class="col"><div class="vol" style="height:60%"></div></div><span>产出</span><span class="val">中</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:90%"></div></div><span>原创</span><span class="val">极高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:82%"></div></div><span>相关</span><span class="val">高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:8%"></div></div><span>重复</span><span class="val">极低</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:80%"></div></div><span>命中</span><span class="val">80%</span></div>
+          </div>
+          <div class="eq-foot"><span class="state" style="color:var(--accent-green)">● 精选</span><div class="actions"><button>权重</button><button>详情</button></div></div>
+        </div>
+
+        <!-- arxiv -->
+        <div class="eq-card">
+          <div class="eq-head">
+            <div class="fav gold">ar</div>
+            <h5>arXiv · cs.CL<small>arxiv.org · 1,842 篇/30天</small></h5>
+          </div>
+          <div class="eq-bars">
+            <div class="ebar bad"><div class="col"><div class="vol" style="height:98%"></div></div><span>产出</span><span class="val">过量</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:85%"></div></div><span>原创</span><span class="val">高</span></div>
+            <div class="ebar warn"><div class="col"><div class="vol" style="height:42%"></div></div><span>相关</span><span class="val">低</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:22%"></div></div><span>重复</span><span class="val">中</span></div>
+            <div class="ebar warn"><div class="col"><div class="vol" style="height:12%"></div></div><span>命中</span><span class="val">12%</span></div>
+          </div>
+          <div class="eq-foot"><span class="state warn">⚠ 信噪比偏低</span><div class="actions"><button>自动降权</button></div></div>
+        </div>
+
+        <!-- tencent muted -->
+        <div class="eq-card" style="opacity:.55">
+          <div class="eq-head">
+            <div class="fav">T</div>
+            <h5>Tencent News · AI<small>news.qq.com · 已静音</small></h5>
+          </div>
+          <div class="eq-bars">
+            <div class="ebar warn"><div class="col"><div class="vol" style="height:80%"></div></div><span>产出</span><span class="val">高</span></div>
+            <div class="ebar bad"><div class="col"><div class="vol" style="height:12%"></div></div><span>原创</span><span class="val">极低</span></div>
+            <div class="ebar warn"><div class="col"><div class="vol" style="height:38%"></div></div><span>相关</span><span class="val">低</span></div>
+            <div class="ebar bad"><div class="col"><div class="vol" style="height:94%"></div></div><span>重复</span><span class="val">极高</span></div>
+            <div class="ebar bad"><div class="col"><div class="vol" style="height:3%"></div></div><span>命中</span><span class="val">3%</span></div>
+          </div>
+          <div class="eq-foot"><span class="state bad">● 已静音</span><div class="actions"><button>取消静音</button><button>移除</button></div></div>
+        </div>
+
+        <!-- HN -->
+        <div class="eq-card">
+          <div class="eq-head">
+            <div class="fav green">HN</div>
+            <h5>Hacker News<small>ycombinator · 922 条/30天</small></h5>
+          </div>
+          <div class="eq-bars">
+            <div class="ebar"><div class="col"><div class="vol" style="height:78%"></div></div><span>产出</span><span class="val">高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:55%"></div></div><span>原创</span><span class="val">中</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:72%"></div></div><span>相关</span><span class="val">高</span></div>
+            <div class="ebar warn"><div class="col"><div class="vol" style="height:38%"></div></div><span>重复</span><span class="val">中</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:22%"></div></div><span>命中</span><span class="val">22%</span></div>
+          </div>
+          <div class="eq-foot"><span class="state" style="color:var(--accent-green)">● 健康</span><div class="actions"><button>权重</button><button>详情</button></div></div>
+        </div>
+
+        <!-- vllm -->
+        <div class="eq-card">
+          <div class="eq-head">
+            <div class="fav green">V</div>
+            <h5>vllm-project / vllm<small>github · 3 release/30天</small></h5>
+          </div>
+          <div class="eq-bars">
+            <div class="ebar"><div class="col"><div class="vol" style="height:12%"></div></div><span>产出</span><span class="val">低</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:100%"></div></div><span>原创</span><span class="val">极高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:92%"></div></div><span>相关</span><span class="val">极高</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:5%"></div></div><span>重复</span><span class="val">极低</span></div>
+            <div class="ebar"><div class="col"><div class="vol" style="height:100%"></div></div><span>命中</span><span class="val">100%</span></div>
+          </div>
+          <div class="eq-foot"><span class="state" style="color:var(--accent-green)">● 精选</span><div class="actions"><button>权重</button><button>详情</button></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ V3: Add / Import ============ -->
+    <section class="variant" id="v3">
+      <div class="variant-intro">
+        <b>V3 · 添加 & 导入</b>
+        粘贴 URL 自动探测，显示该源近 30 天的产出、原创率、采样 3 条最新，再决定是否加入。右侧是系统推荐（基于我的收藏）。底部支持 OPML / CSV / 微信公众号批量导入。
+      </div>
+
+      <div class="add-sub-shell">
+        <div>
+          <div class="add-input-row">
+            <input value="https://magazine.sebastianraschka.com" />
+            <button class="btn pri">探测</button>
+          </div>
+
+          <div class="detect-card">
+            <div class="dc-cat">✓ 已识别 · Substack RSS</div>
+            <h4>Sebastian Raschka · Ahead of AI</h4>
+            <div class="dc-url">magazine.sebastianraschka.com/feed · 更新周期 1 篇/周</div>
+
+            <div class="dc-stats">
+              <div class="st">近30天<b>4<span style="font-family:var(--sans);font-size:11px;font-weight:500;color:var(--text-muted);margin-left:3px">篇</span></b></div>
+              <div class="st">原创率<b>100<span style="font-family:var(--sans);font-size:11px;font-weight:500;color:var(--text-muted);margin-left:3px">%</span></b></div>
+              <div class="st">平均字数<b>3.2k</b></div>
+              <div class="st">建议信任<b style="color:var(--accent-coral)">A 级</b></div>
+            </div>
+
+            <div class="dc-sample">
+              <div class="sm"><span class="t">04·12</span>Understanding Reasoning LLMs — part III: training-time compute</div>
+              <div class="sm"><span class="t">04·05</span>Transformer vs SSM — practical takeaways after 2 years</div>
+              <div class="sm"><span class="t">03·29</span>Building Agents with Small, Specialized LLMs</div>
+            </div>
+
+            <div class="rule" style="margin:14px 0 10px">分配到分组</div>
+            <div class="dc-assign">
+              <span class="chip">模型实验室</span>
+              <span class="chip">研究论文</span>
+              <span class="chip">媒体 & 快讯</span>
+              <span class="chip on">个人声音</span>
+              <span class="chip">开源社区</span>
+              <span class="chip dark">＋ 新建分组</span>
+            </div>
+
+            <div class="dc-footer">
+              <span style="font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.04em">与你的兴趣「LLM · 推理 · 评测」匹配 <b style="color:var(--accent-coral)">92%</b></span>
+              <div style="display:flex;gap:8px">
+                <button class="btn ghost">取消</button>
+                <button class="btn pri">加入订阅</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="import-box">
+            <h5>批量导入</h5>
+            <div class="ib">
+              <button class="btn sm">OPML 文件</button>
+              <button class="btn sm">Feedly 导入</button>
+              <button class="btn sm">Inoreader 导入</button>
+              <button class="btn sm">CSV</button>
+              <button class="btn sm">微信公众号列表</button>
+              <button class="btn sm">Twitter 关注列表</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- suggestions -->
+        <aside class="suggest-col">
+          <h4>系统推荐 · 基于你的剪报</h4>
+          <div class="suggest-item">
+            <div class="cat">论文博客</div>
+            <h6>Lilian Weng · Log</h6>
+            <p>lilianweng.github.io · 前 OpenAI 研究员技术博客</p>
+            <div class="reason">× 主题 A「Agent 自我验证」相关</div>
+          </div>
+          <div class="suggest-item">
+            <div class="cat">开源</div>
+            <h6>sgl-project / sglang</h6>
+            <p>github · 结构化输出推理框架</p>
+            <div class="reason">× 主题 C「开源推理栈」相关</div>
+          </div>
+          <div class="suggest-item">
+            <div class="cat">Substack</div>
+            <h6>Ethan Mollick · Useful AI</h6>
+            <p>oneusefulthing.org · 工具落地视角</p>
+            <div class="reason">× 主题 D「编程 Agent」相关</div>
+          </div>
+          <div class="suggest-item">
+            <div class="cat">政策</div>
+            <h6>AI Act Watch</h6>
+            <p>aiactwatch.eu · 欧盟监管动态</p>
+            <div class="reason">× 主题 E「AI 监管」相关</div>
+          </div>
+          <div class="suggest-item">
+            <div class="cat">周刊</div>
+            <h6>Ben's Bites · Technical</h6>
+            <p>bensbites.com/tech · 精选日更</p>
+            <div class="reason">覆盖你 3 个兴趣标签</div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.variant-bar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.variant-bar button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.variant').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.v).classList.add('on');
+    try{localStorage.setItem('forge_sub_v', b.dataset.v)}catch(e){}
+  });
+});
+try{const v=localStorage.getItem('forge_sub_v');if(v){const btn=document.querySelector(`.variant-bar button[data-v="${v}"]`);if(btn)btn.click()}}catch(e){}
+
+document.querySelectorAll('.sub-row .st .mute').forEach(b=>{
+  b.addEventListener('click',()=>{
+    b.classList.toggle('on');
+    const row=b.closest('.sub-row');
+    if(b.classList.contains('on')){row.classList.add('muted');b.textContent='已静音'}
+    else{row.classList.remove('muted');b.textContent='静音'}
+  });
+});
+document.querySelectorAll('.dc-assign .chip').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.dc-assign .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>

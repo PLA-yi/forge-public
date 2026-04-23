@@ -1,0 +1,246 @@
+services:
+  postgres:
+    restart: unless-stopped
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: mine
+      POSTGRES_PASSWORD: mine
+      POSTGRES_DB: mine
+      TZ: Asia/Shanghai
+      PGTZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mine"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    restart: unless-stopped
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mine-api:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    build: .
+    command: uvicorn mine.main:app --host 0.0.0.0 --port 8000 --reload
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c 'import urllib.request,sys; sys.exit(0 if urllib.request.urlopen("http://localhost:8000/health",timeout=5).status==200 else 1)'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - ./src:/app/src
+      - ./.env:/app/.env
+      - ./docker-compose.yml:/app/docker-compose.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_URL: postgresql+asyncpg://mine:mine@postgres:5432/mine
+      DATABASE_URL_SYNC: postgresql+psycopg2://mine:mine@postgres:5432/mine
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mine-scheduler:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    build: .
+    command: celery -A mine.celery_app:celery beat --loglevel=info
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c 'import redis,time,sys; r=redis.Redis.from_url("redis://redis:6379/0"); hb=r.get("mine:scheduler:heartbeat"); sys.exit(0 if hb and int(time.time())-int(hb)<180 else 1)'
+      interval: 60s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    volumes:
+      - ./src:/app/src
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_URL_SYNC: postgresql+psycopg2://mine:mine@postgres:5432/mine
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  mine-worker:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    build: .
+    command: celery -A mine.celery_app:celery worker --loglevel=info --concurrency=2
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A mine.celery_app:celery inspect ping --timeout 10 2>/dev/null | grep -q pong
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_URL_SYNC: postgresql+psycopg2://mine:mine@postgres:5432/mine
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://aihubmix.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gemini-3.1-pro-preview-search}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
+      PROXY_URLS: ${PROXY_URLS:-}
+      PROXY_API_URL: ${PROXY_API_URL:-}
+      PROXY_API_REFRESH_SECONDS: ${PROXY_API_REFRESH_SECONDS:-60}
+      PROXY_API_PROTOCOL: ${PROXY_API_PROTOCOL:-http}
+      RATE_LIMIT_REQUESTS: ${RATE_LIMIT_REQUESTS:-5}
+      RATE_LIMIT_WINDOW: ${RATE_LIMIT_WINDOW:-10}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mine-tagger:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    build: .
+    command: celery -A mine.celery_app:celery worker --loglevel=info --concurrency=6 -Q tagging -n tagger@%h
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A mine.celery_app:celery inspect ping -d tagger@$$HOSTNAME --timeout 10 2>/dev/null | grep -q pong
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+    volumes:
+      - ./src:/app/src
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_URL_SYNC: postgresql+psycopg2://mine:mine@postgres:5432/mine
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://aihubmix.com/v1}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gemini-3.1-pro-preview-search}
+      OPENAI_MODEL_LIGHT: ${OPENAI_MODEL_LIGHT:-gemini-3.1-flash-lite-preview}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  mine-ops-worker:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    build: .
+    command: celery -A mine.celery_app:celery worker --loglevel=info --concurrency=2 -Q ops -n ops@%h
+    volumes:
+      - ./src:/app/src
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_URL_SYNC: postgresql+psycopg2://mine:mine@postgres:5432/mine
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_BASE_URL: ${OPENAI_BASE_URL:-https://aihubmix.com/v1}
+      OPENAI_MODEL_LIGHT: ${OPENAI_MODEL_LIGHT:-gemini-3.1-flash-lite-preview}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - celery -A mine.celery_app:celery inspect ping -d ops@$$HOSTNAME --timeout 10 2>/dev/null | grep -q pong
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
+
+  rsshub:
+    restart: unless-stopped
+    image: diygod/rsshub:latest
+    ports:
+      - "1200:1200"
+    environment:
+      TZ: Asia/Shanghai
+      NODE_ENV: production
+      CACHE_TYPE: redis
+      REDIS_URL: redis://redis:6379/3
+      ACCESS_KEY: ${MINE_ACCESS_KEY:-}
+      REQUEST_TIMEOUT: 30000
+      TWITTER_AUTH_TOKEN: ${TWITTER_AUTH_TOKEN:-}
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -sf http://localhost:1200/ || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  nginx:
+    restart: unless-stopped
+    image: nginx:alpine
+    # Mine nginx 让出 :80 给 studio 主站
+    # Mine 管理后台通过 :8080 访问，或由 studio-nginx 反代到 mine 子域
+    ports:
+      - "8080:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - mine-api
+
+  autoheal:
+    restart: unless-stopped
+    image: willfarrell/autoheal:latest
+    environment:
+      AUTOHEAL_CONTAINER_LABEL: autoheal
+      AUTOHEAL_INTERVAL: 30
+      AUTOHEAL_START_PERIOD: 60
+      AUTOHEAL_DEFAULT_STOP_TIMEOUT: 30
+      TZ: Asia/Shanghai
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./data:/app/data
+
+volumes:
+  pgdata:

@@ -1,0 +1,1298 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · Wireframes v1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;600;700&family=Kalam:wght@300;400;700&family=Georgia&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4f1ea;
+    --paper-2:#ece7dc;
+    --ink:#1a1a1a;
+    --ink-soft:#4a4a4a;
+    --ink-muted:#8a8680;
+    --line:#1a1a1a;
+    --line-soft:#b8b2a7;
+    --line-ghost:#d9d3c5;
+    --coral:#c75c3a;
+    --coral-wash:#f3d8ce;
+    --gold:#c89856;
+    --hand:'Kalam', 'Caveat', sans-serif;
+    --accent-hand:'Caveat', cursive;
+    --serif:'Georgia', serif;
+    --mono:'JetBrains Mono', monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--paper);color:var(--ink);font-family:var(--hand);-webkit-font-smoothing:antialiased}
+  body{
+    background-image:
+      radial-gradient(circle at 12% 6%, rgba(199,92,58,0.05), transparent 40%),
+      radial-gradient(circle at 88% 92%, rgba(26,26,26,0.04), transparent 45%);
+    min-height:100vh;
+  }
+
+  /* ---------- TOP MASTHEAD ---------- */
+  .masthead{
+    max-width:1400px;margin:0 auto;padding:28px 36px 12px;
+    border-bottom:1.5px solid var(--line);
+  }
+  .masthead-row{display:flex;align-items:flex-end;justify-content:space-between;gap:24px}
+  .masthead h1{
+    font-family:var(--serif);font-weight:900;font-style:italic;
+    font-size:38px;letter-spacing:.3px;margin:0;
+    white-space:nowrap;line-height:1.1;
+  }
+  @media (max-width:1100px){.masthead h1{font-size:30px;white-space:normal}}
+  .masthead h1 .amp{color:var(--coral);font-style:normal;padding:0 2px}
+  .masthead .sub{
+    font-family:var(--hand);font-size:15px;color:var(--ink-soft);
+    margin-top:6px;letter-spacing:.3px;
+  }
+  .masthead .meta{
+    text-align:right;font-family:var(--mono);font-size:11px;
+    color:var(--ink-muted);line-height:1.6;
+  }
+  .masthead .meta b{color:var(--ink);font-weight:500}
+  .rule{display:flex;align-items:center;gap:10px;margin:8px 0 0;color:var(--ink-muted);font-size:11px;font-family:var(--mono)}
+  .rule .bar{flex:1;height:1px;background:var(--line)}
+  .rule .diamond{width:8px;height:8px;background:var(--ink);transform:rotate(45deg)}
+
+  /* ---------- TABS ---------- */
+  .tabs{
+    max-width:1400px;margin:0 auto;padding:18px 36px 8px;
+    display:flex;gap:4px;flex-wrap:wrap;align-items:center;
+  }
+  .tab{
+    font-family:var(--hand);font-size:15px;font-weight:700;
+    padding:7px 12px;border:1.5px solid var(--line);background:transparent;
+    cursor:pointer;color:var(--ink);position:relative;
+    transform:rotate(-.3deg);
+    white-space:nowrap;display:inline-flex;align-items:center;gap:6px;
+    line-height:1.1;
+  }
+  .tab:nth-child(even){transform:rotate(.4deg)}
+  .tab.active{background:var(--ink);color:var(--paper)}
+  .tab small{font-family:var(--mono);font-size:10px;font-weight:400;opacity:.6;margin-left:0;white-space:nowrap}
+  .tab.active small{opacity:.8}
+  .tab-spacer{flex:1}
+  .tab-legend{font-family:var(--mono);font-size:10px;color:var(--ink-muted);text-align:right;line-height:1.5}
+  .tab-legend b{color:var(--coral);font-weight:500}
+
+  /* ---------- SCREEN WRAPPER ---------- */
+  .screens{max-width:1400px;margin:0 auto;padding:8px 36px 80px}
+  .screen{display:none}
+  .screen.active{display:block}
+
+  .screen-head{
+    display:flex;align-items:baseline;gap:14px;margin:20px 0 6px;
+  }
+  .screen-head .num{
+    font-family:var(--serif);font-style:italic;font-weight:900;
+    font-size:54px;line-height:.9;color:var(--ink);
+  }
+  .screen-head .num .dot{color:var(--coral)}
+  .screen-head h2{
+    font-family:var(--serif);font-weight:700;font-size:22px;margin:0;letter-spacing:.3px;
+  }
+  .screen-head .tag{
+    font-family:var(--mono);font-size:10px;color:var(--ink-muted);
+    border:1px solid var(--line-soft);padding:2px 6px;align-self:center;
+  }
+  .screen-desc{
+    font-family:var(--hand);font-size:15px;color:var(--ink-soft);
+    max-width:880px;line-height:1.75;margin:0 0 18px;
+  }
+  .screen-desc u{text-decoration:none;box-shadow:inset 0 -2px 0 var(--coral);padding-bottom:0}
+
+  /* ---------- VARIANT GRID ---------- */
+  .variants{
+    display:grid;grid-template-columns:repeat(3, minmax(0,1fr));gap:22px;
+    margin-top:10px;
+  }
+  @media (max-width:1180px){.variants{grid-template-columns:1fr;}}
+
+  .variant{
+    background:var(--paper);
+    border:1.5px solid var(--line);
+    padding:0;position:relative;
+    box-shadow:3px 3px 0 var(--line);
+  }
+  .variant .cap{
+    display:flex;justify-content:space-between;align-items:center;
+    padding:10px 14px;border-bottom:1.5px dashed var(--line-soft);
+    font-family:var(--mono);font-size:10px;color:var(--ink-muted);
+    background:var(--paper-2);
+  }
+  .variant .cap .name{
+    font-family:var(--accent-hand);font-size:22px;color:var(--ink);font-weight:700;
+    letter-spacing:.3px;line-height:1;
+  }
+  .variant .cap .name .v{color:var(--coral);margin-right:4px}
+  .variant .cap .dims{font-family:var(--mono);font-size:9.5px}
+  .variant .cap .note{font-family:var(--accent-hand);font-size:16px;color:var(--coral);font-weight:700}
+
+  .frame{
+    position:relative;padding:14px;min-height:520px;
+    background:
+      linear-gradient(var(--line-ghost) 1px, transparent 1px) 0 0/100% 24px;
+    background-color:var(--paper);
+  }
+
+  /* ---------- APP CHROME (inside each variant) ---------- */
+  .app{
+    display:grid;grid-template-columns:78px 1fr;
+    border:1.2px solid var(--line);background:var(--paper);min-height:460px;
+  }
+  .app.full{grid-template-columns:78px 1fr 128px}
+  .nav{
+    border-right:1.2px solid var(--line);padding:10px 8px;
+    font-family:var(--hand);font-size:11px;
+  }
+  .nav .logo{
+    font-family:var(--serif);font-weight:900;font-size:14px;
+    letter-spacing:.6px;padding-bottom:8px;margin-bottom:8px;
+    border-bottom:1.2px solid var(--line);
+  }
+  .nav ul{list-style:none;margin:0;padding:0}
+  .nav li{padding:5px 4px;border-left:2px solid transparent;line-height:1.3;color:var(--ink-soft)}
+  .nav li.on{border-left-color:var(--coral);background:rgba(0,0,0,.04);color:var(--ink);font-weight:700}
+  .nav .sect{font-family:var(--mono);font-size:8.5px;color:var(--ink-muted);margin:10px 2px 4px;letter-spacing:.08em}
+  .aside{
+    border-left:1.2px solid var(--line);padding:10px 10px;font-size:11px;
+    font-family:var(--hand);color:var(--ink-soft);
+  }
+  .aside h5{margin:0 0 4px;font-family:var(--serif);font-size:12px;font-weight:700;color:var(--ink);letter-spacing:.3px}
+  .aside .a-block{border:1px dashed var(--line-soft);padding:6px;margin-bottom:8px;font-size:10.5px;line-height:1.35}
+  .aside .a-block .lbl{font-family:var(--mono);font-size:9px;color:var(--ink-muted);display:block;margin-bottom:2px}
+
+  .main{padding:12px 14px;min-width:0}
+
+  .bar-top{
+    display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;
+    padding-bottom:8px;border-bottom:1.2px solid var(--line);margin-bottom:10px;
+  }
+  .bar-top .title{font-family:var(--serif);font-weight:700;font-size:16px}
+  .bar-top .date{font-family:var(--mono);font-size:10px;color:var(--ink-muted)}
+  .bar-top .stat{font-family:var(--mono);font-size:10px;color:var(--ink-muted);margin-left:auto}
+
+  .mode-tabs{display:flex;gap:0;margin:8px 0 10px}
+  .mode-tabs .mt{
+    font-family:var(--hand);font-weight:700;font-size:12px;padding:5px 10px;
+    border:1.2px solid var(--line);border-right:0;cursor:default;
+  }
+  .mode-tabs .mt:last-child{border-right:1.2px solid var(--line)}
+  .mode-tabs .mt.on{background:var(--ink);color:var(--paper)}
+  .mode-tabs .mt small{font-family:var(--mono);font-size:9px;font-weight:400;margin-left:4px;opacity:.7}
+
+  .id-strip{
+    display:flex;align-items:center;gap:8px;margin:0 0 10px;
+    padding:6px 8px;background:var(--paper-2);border-left:2px solid var(--coral);font-size:11px;
+  }
+  .id-strip b{font-family:var(--serif);font-weight:700}
+  .id-strip .adj{
+    margin-left:auto;font-family:var(--hand);font-weight:700;font-size:11px;
+    border:1px solid var(--line);padding:2px 8px;background:var(--paper);
+  }
+
+  /* ---------- EVENT CARD ---------- */
+  .ec{
+    border:1.2px solid var(--line);padding:10px 12px;margin-bottom:10px;position:relative;background:var(--paper);
+  }
+  .ec.numbered{padding-left:52px}
+  .ec .issue-num{
+    position:absolute;left:8px;top:10px;
+    font-family:var(--serif);font-style:italic;font-weight:900;font-size:30px;line-height:1;
+    color:var(--ink);
+  }
+  .ec .issue-num .d{color:var(--coral)}
+  .ec-top{display:flex;justify-content:space-between;align-items:center;font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);margin-bottom:6px}
+  .ec-top .cat{background:var(--ink);color:var(--paper);padding:2px 6px;letter-spacing:.06em;font-weight:500}
+  .ec-top .imp{display:flex;align-items:center;gap:5px}
+  .ec-top .imp .meter{display:inline-block;width:40px;height:3px;background:var(--line-ghost);position:relative}
+  .ec-top .imp .meter::after{content:"";position:absolute;left:0;top:0;bottom:0;width:76%;background:var(--coral)}
+  .ec h4{
+    margin:2px 0 6px;font-family:var(--serif);font-weight:700;font-size:15px;line-height:1.35;
+  }
+  .ec .why{
+    border-left:3px solid var(--coral);padding:2px 0 2px 8px;margin:6px 0 8px;
+    font-family:var(--serif);font-style:italic;font-size:12.5px;color:var(--ink-soft);line-height:1.5;
+  }
+  .ec-bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-family:var(--mono);font-size:9.5px;color:var(--ink-muted)}
+  .ec-bot .badge{background:var(--coral-wash);color:var(--coral);padding:2px 6px;font-weight:700;letter-spacing:.04em}
+  .ec-bot .tags{color:var(--ink-soft)}
+  .ec-bot .hit{margin-left:auto;color:var(--coral);font-weight:500}
+  .ec-srcs{margin-top:4px;font-family:var(--mono);font-size:9.5px;color:var(--ink-muted)}
+  .ec .handwrite{
+    position:absolute;right:8px;top:-10px;
+    font-family:var(--accent-hand);font-weight:700;font-size:14px;
+    color:var(--gold);transform:rotate(-3deg);
+  }
+
+  /* tiny compact card for density variants */
+  .ec.compact{padding:6px 10px;margin-bottom:4px}
+  .ec.compact h4{font-size:13px;margin:0}
+  .ec.compact .ec-top{margin-bottom:2px}
+  .ec.compact .ec-bot{font-size:9px}
+
+  /* ---------- shared UI bits ---------- */
+  .chiprow{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0 10px}
+  .chip{
+    font-family:var(--hand);font-size:11px;font-weight:700;
+    border:1.2px solid var(--line);padding:3px 8px;background:var(--paper);
+  }
+  .chip.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+
+  .footer-rule{
+    display:flex;align-items:center;gap:10px;margin:18px 0 2px;color:var(--ink-muted);font-family:var(--mono);font-size:10px
+  }
+  .footer-rule .bar{flex:1;height:1px;background:var(--line)}
+  .footer-rule .diamond{width:6px;height:6px;background:var(--ink);transform:rotate(45deg)}
+  .cta-line{
+    text-align:center;font-family:var(--hand);font-weight:700;font-size:13px;color:var(--coral);
+    padding:8px 0 2px;
+  }
+
+  /* ---------- SECTION DIVIDER in page ---------- */
+  .section-sep{
+    display:flex;align-items:center;gap:10px;margin:30px 0 10px;color:var(--ink-muted);font-family:var(--mono);font-size:10px
+  }
+  .section-sep .bar{flex:1;height:1.5px;background:var(--line)}
+  .section-sep b{color:var(--ink);font-weight:500;letter-spacing:.15em}
+  .section-sep .diamond{width:8px;height:8px;background:var(--ink);transform:rotate(45deg)}
+
+  /* ---------- handwritten annotations ---------- */
+  /* marginal annotations — shown in a reserved strip under the .cap, NOT overlaying cards */
+  .note-arrow{
+    display:none;
+  }
+  .cap .note{font-family:var(--accent-hand);font-size:15px;color:var(--coral);font-weight:700;max-width:60%;text-align:right;line-height:1.2}
+
+  /* ---------- MOBILE FRAME ---------- */
+  .phones{display:flex;gap:16px;margin-top:14px;flex-wrap:wrap}
+  .phone{
+    width:220px;border:1.5px solid var(--line);border-radius:18px;padding:8px;background:var(--paper);
+    box-shadow:3px 3px 0 var(--line);
+  }
+  .phone .notch{width:50px;height:5px;background:var(--ink);border-radius:3px;margin:0 auto 6px}
+  .phone .screen-m{border:1px solid var(--line-soft);padding:8px;min-height:380px;font-size:10.5px}
+  .phone-cap{font-family:var(--accent-hand);font-size:16px;color:var(--coral);font-weight:700;text-align:center;margin-top:4px}
+
+  /* ---------- EXPANDED state ---------- */
+  .ec.expanded{border-width:2px;box-shadow:2px 2px 0 var(--coral)}
+  .ec .expbody{
+    border-top:1px dashed var(--line-soft);margin-top:8px;padding-top:8px;
+  }
+  .src-line{
+    display:flex;gap:8px;font-family:var(--mono);font-size:10px;color:var(--ink-soft);
+    padding:3px 0;border-bottom:1px dotted var(--line-ghost);
+  }
+  .src-line .src{color:var(--coral);min-width:78px}
+  .src-line .tt{flex:1;color:var(--ink)}
+  .src-line .tm{color:var(--ink-muted);font-size:9px}
+  .actions{display:flex;gap:6px;margin-top:8px}
+  .btn{
+    font-family:var(--hand);font-weight:700;font-size:11px;padding:4px 10px;
+    border:1.2px solid var(--line);background:var(--paper);
+  }
+  .btn.pri{background:var(--coral);color:#fff;border-color:var(--coral)}
+
+  /* ---------- DRAWER preview ---------- */
+  .drawer-frame{
+    display:grid;grid-template-columns:1fr 260px;border:1.2px solid var(--line);min-height:460px;background:var(--paper);
+  }
+  .drawer-frame .blur{
+    padding:10px;background:repeating-linear-gradient(45deg, var(--paper), var(--paper) 6px, var(--paper-2) 6px, var(--paper-2) 12px);
+    opacity:.7;font-family:var(--mono);font-size:10px;color:var(--ink-muted);display:flex;align-items:center;justify-content:center;
+  }
+  .drawer{border-left:1.5px solid var(--line);padding:12px;background:var(--paper)}
+  .drawer h3{font-family:var(--serif);font-size:16px;margin:0 0 2px}
+  .drawer .dsub{font-family:var(--hand);font-size:11px;color:var(--ink-muted);margin-bottom:10px}
+  .drawer .group{margin-bottom:14px}
+  .drawer .glabel{font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);letter-spacing:.08em;margin-bottom:5px}
+  .id-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .id-card{border:1.2px solid var(--line);padding:6px 8px;font-family:var(--hand);font-size:11.5px;font-weight:700;line-height:1.25}
+  .id-card.on{background:var(--ink);color:var(--paper)}
+  .id-card small{display:block;font-weight:400;font-size:9.5px;color:var(--ink-muted)}
+  .id-card.on small{color:rgba(255,255,255,.7)}
+  .tag-pool{display:flex;flex-wrap:wrap;gap:4px}
+  .tag{font-family:var(--hand);font-size:10.5px;font-weight:700;border:1px solid var(--line);padding:2px 6px;background:var(--paper)}
+  .tag.on{background:var(--coral);color:#fff;border-color:var(--coral)}
+  .preview-top{
+    background:var(--paper-2);border:1px dashed var(--line-soft);padding:6px 8px;margin-top:6px;font-size:10.5px;
+  }
+  .preview-top .ptt{font-family:var(--serif);font-weight:700;font-size:11.5px;margin-bottom:2px}
+  .preview-top .ptt small{font-family:var(--mono);font-size:9px;color:var(--coral);margin-left:4px}
+  .save-btn{
+    display:block;width:100%;margin-top:10px;background:var(--coral);color:#fff;
+    border:0;padding:8px 0;font-family:var(--hand);font-weight:700;font-size:13px;letter-spacing:.3px;
+  }
+
+  /* ---------- EMPTY / ERROR ---------- */
+  .empty{
+    border:1.2px solid var(--line);padding:30px 18px;text-align:center;min-height:360px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;
+  }
+  .empty .glyph{width:60px;height:60px;border:1.5px solid var(--line);display:grid;place-items:center;font-family:var(--serif);font-size:24px;font-weight:900;font-style:italic}
+  .empty h4{font-family:var(--serif);font-size:18px;margin:6px 0 0}
+  .empty p{font-family:var(--hand);font-size:13px;color:var(--ink-soft);margin:0;max-width:260px;line-height:1.5}
+  .empty .btn{margin-top:8px}
+
+  /* ---------- TOKENS ---------- */
+  .tokens{
+    display:grid;grid-template-columns:repeat(12,1fr);gap:14px;
+    border:1.5px solid var(--line);padding:20px;background:var(--paper);
+  }
+  .tk{grid-column:span 6;border:1px dashed var(--line-soft);padding:12px}
+  .tk.sm{grid-column:span 4}
+  .tk.md{grid-column:span 6}
+  .tk.lg{grid-column:span 12}
+  .tk h4{margin:0 0 10px;font-family:var(--serif);font-size:15px;font-weight:700}
+  .tk h4 small{font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);font-weight:400;margin-left:6px}
+  .swatch-row{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+  .sw{border:1px solid var(--line)}
+  .sw .color{height:52px;border-bottom:1px solid var(--line)}
+  .sw .lbl{padding:4px 6px;font-family:var(--mono);font-size:9.5px;line-height:1.3}
+  .sw .lbl b{display:block;color:var(--ink);font-weight:500}
+  .sw .lbl span{color:var(--ink-muted)}
+
+  .type-row{display:flex;flex-direction:column;gap:6px}
+  .tline{display:flex;align-items:baseline;gap:10px;padding:4px 0;border-bottom:1px dotted var(--line-ghost)}
+  .tline .mt{font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);min-width:110px}
+  .tline .smp{color:var(--ink)}
+
+  .spacing-row{display:flex;align-items:flex-end;gap:10px;margin-top:6px}
+  .sp{display:flex;flex-direction:column;align-items:center;gap:4px;font-family:var(--mono);font-size:9px;color:var(--ink-muted)}
+  .sp .box{background:var(--ink);width:14px}
+
+  .comp-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .comp{border:1px solid var(--line-soft);padding:8px}
+  .comp .cl{font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);margin-bottom:4px}
+
+  /* hint under each screen */
+  .assumption{
+    font-family:var(--hand);font-size:12.5px;color:var(--ink-soft);
+    background:var(--paper-2);border-left:2px solid var(--coral);
+    padding:8px 12px;margin:4px 0 14px;line-height:1.5;
+  }
+  .assumption b{color:var(--ink)}
+
+  /* page footer */
+  footer.page{
+    max-width:1400px;margin:0 auto;padding:20px 36px 60px;
+    display:flex;align-items:center;gap:10px;color:var(--ink-muted);font-family:var(--mono);font-size:10px;
+    border-top:1.5px solid var(--line);
+  }
+  footer.page .diamond{width:6px;height:6px;background:var(--ink);transform:rotate(45deg)}
+  footer.page .fill{flex:1}
+  footer.page span i{color:var(--coral);font-style:normal}
+</style>
+</head>
+<body>
+
+<!-- ============== MASTHEAD ============== -->
+<header class="masthead">
+  <div class="masthead-row">
+    <div>
+      <h1>FORGE <span class="amp">·</span> Wireframes Vol.01</h1>
+      <div class="sub">信息聚合首页 · 低保真探索 · 每屏 3 个结构方向 · 保持 design tokens 精神</div>
+    </div>
+    <div class="meta">
+      ISSUE 001 &nbsp;·&nbsp; 2026-04-18<br/>
+      <b>6 screens</b> &nbsp;·&nbsp; 15 variants &nbsp;·&nbsp; b&amp;w + coral
+    </div>
+  </div>
+  <div class="rule">
+    <span>草图 · 占位 · 结构优先</span>
+    <div class="bar"></div>
+    <div class="diamond"></div>
+    <div class="bar"></div>
+    <span>visuals later</span>
+  </div>
+</header>
+
+<!-- ============== TABS ============== -->
+<nav class="tabs" id="tabs">
+  <button class="tab active" data-screen="s1">S1 For You <small>default</small></button>
+  <button class="tab" data-screen="s2">S2 全部事件</button>
+  <button class="tab" data-screen="s3">S3 卡片展开态</button>
+  <button class="tab" data-screen="s4">S4 身份 Drawer</button>
+  <button class="tab" data-screen="s5">S5 空 / 错误</button>
+  <button class="tab" data-screen="tk">Tokens <small>总览</small></button>
+  <div class="tab-spacer"></div>
+  <div class="tab-legend">
+    手绘 wireframe · 每屏 3 个方向<br/>
+    <b>珊瑚色</b> = 强调 / CTA / 命中
+  </div>
+</nav>
+
+<main class="screens">
+
+  <!-- ============== SCREEN 1 · FOR YOU ============== -->
+  <section class="screen active" id="s1">
+    <div class="screen-head">
+      <div class="num">01<span class="dot">.</span></div>
+      <h2>信息聚合首页 · For You</h2>
+      <span class="tag">desktop 1440 · 也附 mobile 375</span>
+    </div>
+    <p class="screen-desc">
+      默认模式 · 身份驱动 · <u>Top 12 事件</u>。三个方向：<b>传统刊物列表</b>（单列 + 大刊号）/ <b>头条 + 精简双列</b>（1 大 + 列表）/ <b>杂志双列</b>（无刊号、左右交错、节奏感强）。
+    </p>
+    <div class="assumption">
+      <b>我的假设</b>：刊号样式仅在 For You 模式出现，强化"今日编辑推荐"感；"看全部 →" 始终锚在页尾；身份条固定在 mode tabs 下方。
+    </div>
+
+    <div class="variants">
+
+      <!-- A. 传统刊物列表 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">A</span>传统刊物列表</div><div class="dims">single column · 大刊号</div></div>
+        <div class="frame">
+          <div class="app full">
+            <aside class="nav">
+              <div class="logo">FORGE</div>
+              <ul>
+                <li class="on">信息聚合</li>
+                <li>信息处理</li>
+                <li>知识库</li>
+                <li>各类接口</li>
+              </ul>
+              <div class="sect">TOOLS</div>
+              <ul><li>工作台</li><li>订阅</li></ul>
+            </aside>
+            <div class="main">
+              <div class="bar-top">
+                <div class="title">今日简报</div>
+                <div class="date">2026-04-17 · 週五</div>
+                <div class="stat">468 篇 · 47 事件</div>
+              </div>
+              <div class="mode-tabs">
+                <div class="mt on">For You<small>12</small></div>
+                <div class="mt">看全部<small>47</small></div>
+              </div>
+              <div class="id-strip">
+                <b>AI 工程师</b> · 5 标签 命中中
+                <span class="adj">调整</span>
+              </div>
+
+              <div class="ec numbered">
+                <div class="issue-num">01<span class="d">.</span></div>
+                <div class="ec-top"><span class="cat">模型发布</span><span class="imp"><span class="meter"></span>8.4</span></div>
+                <h4>Claude Opus 4.7：长任务自我验证能力首次跑通</h4>
+                <div class="why">对 Agent 开发者意味着 24h 无人值守成为可能，因为 self-check 环节收敛率...</div>
+                <div class="ec-bot">
+                  <span class="badge">10 篇 / 7 源</span>
+                  <span class="tags">LLM · AI Agent</span>
+                  <span class="hit">命中 · LLM</span>
+                </div>
+                <div class="ec-srcs">@claudeai · @swyx · @mattwolfe · +4</div>
+              </div>
+
+              <div class="ec numbered">
+                <div class="issue-num">02<span class="d">.</span></div>
+                <div class="ec-top"><span class="cat">融资</span><span class="imp"><span class="meter" style="filter:hue-rotate(-10deg)"></span>7.1</span></div>
+                <h4>具身智能公司 X 完成 B+ 轮 1.4 亿美元</h4>
+                <div class="ec-bot"><span class="badge">6 篇 / 4 源</span><span class="tags">具身智能 · 机器人</span></div>
+                <div class="ec-srcs">@theinformation · @sequoia · +2</div>
+              </div>
+
+              <div class="ec numbered">
+                <div class="issue-num">03<span class="d">.</span></div>
+                <div class="ec-top"><span class="cat">开源</span><span class="imp"><span class="meter"></span>6.9</span></div>
+                <h4>vLLM 0.9 发布：吞吐提升 2.1×</h4>
+                <div class="ec-bot"><span class="badge">4 篇 / 3 源</span><span class="tags">推理 · 基础设施</span><span class="hit">命中 · 开源</span></div>
+              </div>
+
+              <div class="ec numbered"><div class="issue-num">04<span class="d">.</span></div>
+                <div class="ec-top"><span class="cat">论文</span><span class="imp"><span class="meter"></span>6.2</span></div>
+                <h4>DeepMind 新论文：在线 RL 与 LLM 对齐的统一框架</h4>
+              </div>
+              <div class="ec numbered"><div class="issue-num">05<span class="d">.</span></div>
+                <div class="ec-top"><span class="cat">产品</span><span class="imp"><span class="meter"></span>5.8</span></div>
+                <h4>Linear 上线 AI Triage：自动分诊 issue</h4>
+              </div>
+
+              <div class="footer-rule"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+              <div class="cta-line">看不够？查看全部 47 个事件 →</div>
+            </div>
+            <aside class="aside">
+              <h5>今日提要</h5>
+              <div class="a-block"><span class="lbl">TOP THEME</span>长任务 Agent 与具身智能<br/>并列今日热度</div>
+              <div class="a-block"><span class="lbl">NEW VOICE</span>@mattwolfe 首次<br/>进入你的源列表</div>
+              <h5>收藏</h5>
+              <div class="a-block" style="color:var(--ink-muted)">还没有收藏 · 长按卡片保存</div>
+            </aside>
+          </div>
+
+          <span class="note-arrow" style="right:16px; top:70px;">大刊号 = <br/>今日精选 ↗</span>
+        </div>
+      </div>
+
+      <!-- B. 头条 + 精简列表 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">B</span>头条 + 精简列表</div><div class="dims">1 big · 11 tight</div></div>
+        <div class="frame">
+          <div class="app">
+            <aside class="nav">
+              <div class="logo">FORGE</div>
+              <ul><li class="on">信息聚合</li><li>信息处理</li><li>知识库</li><li>各类接口</li></ul>
+            </aside>
+            <div class="main">
+              <div class="bar-top">
+                <div class="title">今日头条</div>
+                <div class="date">04-17</div>
+                <div class="stat">For You · 12</div>
+              </div>
+              <div class="mode-tabs">
+                <div class="mt on">For You<small>12</small></div>
+                <div class="mt">看全部<small>47</small></div>
+              </div>
+
+              <!-- headline -->
+              <div class="ec" style="border-width:2px;padding:12px 14px">
+                <div class="handwrite">今日头条 ★</div>
+                <div class="ec-top"><span class="cat">模型发布 · 头条</span><span class="imp"><span class="meter"></span>8.4</span></div>
+                <h4 style="font-size:18px;line-height:1.3">Claude Opus 4.7 跑通长任务自我验证，Agent 开发格局松动</h4>
+                <div class="why">"self-check 环节的收敛率从 41% 推到 78% —— 这是 24h 无人值守 agent 的必要条件"</div>
+                <div class="ec-bot"><span class="badge">10 篇 / 7 源</span><span class="tags">LLM · AI Agent · 评测</span><span class="hit">命中 · LLM + Agent</span></div>
+                <div class="ec-srcs">@claudeai · @swyx · @mattwolfe · @simonw · +3</div>
+              </div>
+
+              <div class="section-sep"><div class="bar"></div><b>其余 11 条</b><div class="diamond"></div><div class="bar"></div></div>
+
+              <div class="ec compact"><div class="ec-top"><span class="cat">融资</span><span>2h</span></div><h4>具身智能公司 X 完成 B+ 轮 1.4 亿美元</h4><div class="ec-bot"><span class="badge">6/4</span><span class="tags">具身智能</span></div></div>
+              <div class="ec compact"><div class="ec-top"><span class="cat">开源</span><span>3h</span></div><h4>vLLM 0.9 发布：吞吐提升 2.1×</h4><div class="ec-bot"><span class="badge">4/3</span><span class="tags">推理</span><span class="hit">命中</span></div></div>
+              <div class="ec compact"><div class="ec-top"><span class="cat">论文</span><span>4h</span></div><h4>DeepMind：在线 RL 与 LLM 对齐统一框架</h4><div class="ec-bot"><span class="badge">3/2</span><span class="tags">对齐</span></div></div>
+              <div class="ec compact"><div class="ec-top"><span class="cat">产品</span><span>5h</span></div><h4>Linear 上线 AI Triage</h4></div>
+              <div class="ec compact"><div class="ec-top"><span class="cat">工具</span><span>6h</span></div><h4>Cursor Composer 2 内测，多文件重构</h4></div>
+              <div class="ec compact"><div class="ec-top"><span class="cat">政策</span><span>7h</span></div><h4>欧盟 AI 法案第二阶段实施细则...</h4></div>
+              <div class="ec compact"><div class="ec-top"><span class="cat">行业</span><span>9h</span></div><h4>Anthropic 公布 Q1 营收增长...</h4></div>
+
+              <div class="footer-rule"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+              <div class="cta-line">查看全部 47 个事件 →</div>
+            </div>
+          </div>
+          <span class="note-arrow" style="right:14px; top:150px;">头条留呼吸 ↘<br/>其余收紧密度</span>
+        </div>
+      </div>
+
+      <!-- C. 杂志双列 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">C</span>杂志双列</div><div class="dims">asymmetric · editorial</div></div>
+        <div class="frame">
+          <div class="app">
+            <aside class="nav">
+              <div class="logo">FORGE</div>
+              <ul><li class="on">信息聚合</li><li>信息处理</li><li>知识库</li><li>各类接口</li></ul>
+            </aside>
+            <div class="main">
+              <div class="bar-top">
+                <div class="title">今日推荐</div>
+                <div class="date">2026·04·17</div>
+                <div class="stat">身份 AI 工程师</div>
+              </div>
+              <div class="mode-tabs">
+                <div class="mt on">For You<small>12</small></div>
+                <div class="mt">看全部</div>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1.1fr .9fr;gap:10px">
+                <div>
+                  <div class="ec"><div class="ec-top"><span class="cat">模型</span><span class="imp"><span class="meter"></span>8.4</span></div>
+                    <h4>Claude Opus 4.7 长任务自验证</h4>
+                    <div class="why">24h 无人值守 agent 首次成为可能</div>
+                    <div class="ec-bot"><span class="badge">10/7</span><span class="hit">LLM</span></div>
+                  </div>
+                  <div class="ec"><div class="ec-top"><span class="cat">开源</span><span>3h</span></div>
+                    <h4>vLLM 0.9 吞吐 +110%</h4><div class="ec-bot"><span class="badge">4/3</span><span class="hit">命中</span></div>
+                  </div>
+                  <div class="ec"><div class="ec-top"><span class="cat">论文</span><span>4h</span></div>
+                    <h4>DeepMind 在线 RL 对齐框架</h4>
+                  </div>
+                  <div class="ec"><div class="ec-top"><span class="cat">工具</span><span>6h</span></div>
+                    <h4>Cursor Composer 2 多文件重构</h4><div class="ec-bot"><span class="badge">5/3</span></div>
+                  </div>
+                </div>
+                <div>
+                  <div class="ec"><div class="ec-top"><span class="cat">融资</span><span>2h</span></div>
+                    <h4>具身智能 X · B+ 轮 $140M</h4>
+                    <div class="ec-bot"><span class="badge">6/4</span></div>
+                  </div>
+                  <div class="ec"><div class="ec-top"><span class="cat">产品</span><span>5h</span></div>
+                    <h4>Linear AI Triage 上线</h4>
+                  </div>
+                  <div class="ec"><div class="ec-top"><span class="cat">政策</span><span>7h</span></div>
+                    <h4>欧盟 AI 法案二阶段实施</h4><div class="ec-bot"><span class="badge">3/2</span></div>
+                  </div>
+                  <div class="ec"><div class="ec-top"><span class="cat">行业</span><span>9h</span></div>
+                    <h4>Anthropic Q1 营收披露</h4>
+                  </div>
+                </div>
+              </div>
+
+              <div class="footer-rule"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+              <div class="cta-line">查看全部 47 个事件 →</div>
+            </div>
+          </div>
+          <span class="note-arrow" style="left:100px;top:70px;">左列 = 命中<br/>右列 = 溢出</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- mobile variants -->
+    <div class="section-sep"><div class="bar"></div><b>MOBILE 375 · 同三方向收窄</b><div class="diamond"></div><div class="bar"></div></div>
+    <div class="phones">
+      <div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen-m">
+            <div style="font-family:var(--serif);font-weight:700;font-size:12px;border-bottom:1px solid var(--line);padding-bottom:4px">FORGE · 今日</div>
+            <div style="display:flex;gap:2px;margin:6px 0">
+              <div style="background:var(--ink);color:var(--paper);padding:3px 8px;font-weight:700;font-size:10px">For You</div>
+              <div style="border:1px solid var(--line);padding:3px 8px;font-size:10px">全部 47</div>
+            </div>
+            <div class="ec" style="padding:6px 8px"><div class="issue-num" style="position:static;font-size:20px">01<span class="d">.</span></div><h4 style="font-size:12px;margin-top:2px">Claude Opus 4.7 自验证...</h4><div class="ec-bot"><span class="badge">10/7</span></div></div>
+            <div class="ec" style="padding:6px 8px"><h4 style="font-size:12px">具身智能 X · $140M</h4><div class="ec-bot"><span class="badge">6/4</span></div></div>
+            <div class="ec" style="padding:6px 8px"><h4 style="font-size:12px">vLLM 0.9 吞吐 +110%</h4></div>
+          </div>
+        </div>
+        <div class="phone-cap">A · 单列 + 大刊号</div>
+      </div>
+      <div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen-m">
+            <div style="font-family:var(--serif);font-weight:700;font-size:12px;border-bottom:1px solid var(--line);padding-bottom:4px">今日头条</div>
+            <div class="ec" style="padding:8px;border-width:1.5px"><div class="handwrite" style="font-size:11px;top:-8px">头条 ★</div><h4 style="font-size:13px">Claude Opus 4.7 跑通长任务自我验证</h4><div class="why" style="font-size:10.5px">24h 无人值守 agent 成为可能</div></div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin:6px 0 2px">其余 11 条</div>
+            <div class="ec compact"><h4 style="font-size:11px">具身智能 X · $140M</h4></div>
+            <div class="ec compact"><h4 style="font-size:11px">vLLM 0.9 发布</h4></div>
+            <div class="ec compact"><h4 style="font-size:11px">Linear AI Triage</h4></div>
+          </div>
+        </div>
+        <div class="phone-cap">B · 头条 + 列表</div>
+      </div>
+      <div>
+        <div class="phone">
+          <div class="notch"></div>
+          <div class="screen-m">
+            <div style="font-family:var(--serif);font-weight:700;font-size:12px">今日推荐</div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-bottom:4px">AI 工程师 · 5 tags</div>
+            <div class="ec" style="padding:6px"><h4 style="font-size:12px">Claude Opus 4.7</h4><div class="ec-bot"><span class="badge">10/7</span><span class="hit">LLM</span></div></div>
+            <div class="ec" style="padding:6px"><h4 style="font-size:12px">vLLM 0.9 +110%</h4><div class="ec-bot"><span class="hit">命中</span></div></div>
+            <div class="ec" style="padding:6px"><h4 style="font-size:12px">DeepMind RL 对齐</h4></div>
+            <div class="ec" style="padding:6px"><h4 style="font-size:12px">Cursor Composer 2</h4></div>
+          </div>
+        </div>
+        <div class="phone-cap">C · 竖流无头条</div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ============== SCREEN 2 · ALL EVENTS ============== -->
+  <section class="screen" id="s2">
+    <div class="screen-head">
+      <div class="num">02<span class="dot">.</span></div>
+      <h2>信息聚合首页 · 全部事件</h2>
+      <span class="tag">desktop</span>
+    </div>
+    <p class="screen-desc">
+      看全部模式 · 最近 48h 所有事件。三个方向：<b>筛选 + 时间流</b>（扁平、默认） / <b>类别分组 + 锚点吸顶</b>（分段、有目录） / <b>高密度表格式</b>（信息检索风）。
+    </p>
+    <div class="assumption"><b>假设</b>：高密度变体主要服务于"找昨天看过的那一条"场景；类别吸顶变体适合想完整扫一个赛道。</div>
+
+    <div class="variants">
+
+      <!-- A · 筛选 + 时间流 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">A</span>筛选 + 时间流</div><div class="dims">baseline</div></div>
+        <div class="frame">
+          <div class="app">
+            <aside class="nav"><div class="logo">FORGE</div><ul><li class="on">信息聚合</li><li>信息处理</li><li>知识库</li><li>各类接口</li></ul></aside>
+            <div class="main">
+              <div class="bar-top"><div class="title">全部事件</div><div class="date">最近 48h</div><div class="stat">47 事件 · 468 篇</div></div>
+              <div class="mode-tabs"><div class="mt">For You</div><div class="mt on">看全部<small>47</small></div></div>
+              <div class="chiprow">
+                <span class="chip on">全部 47</span>
+                <span class="chip">模型 9</span>
+                <span class="chip">融资 7</span>
+                <span class="chip">开源 11</span>
+                <span class="chip">论文 8</span>
+                <span class="chip">产品 6</span>
+                <span class="chip">政策 3</span>
+                <span class="chip">行业 3</span>
+              </div>
+              <div class="ec"><div class="ec-top"><span class="cat">模型</span><span>2h · 高</span></div><h4>Claude Opus 4.7 自验证跑通</h4><div class="ec-bot"><span class="badge">10/7</span><span class="tags">LLM · Agent</span></div></div>
+              <div class="ec"><div class="ec-top"><span class="cat">融资</span><span>2h · 中</span></div><h4>具身智能 X · $140M B+</h4><div class="ec-bot"><span class="badge">6/4</span></div></div>
+              <div class="ec"><div class="ec-top"><span class="cat">开源</span><span>3h · 高</span></div><h4>vLLM 0.9 吞吐 +110%</h4><div class="ec-bot"><span class="badge">4/3</span></div></div>
+              <div class="ec"><div class="ec-top"><span class="cat">论文</span><span>4h · 中</span></div><h4>DeepMind 在线 RL 对齐统一框架</h4></div>
+              <div class="ec"><div class="ec-top"><span class="cat">产品</span><span>5h · 中</span></div><h4>Linear AI Triage 自动分诊</h4></div>
+              <div class="ec"><div class="ec-top"><span class="cat">工具</span><span>6h · 中</span></div><h4>Cursor Composer 2 内测</h4></div>
+              <div class="ec"><div class="ec-top"><span class="cat">政策</span><span>7h · 高</span></div><h4>欧盟 AI 法案二阶段细则</h4></div>
+              <div class="footer-rule"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+              <div class="cta-line">加载更多 · 还有 40 条</div>
+            </div>
+          </div>
+          <span class="note-arrow" style="right:14px;top:72px;">chip 横滚<br/>筛选即时</span>
+        </div>
+      </div>
+
+      <!-- B · 类别分组 + 锚点 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">B</span>类别分组 + 锚点吸顶</div><div class="dims">grouped</div></div>
+        <div class="frame">
+          <div class="app full">
+            <aside class="nav"><div class="logo">FORGE</div><ul><li class="on">信息聚合</li><li>信息处理</li><li>知识库</li><li>各类接口</li></ul></aside>
+            <div class="main">
+              <div class="bar-top"><div class="title">全部事件 · 分类</div><div class="stat">47 事件</div></div>
+              <div class="mode-tabs"><div class="mt">For You</div><div class="mt on">看全部</div></div>
+
+              <div class="section-sep" style="margin-top:6px"><b>模型 · 9</b><div class="bar"></div><small style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">＃01</small></div>
+              <div class="ec compact"><div class="ec-top"><span>2h</span><span>8.4</span></div><h4>Claude Opus 4.7 自验证</h4></div>
+              <div class="ec compact"><div class="ec-top"><span>8h</span><span>6.1</span></div><h4>Mistral Large 3 公测</h4></div>
+              <div class="ec compact"><div class="ec-top"><span>14h</span><span>5.3</span></div><h4>Qwen3 Max 更新</h4></div>
+
+              <div class="section-sep"><b>融资 · 7</b><div class="bar"></div><small style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">＃02</small></div>
+              <div class="ec compact"><div class="ec-top"><span>2h</span><span>7.1</span></div><h4>具身智能 X · $140M B+</h4></div>
+              <div class="ec compact"><div class="ec-top"><span>10h</span><span>5.9</span></div><h4>AI 搜索 Y · $60M A</h4></div>
+
+              <div class="section-sep"><b>开源 · 11</b><div class="bar"></div><small style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">＃03</small></div>
+              <div class="ec compact"><div class="ec-top"><span>3h</span><span>6.9</span></div><h4>vLLM 0.9 +110% 吞吐</h4></div>
+              <div class="ec compact"><div class="ec-top"><span>12h</span><span>5.0</span></div><h4>llama.cpp 新推理 kernel</h4></div>
+
+              <div class="footer-rule"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+            </div>
+            <aside class="aside">
+              <h5>目录</h5>
+              <div class="a-block"><b>＃01 模型</b> 9<br/><b>＃02 融资</b> 7<br/><b>＃03 开源</b> 11<br/>＃04 论文 8<br/>＃05 产品 6<br/>＃06 政策 3<br/>＃07 行业 3</div>
+              <div class="a-block" style="color:var(--coral);font-weight:700">跳到底部 ↓</div>
+            </aside>
+          </div>
+          <span class="note-arrow" style="right:16px;top:70px;">右侧锚点<br/>sticky ↓</span>
+        </div>
+      </div>
+
+      <!-- C · 高密度表格 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">C</span>高密度表格</div><div class="dims">dense · 检索风</div></div>
+        <div class="frame">
+          <div class="app">
+            <aside class="nav"><div class="logo">FORGE</div><ul><li class="on">信息聚合</li><li>信息处理</li><li>知识库</li><li>各类接口</li></ul></aside>
+            <div class="main">
+              <div class="bar-top"><div class="title">事件表 · 48h</div><div class="stat">47 行</div></div>
+              <div class="chiprow">
+                <span class="chip on">全部</span>
+                <span class="chip">模型</span><span class="chip">融资</span><span class="chip">开源</span><span class="chip">论文</span><span class="chip">产品</span>
+                <span class="chip" style="margin-left:auto">↕ 时间</span><span class="chip">↕ 重要度</span>
+              </div>
+              <div style="border:1px solid var(--line);font-size:10.5px">
+                <div style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;background:var(--paper-2);font-family:var(--mono);font-size:9px;padding:6px 8px;color:var(--ink-muted);letter-spacing:.05em;border-bottom:1px solid var(--line)">
+                  <span>TIME</span><span>CAT</span><span>TITLE</span><span>篇/源</span><span>IMP</span><span>TAGS</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">2h</span><span>模型</span><span>Claude Opus 4.7 自验证</span><span style="font-family:var(--mono)">10/7</span><span style="color:var(--coral)">8.4</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">LLM</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">2h</span><span>融资</span><span>具身智能 X · B+ $140M</span><span style="font-family:var(--mono)">6/4</span><span style="color:var(--coral)">7.1</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">具身</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">3h</span><span>开源</span><span>vLLM 0.9 吞吐 +110%</span><span style="font-family:var(--mono)">4/3</span><span style="color:var(--coral)">6.9</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">推理</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">4h</span><span>论文</span><span>DeepMind 在线 RL 对齐</span><span style="font-family:var(--mono)">3/2</span><span>6.2</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">对齐</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">5h</span><span>产品</span><span>Linear AI Triage</span><span style="font-family:var(--mono)">2/2</span><span>5.8</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">工具</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">6h</span><span>工具</span><span>Cursor Composer 2 内测</span><span style="font-family:var(--mono)">5/3</span><span>5.4</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">工具</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">7h</span><span>政策</span><span>欧盟 AI 法案二阶段</span><span style="font-family:var(--mono)">3/2</span><span style="color:var(--coral)">7.8</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">监管</span>
+                </div>
+                <div class="row" style="display:grid;grid-template-columns:42px 60px 1fr 60px 44px 60px;padding:6px 8px;border-bottom:1px dotted var(--line-ghost);font-family:var(--hand);font-weight:700">
+                  <span style="font-family:var(--mono)">9h</span><span>行业</span><span>Anthropic Q1 营收</span><span style="font-family:var(--mono)">4/3</span><span>5.1</span><span style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">财报</span>
+                </div>
+              </div>
+              <div class="footer-rule"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+              <div class="cta-line">加载 · 还有 39 行</div>
+            </div>
+          </div>
+          <span class="note-arrow" style="right:12px;top:100px;">点行 = <br/>原地展开</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============== SCREEN 3 · EXPANDED CARD ============== -->
+  <section class="screen" id="s3">
+    <div class="screen-head">
+      <div class="num">03<span class="dot">.</span></div>
+      <h2>EventCard · 默认态 vs 展开态</h2>
+      <span class="tag">三种展开行为</span>
+    </div>
+    <p class="screen-desc">三个方向：<b>原地下拉</b>（卡片增高）/ <b>侧拉抽屉</b>（卡片居中 + 右抽屉详情）/ <b>顶部吸顶阅读器</b>（变 sticky header，下方列原文）。</p>
+    <div class="assumption"><b>假设</b>：brief 默认"原地展开"，我把其他两种作为替代方案，方便你感受差别再选。</div>
+
+    <div class="variants">
+
+      <!-- A · 原地下拉 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">A</span>原地下拉展开</div><div class="dims">inline</div></div>
+        <div class="frame">
+          <div style="font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);margin-bottom:6px">← 默认态</div>
+          <div class="ec">
+            <div class="ec-top"><span class="cat">模型</span><span class="imp"><span class="meter"></span>8.4</span></div>
+            <h4>Claude Opus 4.7：长任务自我验证跑通</h4>
+            <div class="ec-bot"><span class="badge">10 篇 / 7 源</span><span class="tags">LLM · Agent</span><span class="hit">命中 · LLM</span></div>
+          </div>
+          <div style="font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);margin:14px 0 6px">展开态 ↓（点击卡片触发）</div>
+          <div class="ec expanded">
+            <div class="ec-top"><span class="cat">模型</span><span class="imp"><span class="meter"></span>8.4</span></div>
+            <h4>Claude Opus 4.7：长任务自我验证跑通</h4>
+            <div class="why">self-check 环节收敛率从 41% 推到 78% —— 这是 24h 无人值守 agent 的必要条件。对开发者意味着新的 orchestration 模式正在成形。</div>
+            <div class="ec-bot"><span class="badge">10 篇 / 7 源</span><span class="tags">LLM · AI Agent · 评测</span><span class="hit">命中 · LLM</span></div>
+            <div class="expbody">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-bottom:4px">10 篇来源 · 按权重排序</div>
+              <div class="src-line"><span class="src">@claudeai</span><span class="tt">Introducing Claude Opus 4.7</span><span class="tm">2h · 官方</span></div>
+              <div class="src-line"><span class="src">@swyx</span><span class="tt">The self-check trick that unlocks long agents</span><span class="tm">3h</span></div>
+              <div class="src-line"><span class="src">@mattwolfe</span><span class="tt">Opus 4.7 first impressions thread</span><span class="tm">3h</span></div>
+              <div class="src-line"><span class="src">@simonw</span><span class="tt">Benchmarks: agent convergence on SWE-bench+</span><span class="tm">4h</span></div>
+              <div class="src-line"><span class="src">@latentspace</span><span class="tt">Podcast: 24h agents are arriving</span><span class="tm">5h</span></div>
+              <div style="text-align:center;font-family:var(--mono);font-size:9px;color:var(--ink-muted);padding:4px">· 展开全部 5 篇 ·</div>
+              <div class="actions">
+                <button class="btn pri">发送到工作台</button>
+                <button class="btn">收藏</button>
+                <button class="btn">不感兴趣</button>
+                <button class="btn" style="margin-left:auto">收起 ↑</button>
+              </div>
+            </div>
+          </div>
+          <span class="note-arrow" style="right:14px;top:160px;">一次只能<br/>展开一张 ↙</span>
+        </div>
+      </div>
+
+      <!-- B · 侧拉抽屉 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">B</span>侧拉抽屉</div><div class="dims">side drawer</div></div>
+        <div class="frame">
+          <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:10px">
+            <div>
+              <div style="font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);margin-bottom:6px">列表（保持可见）</div>
+              <div class="ec compact" style="opacity:.55"><div class="ec-top"><span class="cat">融资</span><span>2h</span></div><h4>具身智能 X · B+ $140M</h4></div>
+              <div class="ec" style="border-width:2px;box-shadow:2px 2px 0 var(--coral)">
+                <div class="ec-top"><span class="cat">模型</span><span class="imp"><span class="meter"></span>8.4</span></div>
+                <h4>Claude Opus 4.7 长任务自验证</h4>
+                <div class="ec-bot"><span class="badge">10/7</span><span class="hit">已选中 →</span></div>
+              </div>
+              <div class="ec compact" style="opacity:.55"><div class="ec-top"><span class="cat">开源</span><span>3h</span></div><h4>vLLM 0.9 +110%</h4></div>
+              <div class="ec compact" style="opacity:.55"><div class="ec-top"><span class="cat">论文</span><span>4h</span></div><h4>DeepMind RL 对齐</h4></div>
+            </div>
+            <div style="border:1.5px solid var(--line);padding:10px;background:var(--paper-2);position:relative">
+              <div class="handwrite" style="position:absolute;right:10px;top:-10px;font-size:14px">详情抽屉 ↘</div>
+              <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-bottom:4px">EVENT DETAIL</div>
+              <h4 style="font-family:var(--serif);font-size:14px;font-weight:700;margin:0 0 6px">Claude Opus 4.7 长任务自验证</h4>
+              <div class="why">"self-check 收敛率 41→78%，24h agent 首次可行"</div>
+              <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-top:8px">SOURCES · 10 篇 / 7 源</div>
+              <div class="src-line"><span class="src">@claudeai</span><span class="tt">Introducing Opus 4.7</span></div>
+              <div class="src-line"><span class="src">@swyx</span><span class="tt">self-check unlocks long agents</span></div>
+              <div class="src-line"><span class="src">@mattwolfe</span><span class="tt">first impressions thread</span></div>
+              <div class="src-line"><span class="src">@simonw</span><span class="tt">Benchmarks SWE-bench+</span></div>
+              <div class="src-line"><span class="src">@latentspace</span><span class="tt">Podcast: 24h agents</span></div>
+              <div class="actions" style="margin-top:10px"><button class="btn pri">→ 工作台</button><button class="btn">收藏</button><button class="btn">忽略</button></div>
+            </div>
+          </div>
+          <span class="note-arrow" style="left:14px;top:250px;">列表留在视野 ↑<br/>横向扫读更顺</span>
+        </div>
+      </div>
+
+      <!-- C · 顶部吸顶 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">C</span>吸顶阅读器</div><div class="dims">sticky reader</div></div>
+        <div class="frame">
+          <div style="border:2px solid var(--coral);padding:10px;background:var(--paper);position:sticky;top:0;z-index:2">
+            <div style="font-family:var(--mono);font-size:9px;color:var(--coral);letter-spacing:.1em">NOW READING · STICKY</div>
+            <h4 style="font-family:var(--serif);font-size:15px;margin:4px 0">Claude Opus 4.7 长任务自验证</h4>
+            <div class="why" style="margin:0">24h 无人值守 agent 首次可行 · self-check 41→78%</div>
+            <div style="display:flex;gap:6px;margin-top:6px;font-family:var(--mono);font-size:9px;color:var(--ink-muted)">
+              <span>10 篇 / 7 源</span><span>·</span><span>LLM · Agent</span><span style="margin-left:auto;color:var(--coral);font-weight:700">收起 ×</span>
+            </div>
+          </div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin:10px 0 4px">ORIGINAL ARTICLES</div>
+          <div style="border:1px solid var(--line)">
+            <div class="src-line" style="padding:8px"><span class="src">@claudeai</span><span class="tt">Introducing Opus 4.7</span><span class="tm">↗</span></div>
+            <div class="src-line" style="padding:8px"><span class="src">@swyx</span><span class="tt">self-check unlocks long agents</span><span class="tm">↗</span></div>
+            <div class="src-line" style="padding:8px"><span class="src">@mattwolfe</span><span class="tt">first impressions thread</span><span class="tm">↗</span></div>
+            <div class="src-line" style="padding:8px"><span class="src">@simonw</span><span class="tt">Benchmarks on SWE-bench+</span><span class="tm">↗</span></div>
+            <div class="src-line" style="padding:8px"><span class="src">@latentspace</span><span class="tt">Podcast: 24h agents</span><span class="tm">↗</span></div>
+            <div class="src-line" style="padding:8px"><span class="src">@thegradient</span><span class="tt">Long-horizon reasoning survey</span><span class="tm">↗</span></div>
+          </div>
+          <div class="actions" style="margin-top:10px"><button class="btn pri">发送到工作台</button><button class="btn">收藏</button><button class="btn">忽略</button></div>
+          <span class="note-arrow" style="right:12px;top:180px;">阅读模式<br/>沉浸一点 ↖</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============== SCREEN 4 · IDENTITY DRAWER ============== -->
+  <section class="screen" id="s4">
+    <div class="screen-head">
+      <div class="num">04<span class="dot">.</span></div>
+      <h2>身份 / 兴趣 Drawer</h2>
+      <span class="tag">右抽屉 320 宽</span>
+    </div>
+    <p class="screen-desc">三个方向：<b>线性流程</b>（身份 → 标签 → 预览，上到下）/ <b>卡片矩阵</b>（身份卡 + 标签池一屏看全）/ <b>实时预览分屏</b>（下半屏始终看 Top 3 的变化）。</p>
+    <div class="assumption"><b>假设</b>：27 个标签池最多 5 个选中；变体 C 的预览即时刷新 Top 3 是最有说服力的教学方式。</div>
+
+    <div class="variants">
+
+      <!-- A · 线性 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">A</span>线性流程</div><div class="dims">top → bottom</div></div>
+        <div class="frame">
+          <div class="drawer-frame">
+            <div class="blur">（列表被右抽屉遮暗）</div>
+            <div class="drawer">
+              <h3>调整推荐</h3>
+              <div class="dsub">身份 + 3-5 个兴趣</div>
+              <div class="group">
+                <div class="glabel">01 · 身份</div>
+                <div class="id-grid">
+                  <div class="id-card on">AI 工程师<small>paper · oss · api</small></div>
+                  <div class="id-card">创始人<small>融资 · 政策</small></div>
+                  <div class="id-card">产品 / 投资<small>产品 · 市场</small></div>
+                  <div class="id-card">内容 / 学习<small>教程 · 观点</small></div>
+                </div>
+              </div>
+              <div class="group">
+                <div class="glabel">02 · 兴趣 · 已选 3 / 5</div>
+                <div class="tag-pool">
+                  <span class="tag on">LLM</span><span class="tag on">AI Agent</span><span class="tag on">开源</span>
+                  <span class="tag">NLP</span><span class="tag">CV</span><span class="tag">多模态</span><span class="tag">RAG</span>
+                  <span class="tag">具身智能</span><span class="tag">推理</span><span class="tag">对齐</span><span class="tag">评测</span>
+                  <span class="tag">融资</span><span class="tag">政策</span><span class="tag">产品</span><span class="tag">工具</span>
+                </div>
+              </div>
+              <div class="group">
+                <div class="glabel">03 · 实时预览 Top 3</div>
+                <div class="preview-top"><div class="ptt">Claude Opus 4.7 自验证 <small>LLM</small></div><div style="color:var(--ink-muted);font-family:var(--mono);font-size:9px">10 篇 / 7 源</div></div>
+                <div class="preview-top"><div class="ptt">vLLM 0.9 +110% <small>开源</small></div><div style="color:var(--ink-muted);font-family:var(--mono);font-size:9px">4 / 3</div></div>
+                <div class="preview-top"><div class="ptt">Cursor Composer 2 <small>Agent</small></div><div style="color:var(--ink-muted);font-family:var(--mono);font-size:9px">5 / 3</div></div>
+              </div>
+              <button class="save-btn">保存并刷新推荐</button>
+            </div>
+          </div>
+          <span class="note-arrow" style="left:14px;top:110px;">每步<br/>留白清晰</span>
+        </div>
+      </div>
+
+      <!-- B · 卡片矩阵 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">B</span>卡片矩阵</div><div class="dims">all-at-once</div></div>
+        <div class="frame">
+          <div class="drawer-frame" style="grid-template-columns:1fr 310px">
+            <div class="blur">（抽屉在屏幕右侧）</div>
+            <div class="drawer">
+              <h3>快速调整</h3>
+              <div class="dsub">一屏看全 · 勾选即存</div>
+              <div class="glabel" style="margin-top:6px">身份</div>
+              <div class="id-grid">
+                <div class="id-card on">AI 工程师</div><div class="id-card">创始人</div>
+                <div class="id-card">产品 / 投资</div><div class="id-card">内容 / 学习</div>
+              </div>
+              <div class="glabel" style="margin-top:12px">标签池 · 27</div>
+              <div class="tag-pool">
+                <span class="tag on">LLM</span><span class="tag on">AI Agent</span><span class="tag on">RAG</span>
+                <span class="tag on">开源</span><span class="tag on">评测</span>
+                <span class="tag">NLP</span><span class="tag">CV</span><span class="tag">多模态</span>
+                <span class="tag">具身智能</span><span class="tag">推理</span><span class="tag">对齐</span>
+                <span class="tag">融资</span><span class="tag">政策</span><span class="tag">产品</span>
+                <span class="tag">工具</span><span class="tag">教程</span><span class="tag">观点</span>
+                <span class="tag">财报</span><span class="tag">监管</span><span class="tag">机器人</span>
+                <span class="tag">训练</span><span class="tag">数据</span><span class="tag">音频</span>
+                <span class="tag">GPU</span><span class="tag">产品经理</span><span class="tag">开发工具</span><span class="tag">研究</span>
+              </div>
+              <div class="preview-top" style="margin-top:12px"><div class="ptt">命中 5 / 5 · 今日会推</div><div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted)">12 条 · 其中 8 条命中 ≥2 标签</div></div>
+              <button class="save-btn">应用</button>
+            </div>
+          </div>
+          <span class="note-arrow" style="left:14px;top:110px;">减少滚动<br/>一屏完成</span>
+        </div>
+      </div>
+
+      <!-- C · 实时预览分屏 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">C</span>实时预览分屏</div><div class="dims">live preview</div></div>
+        <div class="frame">
+          <div class="drawer-frame" style="grid-template-columns:1fr 320px">
+            <div style="padding:10px;background:var(--paper-2)">
+              <div style="font-family:var(--mono);font-size:9px;color:var(--coral);letter-spacing:.1em">LIVE · 你的 Top 3 会变成</div>
+              <div class="ec" style="margin-top:6px"><div class="ec-top"><span class="cat">开源</span><span>命中 +2</span></div><h4>vLLM 0.9 吞吐 +110%</h4><div class="ec-bot"><span class="badge">4/3</span><span class="hit">↑ 排名 +6</span></div></div>
+              <div class="ec"><div class="ec-top"><span class="cat">论文</span><span>命中 +1</span></div><h4>DeepMind 在线 RL 对齐</h4><div class="ec-bot"><span class="hit">↑ 新进</span></div></div>
+              <div class="ec"><div class="ec-top"><span class="cat">工具</span><span>命中 +1</span></div><h4>Cursor Composer 2</h4><div class="ec-bot"><span class="hit">↑ 排名 +3</span></div></div>
+              <div style="font-family:var(--hand);font-size:12px;color:var(--ink-muted);margin-top:8px">勾选标签 → 排名实时调整 ↗</div>
+            </div>
+            <div class="drawer">
+              <h3>编辑推荐</h3>
+              <div class="dsub">AI 工程师 · 5 tags</div>
+              <div class="glabel">身份（已选）</div>
+              <div class="id-grid"><div class="id-card on">AI 工程师</div><div class="id-card">切换 →</div></div>
+              <div class="glabel" style="margin-top:10px">标签 · 3/5 已选</div>
+              <div class="tag-pool">
+                <span class="tag on">LLM</span><span class="tag on">AI Agent</span><span class="tag on">开源</span>
+                <span class="tag">NLP</span><span class="tag">CV</span><span class="tag">多模态</span>
+                <span class="tag">RAG</span><span class="tag">具身</span><span class="tag">推理</span>
+                <span class="tag">对齐</span><span class="tag">评测</span><span class="tag">融资</span>
+                <span class="tag">政策</span><span class="tag">产品</span><span class="tag">工具</span>
+              </div>
+              <button class="save-btn">保存</button>
+            </div>
+          </div>
+          <span class="note-arrow" style="left:130px;top:80px;">边选边看<br/>变化 ↗</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============== SCREEN 5 · EMPTY / ERROR ============== -->
+  <section class="screen" id="s5">
+    <div class="screen-head">
+      <div class="num">05<span class="dot">.</span></div>
+      <h2>空 · 错误 · 零数据状态</h2>
+      <span class="tag">三种文学化处理</span>
+    </div>
+    <p class="screen-desc">
+      三种"发生了什么"的时刻：<b>API 读不到</b> / <b>无网络</b> / <b>今日零事件</b>。每种三种文学化处理：<b>报童式（手绘插画）</b> / <b>刊头式（头版留白）</b> / <b>极简式（一行话 + 一个方按钮）</b>。
+    </p>
+    <div class="assumption"><b>假设</b>：极简式最保险，报童式最有个性；给你看对比后选。</div>
+
+    <div class="variants">
+      <!-- A · 报童式 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">A</span>报童式 · 插画</div><div class="dims">personality</div></div>
+        <div class="frame">
+          <div class="empty">
+            <svg width="120" height="100" viewBox="0 0 120 100" fill="none" stroke="#1a1a1a" stroke-width="1.4">
+              <rect x="18" y="40" width="40" height="50"/>
+              <path d="M18 40 L38 22 L58 40"/>
+              <rect x="26" y="58" width="24" height="28"/>
+              <circle cx="38" cy="34" r="3" fill="#c75c3a" stroke="none"/>
+              <path d="M68 62 q14 -8 30 0" stroke-dasharray="3 3"/>
+              <text x="76" y="52" font-family="Caveat" font-size="13" fill="#c75c3a" stroke="none">今日休刊</text>
+              <text x="62" y="88" font-family="Kalam" font-size="9" fill="#8a8680" stroke="none">by forge editor</text>
+            </svg>
+            <h4>今日风平浪静</h4>
+            <p>编辑部逛了一圈 · 没有值得你看的事件。明天见。</p>
+            <button class="btn">订阅邮件提醒</button>
+          </div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-top:8px;text-align:center">ZERO-DATA · rare</div>
+          <span class="note-arrow" style="right:10px;top:36px;">有个性 ↙<br/>可能太软</span>
+        </div>
+      </div>
+
+      <!-- B · 刊头式 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">B</span>刊头式 · 留白</div><div class="dims">editorial</div></div>
+        <div class="frame">
+          <div style="border:1.2px solid var(--line);padding:28px 18px;min-height:360px">
+            <div style="font-family:var(--mono);font-size:10px;color:var(--ink-muted);letter-spacing:.15em">FORGE · ISSUE 001</div>
+            <div style="border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line);padding:14px 0;margin:8px 0 18px">
+              <div style="font-family:var(--serif);font-style:italic;font-weight:900;font-size:38px;line-height:1">暂无内容</div>
+              <div style="font-family:var(--hand);font-size:13px;color:var(--ink-soft);margin-top:4px">the wire is quiet today.</div>
+            </div>
+            <div style="font-family:var(--serif);font-size:13px;line-height:1.7;color:var(--ink-soft);max-width:360px">
+              后端暂时没有返回事件。可能是 <b>上游数据同步延迟</b>，也可能是 <b>你选的身份 + 兴趣组合过窄</b>。
+            </div>
+            <div style="display:flex;gap:8px;margin-top:18px">
+              <button class="btn pri">重试 · 刷新</button>
+              <button class="btn">放宽兴趣</button>
+            </div>
+            <div class="footer-rule" style="margin-top:22px"><div class="bar"></div><div class="diamond"></div><div class="bar"></div></div>
+          </div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-top:8px;text-align:center">API 失败 / 兴趣过窄</div>
+          <span class="note-arrow" style="right:10px;top:36px;">高级感<br/>像报纸头版 ↙</span>
+        </div>
+      </div>
+
+      <!-- C · 极简式 -->
+      <div class="variant">
+        <div class="cap"><div class="name"><span class="v">C</span>极简式 · 一行话</div><div class="dims">safe default</div></div>
+        <div class="frame">
+          <div class="empty">
+            <div class="glyph">!</div>
+            <h4>读不到资讯</h4>
+            <p>请刷新重试，或检查网络。</p>
+            <div style="display:flex;gap:6px;margin-top:2px"><button class="btn pri">重试</button><button class="btn">离线模式</button></div>
+            <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-top:14px">ERR_FETCH_EVENTS · 504</div>
+          </div>
+          <div style="font-family:var(--mono);font-size:9px;color:var(--ink-muted);margin-top:8px;text-align:center">API FAIL · 默认推荐</div>
+          <span class="note-arrow" style="right:10px;top:36px;">信息对齐<br/>无个性 ↙</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-sep"><div class="bar"></div><b>状态家族 · 三态通用</b><div class="diamond"></div><div class="bar"></div></div>
+    <div class="variants">
+      <div class="variant"><div class="cap"><div class="name">API 失败</div><div class="note">504 / timeout</div></div><div class="frame" style="min-height:0"><div class="empty" style="min-height:220px;padding:18px"><div class="glyph">X</div><h4 style="font-size:15px">暂时读不到资讯</h4><p>请稍后刷新</p><button class="btn pri">重试</button></div></div></div>
+      <div class="variant"><div class="cap"><div class="name">无网络</div><div class="note">offline</div></div><div class="frame" style="min-height:0"><div class="empty" style="min-height:220px;padding:18px"><div class="glyph" style="border-style:dashed">〜</div><h4 style="font-size:15px">你在离线模式</h4><p>显示的是上次缓存（2h 前）</p><button class="btn">继续阅读</button></div></div></div>
+      <div class="variant"><div class="cap"><div class="name">新用户 0 tags</div><div class="note">onboarding gate</div></div><div class="frame" style="min-height:0"><div class="empty" style="min-height:220px;padding:18px"><div class="glyph">+</div><h4 style="font-size:15px">选 3 个你最关心的话题</h4><p>解锁个性化推荐 · 或先用默认 Top 12</p><div style="display:flex;gap:6px"><button class="btn pri">选标签</button><button class="btn">先看默认</button></div></div></div></div>
+    </div>
+  </section>
+
+  <!-- ============== TOKENS ============== -->
+  <section class="screen" id="tk">
+    <div class="screen-head">
+      <div class="num">06<span class="dot">.</span></div>
+      <h2>Design Tokens · 汇总一页</h2>
+      <span class="tag">来源于 brief · 不改数值</span>
+    </div>
+    <p class="screen-desc">按照 FORGE 已经落地的视觉语言做一页参考图。<b>颜色 / 字号 / 间距 / 组件尺寸</b>一次看完；后续精设计稿会直接引用这里的值。</p>
+
+    <div class="tokens">
+
+      <div class="tk lg">
+        <h4>Palette <small>light</small></h4>
+        <div class="swatch-row">
+          <div class="sw"><div class="color" style="background:#f7f5f2"></div><div class="lbl"><b>--bg-primary</b><span>#f7f5f2 · 暖奶油</span></div></div>
+          <div class="sw"><div class="color" style="background:#ffffff"></div><div class="lbl"><b>--bg-surface</b><span>#ffffff · 卡底</span></div></div>
+          <div class="sw"><div class="color" style="background:#1a2332"></div><div class="lbl" style="color:#1a2332"><b>--text-primary</b><span>#1a2332 · 深 navy</span></div></div>
+          <div class="sw"><div class="color" style="background:#8e8e93"></div><div class="lbl"><b>--text-muted</b><span>#8e8e93</span></div></div>
+          <div class="sw"><div class="color" style="background:#e5e5ea"></div><div class="lbl"><b>--line-soft</b><span>#e5e5ea</span></div></div>
+        </div>
+        <div class="swatch-row" style="margin-top:10px">
+          <div class="sw"><div class="color" style="background:#c75c3a"></div><div class="lbl"><b>--accent-coral</b><span>#c75c3a · CTA / 徽标</span></div></div>
+          <div class="sw"><div class="color" style="background:#c89856"></div><div class="lbl"><b>--accent-gold</b><span>#c89856 · 高重要性（选）</span></div></div>
+          <div class="sw"><div class="color" style="background:#0c0c14"></div><div class="lbl"><b>--bg-dark</b><span>#0c0c14 · 暗主背景</span></div></div>
+          <div class="sw"><div class="color" style="background:#12121c"></div><div class="lbl"><b>--bg-dark-surf</b><span>#12121c · 暗卡底</span></div></div>
+          <div class="sw"><div class="color" style="background:#c7c7cc"></div><div class="lbl"><b>--text-light</b><span>#c7c7cc · 占位</span></div></div>
+        </div>
+      </div>
+
+      <div class="tk md">
+        <h4>Type <small>serif · 标题 / sans · 正文</small></h4>
+        <div class="type-row">
+          <div class="tline"><span class="mt">22 · 900 · serif</span><span class="smp" style="font-family:Georgia,serif;font-weight:900;font-size:22px">主标 · 今日简报</span></div>
+          <div class="tline"><span class="mt">15 · 700 · sans</span><span class="smp" style="font-weight:700;font-size:15px">副标 · Claude Opus 4.7 跑通</span></div>
+          <div class="tline"><span class="mt">13 · 400 · sans · lh 1.7</span><span class="smp" style="font-size:13px">正文 · self-check 收敛率 41→78% 是 24h agent 的必要条件</span></div>
+          <div class="tline"><span class="mt">11 · 400 · muted</span><span class="smp" style="font-size:11px;color:#8e8e93">元信息 · 2h ago · @claudeai</span></div>
+          <div class="tline"><span class="mt">10 · 700 · ls .02em</span><span class="smp" style="font-size:10px;font-weight:700;letter-spacing:.02em">徽标 · 10 篇 / 7 源</span></div>
+        </div>
+      </div>
+
+      <div class="tk md">
+        <h4>Radii &amp; Lines <small>硬核方形</small></h4>
+        <div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">
+          <div style="text-align:center"><div style="width:60px;height:60px;border:1px solid #1a2332;border-radius:0"></div><div style="font-family:var(--mono);font-size:9.5px;margin-top:4px">0px · 默认</div></div>
+          <div style="text-align:center"><div style="width:60px;height:60px;border:1px solid #1a2332;border-radius:2px"></div><div style="font-family:var(--mono);font-size:9.5px;margin-top:4px">2px · 徽标</div></div>
+          <div style="text-align:center"><div style="width:60px;height:60px;border:1px solid #1a2332;border-radius:5px"></div><div style="font-family:var(--mono);font-size:9.5px;margin-top:4px">5px · 上限</div></div>
+          <div style="text-align:center;color:var(--coral)"><div style="width:60px;height:60px;border:1px solid #c75c3a;border-radius:14px"></div><div style="font-family:var(--mono);font-size:9.5px;margin-top:4px">× &gt;8 禁</div></div>
+          <div style="margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--ink-muted);line-height:1.6">
+            line-soft 1px #e5e5ea<br/>
+            line-strong 1.5px #1a2332<br/>
+            shadow: 最多 2px · 通常 0
+          </div>
+        </div>
+      </div>
+
+      <div class="tk md">
+        <h4>Spacing <small>4 / 8 / 12 · 16 / 20 / 24 · 32 / 48 / 64</small></h4>
+        <div class="spacing-row">
+          <div class="sp"><div class="box" style="height:4px"></div>4</div>
+          <div class="sp"><div class="box" style="height:8px"></div>8</div>
+          <div class="sp"><div class="box" style="height:12px"></div>12</div>
+          <div class="sp"><div class="box" style="height:16px"></div>16</div>
+          <div class="sp"><div class="box" style="height:20px"></div>20</div>
+          <div class="sp"><div class="box" style="height:24px"></div>24</div>
+          <div class="sp"><div class="box" style="height:32px;background:var(--coral)"></div>32</div>
+          <div class="sp"><div class="box" style="height:48px;background:var(--coral)"></div>48</div>
+          <div class="sp"><div class="box" style="height:64px;background:var(--coral)"></div>64</div>
+        </div>
+        <div style="font-family:var(--mono);font-size:9.5px;color:var(--ink-muted);margin-top:8px">小 = 组件内 · 中 = 组件间 · 大 = 区块间</div>
+      </div>
+
+      <div class="tk md">
+        <h4>Layout <small>1440 · 1024 · 768 · 375</small></h4>
+        <div style="border:1px solid var(--line);padding:8px;font-family:var(--mono);font-size:10px;line-height:1.7">
+          ≥1280 · nav 170 / main 780 / aside 300<br/>
+          1024–1280 · nav 170 / main auto<br/>
+          768–1024 · 汉堡 / main 全宽<br/>
+          &lt;768 · 单列 / drawer 全屏
+        </div>
+      </div>
+
+      <div class="tk lg">
+        <h4>Components <small>核心四件</small></h4>
+        <div class="comp-grid">
+          <div class="comp">
+            <div class="cl">BADGE · cross-source</div>
+            <span style="background:var(--coral-wash);color:var(--coral);padding:3px 6px;font-size:10px;font-weight:700;letter-spacing:.04em">10 篇 / 7 源</span>
+            <div class="cl" style="margin-top:8px">radius 2 · padding 4/2 · fs 10 · 700</div>
+          </div>
+          <div class="comp">
+            <div class="cl">METER · importance</div>
+            <div style="display:flex;align-items:center;gap:6px"><span style="display:inline-block;width:48px;height:3px;background:var(--line-ghost);position:relative"><span style="position:absolute;left:0;top:0;bottom:0;width:80%;background:var(--coral)"></span></span><span style="font-family:var(--mono);font-size:10px">8.4</span></div>
+            <div class="cl" style="margin-top:8px">48×3px · ≥.7 绿 / ≥.4 橙 / &lt;.4 红</div>
+          </div>
+          <div class="comp">
+            <div class="cl">CATEGORY TAG</div>
+            <span style="background:#1a2332;color:#f7f5f2;padding:2px 6px;font-size:10px;letter-spacing:.06em;font-family:var(--mono)">MODEL</span>
+            <div class="cl" style="margin-top:8px">radius 2 · fs 10 · mono · ls .06em</div>
+          </div>
+          <div class="comp">
+            <div class="cl">BUTTON · primary</div>
+            <span style="background:var(--coral);color:#fff;padding:5px 10px;font-size:11px;font-weight:700;display:inline-block">保存并刷新</span>
+            <div class="cl" style="margin-top:8px">radius 2 · padding 10/5 · no shadow</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tk lg">
+        <h4>Don'ts <small>禁止清单</small></h4>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-family:var(--hand);font-size:12px">
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 圆角 &gt;8px</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> emoji / 卡通</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 紫 / 蓝 Tailwind 色</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 大号 shadow / glass</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 英文 UI 文案</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 正文居中</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 瀑布流</div>
+          <div style="border:1px dashed var(--line-soft);padding:8px"><b style="color:var(--coral)">×</b> 深填选中态</div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+</main>
+
+<footer class="page">
+  <span>FORGE Wireframes</span>
+  <div class="diamond"></div>
+  <span>vol.01 · 2026-04-18</span>
+  <div class="fill"></div>
+  <span>下一步 · 选定方向 → 精细视觉稿 <i>+ tokens 落地</i></span>
+</footer>
+
+<script>
+  const tabs=document.querySelectorAll('.tab');
+  const screens=document.querySelectorAll('.screen');
+  function go(id){
+    tabs.forEach(t=>t.classList.toggle('active', t.dataset.screen===id));
+    screens.forEach(s=>s.classList.toggle('active', s.id===id));
+    try{localStorage.setItem('forge_wf_screen', id)}catch(e){}
+    window.scrollTo({top:0});
+  }
+  tabs.forEach(t=>t.addEventListener('click', ()=>go(t.dataset.screen)));
+  try{
+    const saved=localStorage.getItem('forge_wf_screen');
+    if(saved && document.getElementById(saved)) go(saved);
+  }catch(e){}
+</script>
+</body>
+</html>

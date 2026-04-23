@@ -1,0 +1,131 @@
+services:
+  studio-postgres:
+    restart: unless-stopped
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: studio
+      POSTGRES_DB: studio
+      TZ: Asia/Shanghai
+      PGTZ: Asia/Shanghai
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U studio"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    restart: unless-stopped
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  qdrant:
+    restart: unless-stopped
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  searxng:
+    restart: unless-stopped
+    image: searxng/searxng:latest
+    environment:
+      TZ: Asia/Shanghai
+      BASE_URL: http://searxng:8080/
+      INSTANCE_NAME: forge-search
+    volumes:
+      - /mnt/data/searxng:/etc/searxng:rw
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:8080/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  studio-api:
+    restart: unless-stopped
+    labels:
+      autoheal: "true"
+    build: .
+    command: uvicorn studio.main:app --host 0.0.0.0 --port 8001 --workers 4
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - python -c 'import urllib.request,sys; sys.exit(0 if urllib.request.urlopen("http://localhost:8001/health",timeout=5).status==200 else 1)'
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    volumes:
+      - ./src:/app/src
+      - nginx_logs:/var/log/nginx_data:ro
+    ports:
+      - "8001:8001"
+    env_file: .env
+    environment:
+      TZ: Asia/Shanghai
+      DATABASE_URL: postgresql+asyncpg://studio:studio@studio-postgres:5432/studio
+      DATABASE_URL_SYNC: postgresql+psycopg2://studio:studio@studio-postgres:5432/studio
+      MINE_API_URL: http://mine-api:8000/mine/v1
+      MINE_READONLY_DB_URL: postgresql+asyncpg://mine:mine@mine-postgres-1:5432/mine
+      SEARXNG_URL: http://searxng:8080
+    depends_on:
+      studio-postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      searxng:
+        condition: service_healthy
+    networks:
+      - default
+      - mine_network
+
+  web:
+    restart: unless-stopped
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+    depends_on:
+      - studio-api
+
+  nginx:
+    restart: unless-stopped
+    image: nginx:alpine
+    # Remove default symlinks and create real log files before nginx starts
+    entrypoint: ["/bin/sh", "-c", "rm -f /var/log/nginx_data/access.log /var/log/nginx_data/error.log; touch /var/log/nginx_data/access.log /var/log/nginx_data/error.log; exec nginx -g 'daemon off;'"]
+    # Studio nginx 占主站 :80, 处理 forgestudio.cn / www.forgestudio.cn
+    # 旧 :3010 也保留作为内部调试入口
+    ports:
+      - "80:80"
+      - "3010:80"
+    # 允许 studio-nginx 通过 host.docker.internal 访问宿主机上其他端口 (如 mine:8080)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/.htpasswd:/etc/nginx/.htpasswd:ro
+      - nginx_logs:/var/log/nginx_data
+    depends_on:
+      - studio-api
+      - web
+
+volumes:
+  pgdata:
+  qdrant_data:
+  nginx_logs:
+
+networks:
+  mine_network:
+    external: true
+    name: mine_default

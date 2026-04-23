@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 收藏</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forge-shared.css">
+<style>
+/* ============ BOOKMARKS ============ */
+
+/* V1 — auto-cluster grid */
+.bm-cluster-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:8px}
+.bm-cluster{background:var(--bg-surface);border:1px solid var(--line-soft);padding:20px 22px 18px;position:relative;cursor:pointer;transition:all .2s}
+.bm-cluster::before{content:"";position:absolute;left:-1px;top:18px;width:4px;height:48px;background:var(--accent-coral)}
+.bm-cluster:hover{transform:translateY(-2px);border-color:var(--accent-coral);box-shadow:0 2px 0 rgba(199,92,58,.22)}
+.bm-cluster .c-cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.14em;text-transform:uppercase}
+.bm-cluster h3{font-family:var(--serif);font-weight:900;font-size:18px;line-height:1.35;margin:6px 0 12px}
+.bm-cluster .c-items{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em;border-top:1px dotted var(--line-soft);padding-top:10px;line-height:1.9}
+.bm-cluster .c-items b{color:var(--text-primary);font-weight:500}
+.bm-cluster .c-preview{margin-top:10px}
+.bm-cluster .c-preview .pv{font-family:var(--serif);font-size:12px;padding:4px 0;border-bottom:1px dotted var(--line-soft);color:var(--text-primary);line-height:1.5}
+.bm-cluster .c-preview .pv:last-child{border-bottom:0}
+.bm-cluster .c-preview .pv .ts{font-family:var(--mono);font-size:10px;color:var(--text-muted);margin-right:6px;letter-spacing:.02em}
+
+/* V2 — three-column board (read/unread/archived) */
+.bm-board{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:8px}
+.bm-col{background:var(--bg-surface);border:1px solid var(--line-soft);min-height:560px;display:flex;flex-direction:column}
+.bm-col h4{font-family:var(--mono);font-size:11px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin:0;padding:14px 16px;border-bottom:1.5px solid var(--line-strong);display:flex;justify-content:space-between;align-items:center;font-weight:500;background:var(--bg-primary)}
+.bm-col h4 b{color:var(--text-primary);font-weight:700;font-size:13px;letter-spacing:.3px;font-family:var(--serif)}
+.bm-col h4 .cnt{font-family:var(--mono);font-size:10px;color:var(--accent-coral);font-weight:500}
+.bm-col .list{padding:8px;overflow:auto;flex:1}
+.bm-item{padding:10px 10px 10px 12px;border-bottom:1px dotted var(--line-soft);cursor:grab;transition:background .12s;position:relative}
+.bm-item:hover{background:var(--bg-primary)}
+.bm-item::before{content:"";position:absolute;left:-1px;top:10px;bottom:10px;width:2px;background:var(--accent-coral);opacity:0;transition:opacity .12s}
+.bm-item:hover::before{opacity:.5}
+.bm-item .cat{font-family:var(--mono);font-size:9px;color:var(--accent-coral);letter-spacing:.1em;text-transform:uppercase}
+.bm-item h5{font-family:var(--serif);font-weight:700;font-size:13px;margin:3px 0 5px;line-height:1.4}
+.bm-item .meta{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em}
+.bm-item .meta .r{float:right}
+
+/* V3 — timeline reading list */
+.bm-list-head{display:flex;justify-content:space-between;align-items:baseline;margin:10px 0 14px;padding-bottom:8px;border-bottom:1px dashed var(--line-soft)}
+.bm-list-head h4{margin:0;font-family:var(--serif);font-weight:900;font-size:16px;letter-spacing:.3px}
+.bm-list-head .bh-cnt{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.04em}
+
+.bm-row{display:grid;grid-template-columns:120px 1fr 72px;gap:20px;padding:14px 0;border-bottom:1px solid var(--line-soft);align-items:start;cursor:pointer;transition:background .12s}
+.bm-row:hover{background:var(--bg-surface);padding-left:8px;padding-right:8px;margin-left:-8px;margin-right:-8px}
+.bm-row .bm-ts{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.03em;padding-top:2px}
+.bm-row .bm-ts b{display:block;font-family:var(--serif);font-weight:900;font-size:18px;color:var(--text-primary);letter-spacing:0;font-style:italic}
+.bm-row .bm-body{min-width:0}
+.bm-row .bm-cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.1em;text-transform:uppercase}
+.bm-row h5{font-family:var(--serif);font-weight:700;font-size:15px;margin:3px 0 4px;line-height:1.45}
+.bm-row .bm-ex{font-family:var(--serif);font-size:12px;color:var(--text-muted);line-height:1.7;margin:0 0 4px;max-width:520px}
+.bm-row .bm-src{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em}
+.bm-row .bm-state{text-align:right;font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted)}
+.bm-row .bm-state.unread{color:var(--accent-coral);font-weight:700}
+.bm-row .bm-state.read{color:var(--text-muted)}
+.bm-row .bm-state.pick{color:var(--accent-gold);font-weight:700}
+
+.bm-quick{display:flex;gap:6px;margin:12px 0 18px;flex-wrap:wrap}
+
+/* stats strip */
+.bm-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:14px 0}
+.bm-stat{background:var(--bg-surface);border:1px solid var(--line-soft);padding:12px 16px}
+.bm-stat .lb{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.1em;text-transform:uppercase}
+.bm-stat .bg{font-family:var(--serif);font-style:italic;font-weight:900;font-size:30px;line-height:1;margin-top:4px}
+.bm-stat .bg .u{font-family:var(--sans);font-style:normal;font-weight:500;font-size:12px;color:var(--text-muted);margin-left:3px}
+</style>
+<link rel="stylesheet" href="embed-overrides.css">
+</head>
+<body>
+
+<div class="page">
+
+  <aside class="nav">
+    <div class="logo">FORGE<span class="dot">.</span></div>
+    <ul>
+      <li><a href="Forge Hi-Fi v2.html">信息聚合</a></li>
+      <li><a href="Forge Pipeline.html">信息处理</a></li>
+      <li><a href="Forge Knowledge.html">知识库</a></li>
+      <li><a href="Forge API.html">各类接口</a></li>
+    </ul>
+    <div class="sect">Workspace</div>
+    <ul>
+      <li class="on"><a href="Forge Bookmarks.html">收藏</a></li>
+      <li><a href="Forge Subscriptions.html">订阅源</a></li>
+    </ul>
+    <div class="foot">FORGE v1.4<br/>2026 · 04 · 18</div>
+  </aside>
+
+  <main class="work">
+    <a class="back" href="Forge Hi-Fi v2.html">← 返回首页</a>
+
+    <header class="mast">
+      <div>
+        <h1>收藏 <span class="sep">·</span> Clippings</h1>
+        <div class="lede">120 条剪报 · 自动归档为 6 个主题 · 跨 42 期</div>
+      </div>
+      <div class="meta">
+        最近收藏 &nbsp;·&nbsp; <b>07:22</b><br/>
+        未读 <b>14</b> · 稍后读 <b>23</b>
+      </div>
+    </header>
+
+    <div class="bm-stats">
+      <div class="bm-stat"><div class="lb">总数</div><div class="bg">120<span class="u">条</span></div></div>
+      <div class="bm-stat"><div class="lb">未读</div><div class="bg">14<span class="u">条</span></div></div>
+      <div class="bm-stat"><div class="lb">主题簇</div><div class="bg">6<span class="u">个</span></div></div>
+      <div class="bm-stat"><div class="lb">最近 7 天</div><div class="bg">18<span class="u">条</span></div></div>
+    </div>
+
+    <nav class="variant-bar">
+      <span class="tag">方向</span>
+      <button class="on" data-v="v1"><span class="vnum">01</span>自动主题簇</button>
+      <button data-v="v2"><span class="vnum">02</span>读 / 未读 / 归档 三栏</button>
+      <button data-v="v3"><span class="vnum">03</span>时间线稍后读</button>
+    </nav>
+
+    <!-- ============ V1: Auto cluster ============ -->
+    <section class="variant on" id="v1">
+      <div class="variant-intro">
+        <b>V1 · 自动主题聚类</b>
+        系统把我收藏的 120 条按语义聚成 6 个主题簇；每张簇卡显示主题名、包含条数、最新时间、和 3 条预览。点卡片进入簇内阅读器。
+      </div>
+
+      <div class="bm-cluster-grid">
+        <div class="bm-cluster">
+          <div class="c-cat">主题 A · 14 条</div>
+          <h3>Agent 自我验证 & 长任务 —— 从论文到产品</h3>
+          <div class="c-preview">
+            <div class="pv"><span class="ts">04·17</span>Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</div>
+            <div class="pv"><span class="ts">04·09</span>Karpathy：为什么「自我验证」比「反思」更重要</div>
+            <div class="pv"><span class="ts">03·18</span>MLE-Bench v2 发布：加入长任务赛道</div>
+          </div>
+          <div class="c-items">最新 <b>04·17</b> · 跨 <b>9</b> 期 · 关键词 <b>Claude · MLE-Bench · Karpathy</b></div>
+        </div>
+        <div class="bm-cluster">
+          <div class="c-cat">主题 B · 22 条</div>
+          <h3>Anthropic 动态 —— 融资 / 模型 / 政策</h3>
+          <div class="c-preview">
+            <div class="pv"><span class="ts">04·16</span>Anthropic 完成 D 轮 45B 融资</div>
+            <div class="pv"><span class="ts">04·12</span>Anthropic 与微软达成算力协议</div>
+            <div class="pv"><span class="ts">03·28</span>Claude 4 Sonnet 企业版价格调整</div>
+          </div>
+          <div class="c-items">最新 <b>04·16</b> · 跨 <b>18</b> 期 · 关键词 <b>Anthropic · Claude · 融资</b></div>
+        </div>
+        <div class="bm-cluster">
+          <div class="c-cat">主题 C · 31 条</div>
+          <h3>开源推理栈 —— vLLM / SGLang / TensorRT</h3>
+          <div class="c-preview">
+            <div class="pv"><span class="ts">04·17</span>vLLM 0.9 发布：吞吐提升 2.1×</div>
+            <div class="pv"><span class="ts">04·03</span>SGLang v0.5：结构化输出再提速</div>
+            <div class="pv"><span class="ts">03·22</span>NVIDIA 开源 TensorRT-LLM 3</div>
+          </div>
+          <div class="c-items">最新 <b>04·17</b> · 跨 <b>24</b> 期 · 关键词 <b>推理 · 吞吐 · 开源</b></div>
+        </div>
+        <div class="bm-cluster">
+          <div class="c-cat">主题 D · 18 条</div>
+          <h3>编程类 Agent —— Cursor / Windsurf / Replit</h3>
+          <div class="c-preview">
+            <div class="pv"><span class="ts">04·17</span>Cursor Composer 2 内测：多文件重构</div>
+            <div class="pv"><span class="ts">04·02</span>Windsurf 更新 Cascade 引擎</div>
+            <div class="pv"><span class="ts">03·19</span>Replit Agent v3 加入测试生成器</div>
+          </div>
+          <div class="c-items">最新 <b>04·17</b> · 跨 <b>12</b> 期 · 关键词 <b>IDE · Agent · 编程</b></div>
+        </div>
+        <div class="bm-cluster">
+          <div class="c-cat">主题 E · 17 条</div>
+          <h3>AI 监管 & AI Act —— 欧盟 / 中美</h3>
+          <div class="c-preview">
+            <div class="pv"><span class="ts">04·16</span>欧盟 AI Act 第二阶段生效</div>
+            <div class="pv"><span class="ts">04·05</span>白宫发布模型责任白皮书</div>
+            <div class="pv"><span class="ts">03·14</span>中国《生成式 AI 管理办法》修订稿</div>
+          </div>
+          <div class="c-items">最新 <b>04·16</b> · 跨 <b>11</b> 期 · 关键词 <b>监管 · AI Act · 合规</b></div>
+        </div>
+        <div class="bm-cluster">
+          <div class="c-cat">主题 F · 18 条</div>
+          <h3>评测与基准 —— MMLU / MLE-Bench / SWE-Bench</h3>
+          <div class="c-preview">
+            <div class="pv"><span class="ts">03·18</span>MLE-Bench v2 发布：加入长任务</div>
+            <div class="pv"><span class="ts">02·24</span>SWE-Bench Verified 新增 Python 3.12</div>
+            <div class="pv"><span class="ts">01·08</span>MMLU-Pro 替代 MMLU 成主流</div>
+          </div>
+          <div class="c-items">最新 <b>03·18</b> · 跨 <b>15</b> 期 · 关键词 <b>基准 · 评测 · 榜单</b></div>
+        </div>
+      </div>
+
+      <div class="rule">归档偏好 · 自动生成</div>
+
+      <div style="font-family:var(--serif);font-size:14px;line-height:1.9;color:var(--text-primary);border-left:3px solid var(--accent-coral);padding-left:14px;max-width:680px">
+        你 68% 的收藏集中在 <b style="color:var(--accent-coral)">Agent / 推理 / 编程工具</b>。
+        相比上月，「AI 监管」主题关注度上升 <b>+42%</b>，「评测与基准」下降 <b>-18%</b>。
+        <span style="color:var(--text-muted);font-style:italic">—— FORGE 会据此微调你的推荐权重</span>
+      </div>
+
+    </section>
+
+    <!-- ============ V2: three-column board ============ -->
+    <section class="variant" id="v2">
+      <div class="variant-intro">
+        <b>V2 · 三栏看板</b>
+        未读 / 在读 / 归档 三栏并列，像 Kanban。悬停左侧出现珊瑚条提示可拖动；点击就展开阅读，读完自动进「已读」。
+      </div>
+
+      <div class="bm-board">
+        <div class="bm-col">
+          <h4><b>未读</b><span class="cnt">14 条</span></h4>
+          <div class="list">
+            <div class="bm-item">
+              <div class="cat">模型发布 · 今日</div>
+              <h5>Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</h5>
+              <div class="meta">07:22 收藏<span class="r">8 min</span></div>
+            </div>
+            <div class="bm-item">
+              <div class="cat">开源 · 今日</div>
+              <h5>vLLM 0.9 发布：吞吐提升 2.1×</h5>
+              <div class="meta">07:38 收藏<span class="r">6 min</span></div>
+            </div>
+            <div class="bm-item">
+              <div class="cat">工具 · 今日</div>
+              <h5>Cursor Composer 2 内测：多文件重构</h5>
+              <div class="meta">08:02 收藏<span class="r">5 min</span></div>
+            </div>
+            <div class="bm-item">
+              <div class="cat">观点 · 昨日</div>
+              <h5>Karpathy 长推：LLM 作为操作系统的范式</h5>
+              <div class="meta">04·16 21:14<span class="r">12 min</span></div>
+            </div>
+            <div class="bm-item">
+              <div class="cat">融资 · 昨日</div>
+              <h5>Anthropic 完成 D 轮 45B 融资</h5>
+              <div class="meta">04·16 10:02<span class="r">4 min</span></div>
+            </div>
+            <div class="bm-item">
+              <div class="cat">政策 · 昨日</div>
+              <h5>欧盟 AI Act 第二阶段生效</h5>
+              <div class="meta">04·16 09:48<span class="r">9 min</span></div>
+            </div>
+            <div class="bm-item">
+              <div class="cat">论文 · 3 天前</div>
+              <h5>Self-Verification in Long-Horizon Tasks: A Survey</h5>
+              <div class="meta">04·14 14:40<span class="r">28 min</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bm-col">
+          <h4><b>在读</b><span class="cnt">3 条</span></h4>
+          <div class="list">
+            <div class="bm-item" style="background:var(--accent-coral-wash);border-left:2px solid var(--accent-coral);padding-left:14px">
+              <div class="cat">论文 · 进度 62%</div>
+              <h5>MLE-Bench v2 发布：加入长任务赛道</h5>
+              <div class="meta">04·15 开始<span class="r">11 min 剩</span></div>
+            </div>
+            <div class="bm-item" style="background:var(--accent-coral-wash);border-left:2px solid var(--accent-coral);padding-left:14px">
+              <div class="cat">行业 · 进度 24%</div>
+              <h5>Andrej 谈 LLM 编译器：给 Agent 加类型系统</h5>
+              <div class="meta">04·14 开始<span class="r">18 min 剩</span></div>
+            </div>
+            <div class="bm-item" style="background:var(--accent-coral-wash);border-left:2px solid var(--accent-coral);padding-left:14px">
+              <div class="cat">工程 · 进度 80%</div>
+              <h5>把自我验证做成产品：Replit Agent 更新 v3</h5>
+              <div class="meta">04·11 开始<span class="r">2 min 剩</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bm-col">
+          <h4><b>已读 / 归档</b><span class="cnt">103 条</span></h4>
+          <div class="list">
+            <div class="bm-item" style="opacity:.68">
+              <div class="cat">评测 · 已归档</div>
+              <h5>SWE-Bench Verified 新增 Python 3.12</h5>
+              <div class="meta">02·24 读完<span class="r">★ 精选</span></div>
+            </div>
+            <div class="bm-item" style="opacity:.68">
+              <div class="cat">推理 · 已归档</div>
+              <h5>NVIDIA 开源 TensorRT-LLM 3</h5>
+              <div class="meta">03·22 读完<span class="r">-</span></div>
+            </div>
+            <div class="bm-item" style="opacity:.68">
+              <div class="cat">工具 · 已归档</div>
+              <h5>Windsurf 更新 Cascade 引擎</h5>
+              <div class="meta">04·02 读完<span class="r">★ 精选</span></div>
+            </div>
+            <div class="bm-item" style="opacity:.68">
+              <div class="cat">推理 · 已归档</div>
+              <h5>SGLang v0.5：结构化输出再提速</h5>
+              <div class="meta">04·03 读完<span class="r">-</span></div>
+            </div>
+            <div class="bm-item" style="opacity:.68">
+              <div class="cat">论文 · 已归档</div>
+              <h5>o3 推理轨迹对齐的早期尝试</h5>
+              <div class="meta">2025·10·22 读完<span class="r">★ 精选</span></div>
+            </div>
+            <div class="bm-item" style="opacity:.68">
+              <div class="cat">政策 · 已归档</div>
+              <h5>白宫发布模型责任白皮书</h5>
+              <div class="meta">04·05 读完<span class="r">-</span></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ V3: Timeline ============ -->
+    <section class="variant" id="v3">
+      <div class="variant-intro">
+        <b>V3 · 时间线稍后读</b>
+        最直接的 Instapaper 风 —— 按收藏时间倒序，每行显示日期 / 分类 / 标题 / 摘录 / 读/未读 状态。顶部快速过滤条。
+      </div>
+
+      <div class="bm-quick">
+        <span class="chip on">全部 120</span>
+        <span class="chip">未读 14</span>
+        <span class="chip">稍后读 23</span>
+        <span class="chip">精选 ★ 18</span>
+        <span class="chip">模型发布</span>
+        <span class="chip">论文</span>
+        <span class="chip">工具</span>
+        <span class="chip">政策</span>
+        <span class="chip">观点</span>
+        <span style="flex:1"></span>
+        <span class="chip dark">＋ 按主题切换</span>
+      </div>
+
+      <div class="bm-list-head">
+        <h4>本周 · 04·15 — 04·17</h4>
+        <div class="bh-cnt">18 条 · 未读 7</div>
+      </div>
+
+      <div class="bm-row">
+        <div class="bm-ts"><b>17</b>四月 07:22</div>
+        <div class="bm-body">
+          <div class="bm-cat">模型发布 · ISSUE 287</div>
+          <h5>Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</h5>
+          <p class="bm-ex">Anthropic 在今晨发布 Opus 4.7，首次在 MLE-Bench 上以长任务自我验证机制通过 71.4% 的基准……</p>
+          <div class="bm-src">7 篇原文 · anthropic.com · arxiv.org · HN · +4</div>
+        </div>
+        <div class="bm-state unread">● 未读</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>17</b>四月 07:38</div>
+        <div class="bm-body">
+          <div class="bm-cat">开源 · ISSUE 287</div>
+          <h5>vLLM 0.9 发布：吞吐提升 2.1×</h5>
+          <p class="bm-ex">vLLM 团队发布 0.9，通过新的 PagedAttention-v2 实现吞吐 2.1× 提升，对长上下文场景……</p>
+          <div class="bm-src">4 篇原文 · github.com/vllm-project · +3</div>
+        </div>
+        <div class="bm-state unread">● 未读</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>17</b>四月 08:02</div>
+        <div class="bm-body">
+          <div class="bm-cat">工具 · ISSUE 287</div>
+          <h5>Cursor Composer 2 内测：多文件重构</h5>
+          <p class="bm-ex">Cursor 推出 Composer 2，新版本把单文件改动扩展到跨文件 refactor，支持 diff-preview……</p>
+          <div class="bm-src">5 篇原文 · cursor.sh · HN · +3</div>
+        </div>
+        <div class="bm-state pick">★ 精选</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>16</b>四月 10:02</div>
+        <div class="bm-body">
+          <div class="bm-cat">融资 · ISSUE 286</div>
+          <h5>Anthropic 完成 D 轮 45B 融资</h5>
+          <p class="bm-ex">Anthropic 宣布完成 D 轮 450 亿美元融资，估值推至 1800 亿美元，由 Fidelity 领投……</p>
+          <div class="bm-src">14 篇原文 · ft.com · bloomberg.com · +12</div>
+        </div>
+        <div class="bm-state read">已读</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>16</b>四月 09:48</div>
+        <div class="bm-body">
+          <div class="bm-cat">政策 · ISSUE 286</div>
+          <h5>欧盟 AI Act 第二阶段生效</h5>
+          <p class="bm-ex">欧盟 AI Act 的通用目的 AI（GPAI）义务条款正式生效，5B+ 参数模型需披露训练摘要……</p>
+          <div class="bm-src">8 篇原文 · europarl.europa.eu · +7</div>
+        </div>
+        <div class="bm-state unread">● 未读</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>16</b>四月 21:14</div>
+        <div class="bm-body">
+          <div class="bm-cat">观点 · ISSUE 286</div>
+          <h5>Karpathy 长推：LLM 作为操作系统的范式</h5>
+          <p class="bm-ex">Andrej 认为把 LLM 看作一种新型 OS 能解释很多产品决策 —— 上下文窗口即地址空间，工具即系统调用……</p>
+          <div class="bm-src">1 篇原文 · twitter.com/karpathy</div>
+        </div>
+        <div class="bm-state pick">★ 精选</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>15</b>四月 14:22</div>
+        <div class="bm-body">
+          <div class="bm-cat">工程 · ISSUE 285</div>
+          <h5>RAG 2.0：检索-生成一体化的新范式</h5>
+          <p class="bm-ex">Contextual AI 提出 RAG 2.0，把检索器与生成器联合训练，在六个企业基准上平均提升 9.4%……</p>
+          <div class="bm-src">3 篇原文 · contextual.ai · HN · +1</div>
+        </div>
+        <div class="bm-state read">已读</div>
+      </div>
+
+      <div class="bm-list-head" style="margin-top:22px">
+        <h4>上周 · 04·08 — 04·14</h4>
+        <div class="bh-cnt">22 条 · 未读 4</div>
+      </div>
+
+      <div class="bm-row">
+        <div class="bm-ts"><b>14</b>四月 14:40</div>
+        <div class="bm-body">
+          <div class="bm-cat">论文 · ISSUE 284</div>
+          <h5>Self-Verification in Long-Horizon Tasks: A Survey</h5>
+          <p class="bm-ex">这份综述覆盖 2022—2026 年长任务自我验证领域 47 种机制，并提出统一评估框架……</p>
+          <div class="bm-src">1 篇原文 · arxiv.org/abs/2604.08712</div>
+        </div>
+        <div class="bm-state unread">● 未读</div>
+      </div>
+      <div class="bm-row">
+        <div class="bm-ts"><b>09</b>四月 08:14</div>
+        <div class="bm-body">
+          <div class="bm-cat">观点 · ISSUE 279</div>
+          <h5>Karpathy：为什么「自我验证」比「自我反思」更重要</h5>
+          <p class="bm-ex">他认为单纯的反思机制容易产生幻觉自洽，而自我验证需要可执行的验证器闭环……</p>
+          <div class="bm-src">1 篇原文 · twitter.com/karpathy</div>
+        </div>
+        <div class="bm-state pick">★ 精选</div>
+      </div>
+
+    </section>
+
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.variant-bar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.variant-bar button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.variant').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.v).classList.add('on');
+    try{localStorage.setItem('forge_bm_v', b.dataset.v)}catch(e){}
+  });
+});
+try{const v=localStorage.getItem('forge_bm_v');if(v){const btn=document.querySelector(`.variant-bar button[data-v="${v}"]`);if(btn)btn.click()}}catch(e){}
+
+// quick-chip toggle
+document.querySelectorAll('.bm-quick .chip').forEach(c=>{
+  c.addEventListener('click', ()=>{
+    document.querySelectorAll('.bm-quick .chip').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>
