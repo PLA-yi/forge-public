@@ -120,7 +120,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .shell[data-side="processing"] .detail { display: none; }
 
 /* ========== LEFT NAV ========== */
-.nav { border-right: 1px solid var(--line); padding: 20px 0; background: var(--bg); }
+.nav {
+  border-right: 1px solid var(--line); padding: 20px 0; background: var(--bg);
+  position: sticky; top: 48px; align-self: start;
+  height: calc(100vh - 48px); overflow-y: auto; overflow-x: hidden;
+}
 .nav .item {
   display: block; width: 100%; padding: 10px 18px; font-size: 13px;
   color: var(--muted); border-left: 2px solid transparent; font-weight: 500;

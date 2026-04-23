@@ -9,13 +9,15 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "d3-force": "^3.0.0",
     "lightweight-charts": "^5.1.0",
     "markmap-lib": "^0.18.12",
     "markmap-view": "^0.18.12",
     "mind-elixir": "^5.10.0",
     "next": "16.2.1",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "react-force-graph-2d": "^1.29.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

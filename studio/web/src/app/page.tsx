@@ -3,7 +3,7 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
-import PipelineView from '@/components/PipelineView';
+import ProcessingView from '@/components/ProcessingView';
 import AuthModal from '@/components/AuthModal';
 
 interface Article {
@@ -430,7 +430,7 @@ export default function Page() {
         {/* ===== MAIN ===== */}
         <main className="main">
           {sideTab === 'processing' ? (
-            <PipelineView />
+            <ProcessingView />
           ) : sideTab === 'knowledge' || sideTab === 'api' || sideTab === 'bookmarks' || sideTab === 'subscriptions' ? (
             <div style={{ height: 'calc(100vh - 48px)', overflow: 'hidden', margin: '-40px -28px -60px' }}>
               <iframe

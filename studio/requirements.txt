@@ -18,6 +18,7 @@ httpx==0.28.1
 
 # LLM
 openai==1.58.1
+numpy>=1.26
 
 # Vector DB
 qdrant-client==1.12.1

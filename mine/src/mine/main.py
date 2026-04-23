@@ -18,9 +18,9 @@ _apply_twscrape_xclid_bypass()
 
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from mine.config import settings
@@ -43,12 +43,32 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
+_allowed_origins = [o.strip() for o in (settings.cors_origins or "").split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_origins=_allowed_origins or ["http://localhost:3020"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-API-Key"],
 )
+
+
+# === X-API-Key 鉴权中间件（仅当 MINE_API_KEY 配置时生效）===
+@app.middleware("http")
+async def api_key_guard(request: Request, call_next):
+    path = request.url.path
+    expected = settings.mine_api_key
+    # 未配置 key → 允许（向后兼容）; OPTIONS / 非 /mine/v1 / health 放行
+    if (
+        not expected
+        or request.method == "OPTIONS"
+        or not path.startswith("/mine/v1/")
+        or path.startswith("/mine/v1/health")
+    ):
+        return await call_next(request)
+    got = request.headers.get("X-API-Key") or request.query_params.get("api_key")
+    if got != expected:
+        return JSONResponse({"detail": "Invalid or missing X-API-Key"}, status_code=401)
+    return await call_next(request)
 
 app.include_router(health_router)
 app.include_router(sources_router, prefix="/mine/v1")
