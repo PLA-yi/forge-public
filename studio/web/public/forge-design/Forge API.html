@@ -1,0 +1,678 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 各类接口</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forge-shared.css">
+<style>
+/* ========= API ========= */
+
+/* V1 · Gallery grid */
+.api-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.api-card{background:var(--bg-surface);border:1px solid var(--line-soft);padding:18px 20px 16px;position:relative;display:flex;flex-direction:column;min-height:220px}
+.api-card:hover{border-color:var(--text-primary)}
+.api-card .ah{display:flex;gap:12px;align-items:flex-start;margin-bottom:10px}
+.api-card .alogo{width:36px;height:36px;border-radius:4px;background:var(--accent-coral-wash);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:900;font-size:15px;color:var(--accent-coral);flex-shrink:0}
+.api-card .alogo.dark{background:var(--text-primary);color:#fff}
+.api-card .alogo.green{background:#e3eddd;color:var(--accent-green)}
+.api-card .alogo.gold{background:#f4e9d5;color:var(--accent-gold)}
+.api-card h4{font-family:var(--serif);font-weight:900;font-size:16px;margin:0 0 2px;line-height:1.25}
+.api-card h4 small{display:block;font-family:var(--mono);font-size:10px;color:var(--text-muted);font-weight:400;margin-top:2px;letter-spacing:.02em;text-transform:none}
+.api-card .acat{position:absolute;top:0;right:0;background:var(--text-primary);color:var(--bg-primary);font-family:var(--mono);font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:3px 8px}
+.api-card .abody{font-size:12px;color:var(--text-muted);line-height:1.7;margin:6px 0 auto;text-wrap:pretty}
+.api-card .astat{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:14px;padding-top:12px;border-top:1px dashed var(--line-soft);font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase}
+.api-card .astat b{display:block;font-family:var(--serif);font-style:italic;font-weight:900;font-size:15px;color:var(--text-primary);letter-spacing:0;margin-top:2px}
+.api-card .astat b.ok{color:var(--accent-green)}
+.api-card .astat b.warn{color:var(--accent-gold)}
+.api-card .astat b.bad{color:var(--accent-red)}
+.api-card .afoot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft)}
+.api-card .afoot .state{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-green)}
+.api-card .afoot .state::before{content:"●";margin-right:4px}
+.api-card .afoot .state.warn{color:var(--accent-gold)}
+.api-card .afoot .state.bad{color:var(--accent-red)}
+.api-card .afoot .actions{display:flex;gap:4px}
+.api-card .afoot .actions button{background:none;border:1px solid var(--line-soft);font-size:10px;padding:3px 8px;font-family:var(--mono);letter-spacing:.04em;color:var(--text-muted);text-transform:uppercase;cursor:pointer}
+.api-card .afoot .actions button:hover{border-color:var(--accent-coral);color:var(--accent-coral)}
+
+.api-cat-bar{display:flex;gap:2px;margin-bottom:16px;flex-wrap:wrap;border-bottom:1px solid var(--line-soft);padding-bottom:10px}
+.api-cat-bar span{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-11px}
+.api-cat-bar span.on{color:var(--text-primary);border-bottom-color:var(--accent-coral);font-weight:700}
+.api-cat-bar span:hover{color:var(--text-primary)}
+
+/* add-card */
+.api-card.add{border:1.5px dashed var(--line-strong);background:var(--bg-primary);align-items:center;justify-content:center;text-align:center;color:var(--text-muted)}
+.api-card.add:hover{border-color:var(--accent-coral);color:var(--accent-coral)}
+.api-card.add .plus{font-family:var(--serif);font-weight:300;font-size:44px;line-height:1;margin-bottom:6px}
+.api-card.add p{margin:0;font-size:12px;letter-spacing:.04em}
+
+/* V2 · Console (request / response) */
+.cons{display:grid;grid-template-columns:260px 1fr;gap:0;background:var(--bg-surface);border:1px solid var(--line-soft);min-height:620px}
+.cons-side{border-right:1.5px solid var(--line-strong);background:var(--bg-primary)}
+.cons-side h5{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);padding:14px 16px 8px;margin:0;font-weight:500}
+.cons-side .ep-grp{border-bottom:1px dashed var(--line-soft)}
+.cons-side .ep{display:flex;align-items:center;gap:8px;padding:10px 14px;font-family:var(--mono);font-size:11px;color:var(--text-primary);letter-spacing:.02em;border-left:2px solid transparent;cursor:pointer;line-height:1.4}
+.cons-side .ep:hover{background:var(--bg-surface)}
+.cons-side .ep.on{background:var(--bg-surface);border-left-color:var(--accent-coral);font-weight:700}
+.cons-side .ep .method{font-weight:700;padding:1px 4px;font-size:9px;letter-spacing:.06em;color:#fff;background:var(--accent-green);flex-shrink:0}
+.cons-side .ep .method.post{background:var(--accent-coral)}
+.cons-side .ep .method.put{background:var(--accent-gold)}
+.cons-side .ep .method.del{background:var(--accent-red)}
+.cons-side .ep .path{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+
+.cons-main{display:flex;flex-direction:column}
+.cons-bar{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1.5px solid var(--line-strong);background:var(--bg-primary)}
+.cons-bar .method-tag{font-family:var(--mono);font-size:11px;font-weight:700;color:#fff;background:var(--accent-coral);padding:4px 10px;letter-spacing:.08em}
+.cons-bar .url{flex:1;font-family:var(--mono);font-size:13px;color:var(--text-primary);padding:6px 10px;background:var(--bg-surface);border:1px solid var(--line-soft);letter-spacing:.02em}
+.cons-bar .send-btn{font-family:var(--mono);font-size:11px;background:var(--accent-coral);color:#fff;padding:8px 20px;border:0;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;font-weight:700}
+.cons-bar .send-btn:hover{background:var(--text-primary)}
+
+.cons-split{display:grid;grid-template-columns:1fr 1fr;flex:1;min-height:0}
+.cons-req,.cons-res{padding:18px 22px;overflow:auto}
+.cons-req{border-right:1.5px solid var(--line-strong);background:var(--bg-primary)}
+
+.cons-tabs{display:flex;gap:4px;margin-bottom:12px;border-bottom:1px solid var(--line-soft)}
+.cons-tabs span{font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--text-muted);padding:6px 10px;cursor:pointer;margin-bottom:-1px;border-bottom:2px solid transparent}
+.cons-tabs span.on{color:var(--text-primary);border-bottom-color:var(--text-primary);font-weight:700}
+
+.kv{display:grid;grid-template-columns:140px 1fr 24px;gap:6px;margin-bottom:4px;align-items:center}
+.kv input{font-family:var(--mono);font-size:11px;padding:5px 8px;border:1px solid var(--line-soft);background:var(--bg-surface);color:var(--text-primary);letter-spacing:.02em;width:100%;box-sizing:border-box}
+.kv .rm{font-family:var(--mono);font-size:12px;color:var(--text-muted);background:none;border:0;cursor:pointer;text-align:center;padding:0}
+.kv .rm:hover{color:var(--accent-red)}
+
+.cons-code{background:#1a2332;color:#f7f5f2;font-family:var(--mono);font-size:11px;padding:14px 16px;line-height:1.6;overflow:auto;max-height:320px}
+.cons-code .k{color:#f4a77d}
+.cons-code .s{color:#a8c88a}
+.cons-code .n{color:#e5c48b}
+.cons-code .c{color:#6b7a8f;font-style:italic}
+.cons-code .null{color:#7a8599}
+
+.cons-status{display:flex;gap:16px;padding:8px 16px;background:var(--bg-surface);border-bottom:1px solid var(--line-soft);font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;text-transform:uppercase}
+.cons-status b{color:var(--accent-green);font-weight:700;font-family:var(--mono)}
+.cons-status .code.warn b{color:var(--accent-gold)}
+
+/* V3 · Graph (pipe view) */
+.graph-shell{background:var(--bg-surface);border:1px solid var(--line-soft);padding:28px 32px;position:relative;min-height:640px}
+.graph-shell .g-title{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);margin-bottom:18px}
+.graph{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;gap:60px;align-items:center;min-height:520px}
+.g-col{display:flex;flex-direction:column;gap:14px}
+.g-col-head{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-muted);text-align:center;padding-bottom:8px;border-bottom:1.5px solid var(--line-strong);margin-bottom:4px}
+.g-node{background:var(--bg-primary);border:1.5px solid var(--line-strong);padding:12px 14px;font-family:var(--mono);font-size:11px;position:relative;cursor:pointer;transition:all .12s}
+.g-node:hover{transform:translateX(-2px);border-color:var(--accent-coral)}
+.g-node h6{font-family:var(--serif);font-weight:700;font-size:13px;margin:0 0 2px;letter-spacing:.2px}
+.g-node .gtype{font-size:9px;color:var(--text-muted);letter-spacing:.08em;text-transform:uppercase;margin-bottom:2px}
+.g-node .gflow{font-size:10px;color:var(--accent-coral);font-weight:500}
+.g-node.in{border-left:4px solid var(--accent-green)}
+.g-node.proc{border-left:4px solid var(--accent-coral)}
+.g-node.out{border-left:4px solid var(--accent-gold)}
+.g-node.bad{border-color:var(--accent-red)}
+.g-node.bad::after{content:"●";position:absolute;top:-6px;right:-6px;color:var(--accent-red);font-size:16px;line-height:1}
+.g-svg{position:absolute;inset:0;pointer-events:none;z-index:1}
+.g-svg path{fill:none;stroke:var(--line-strong);stroke-width:1.5;stroke-dasharray:4 3;opacity:.55}
+.g-svg path.hot{stroke:var(--accent-coral);stroke-dasharray:0;stroke-width:2;opacity:.9}
+
+.g-legend{display:flex;gap:18px;margin-top:20px;padding-top:14px;border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em}
+.g-legend span{display:flex;align-items:center;gap:6px}
+.g-legend i{width:10px;height:10px;background:var(--accent-green);display:inline-block;font-style:normal}
+.g-legend i.p{background:var(--accent-coral)}
+.g-legend i.o{background:var(--accent-gold)}
+
+/* inspector */
+.g-inspector{position:absolute;top:28px;right:28px;width:280px;background:var(--bg-primary);border:1.5px solid var(--text-primary);padding:18px 20px;font-size:12px;line-height:1.6;box-shadow:6px 6px 0 rgba(26,35,50,.06)}
+.g-inspector h5{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent-coral);margin:0 0 4px;font-weight:500}
+.g-inspector h4{font-family:var(--serif);font-weight:900;font-size:16px;margin:0 0 10px;line-height:1.3}
+.g-inspector .kv-mini{display:grid;grid-template-columns:72px 1fr;gap:4px 10px;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em;padding:10px 0;border-top:1px dashed var(--line-soft);border-bottom:1px dashed var(--line-soft);margin:10px 0}
+.g-inspector .kv-mini b{color:var(--text-primary);font-weight:500}
+.g-inspector p{margin:0 0 10px;color:var(--text-muted);font-size:11px;line-height:1.6}
+</style>
+<link rel="stylesheet" href="embed-overrides.css">
+</head>
+<body>
+
+<div class="page">
+
+  <aside class="nav">
+    <div class="logo">FORGE<span class="dot">.</span></div>
+    <ul>
+      <li><a href="Forge Hi-Fi v2.html">信息聚合</a></li>
+      <li><a href="Forge Pipeline.html">信息处理</a></li>
+      <li><a href="Forge Knowledge.html">知识库</a></li>
+      <li class="on"><a href="Forge API.html">各类接口</a></li>
+    </ul>
+    <div class="sect">Workspace</div>
+    <ul>
+      <li><a href="Forge Bookmarks.html">收藏</a></li>
+      <li><a href="Forge Subscriptions.html">订阅源</a></li>
+    </ul>
+    <div class="foot">FORGE v1.4<br/>2026 · 04 · 18</div>
+  </aside>
+
+  <main class="work">
+    <a class="back" href="Forge Hi-Fi v2.html">← 返回首页</a>
+
+    <header class="mast">
+      <div>
+        <h1>各类接口 <span class="sep">·</span> API Gateway</h1>
+        <div class="lede">22 个已接入接口 · 7 类 · 今日调用 14,208 次 · 平均延迟 284ms</div>
+      </div>
+      <div class="meta">
+        LLM <b>6</b> &nbsp;·&nbsp; 搜索 <b>4</b> &nbsp;·&nbsp; 内容 <b>5</b><br/>
+        失败率 <b style="color:var(--accent-green)">0.3%</b> · 月度预算 <b>$842 / $1200</b>
+      </div>
+    </header>
+
+    <nav class="variant-bar">
+      <span class="tag">方向</span>
+      <button class="on" data-v="v1"><span class="vnum">01</span>接口画廊</button>
+      <button data-v="v2"><span class="vnum">02</span>调试控制台</button>
+      <button data-v="v3"><span class="vnum">03</span>管道拓扑</button>
+    </nav>
+
+    <!-- ============ V1 ============ -->
+    <section class="variant on" id="v1">
+      <div class="variant-intro">
+        <b>V1 · 接口画廊</b>
+        按类别列出接入的服务，每张卡片 = 一个接口，显示实时状态、近 24 小时调用、延迟、剩余额度。像 App Store / 服务目录。点任一卡片 → 跳 V2 调试。
+      </div>
+
+      <div class="api-cat-bar">
+        <span class="on">全部 · 22</span>
+        <span>LLM 模型 · 6</span>
+        <span>搜索 · 4</span>
+        <span>内容抓取 · 5</span>
+        <span>嵌入向量 · 2</span>
+        <span>文件存储 · 3</span>
+        <span>通知 · 2</span>
+      </div>
+
+      <div class="api-grid">
+
+        <div class="api-card">
+          <span class="acat">LLM</span>
+          <div class="ah">
+            <div class="alogo dark">A</div>
+            <div><h4>Anthropic<small>claude-sonnet-4.5 · 上下文 200k</small></h4></div>
+          </div>
+          <p class="abody">主文本模型。用于摘要、分类、剪报问答、长文 review。</p>
+          <div class="astat">
+            <div>今日调用<b>4,218</b></div>
+            <div>P95 延迟<b>1.1s</b></div>
+            <div>月消耗<b>$312</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">LLM</span>
+          <div class="ah">
+            <div class="alogo dark">O</div>
+            <div><h4>OpenAI<small>gpt-5-turbo · o4-mini</small></h4></div>
+          </div>
+          <p class="abody">备用大模型与工具调用。处理代码生成与结构化抽取。</p>
+          <div class="astat">
+            <div>今日调用<b>2,104</b></div>
+            <div>P95 延迟<b>820ms</b></div>
+            <div>月消耗<b>$188</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">LLM</span>
+          <div class="ah">
+            <div class="alogo dark">G</div>
+            <div><h4>Google Gemini<small>gemini-2.5-pro · flash</small></h4></div>
+          </div>
+          <p class="abody">长上下文场景（&gt; 1M tokens），用于全文书级报告生成。</p>
+          <div class="astat">
+            <div>今日调用<b>412</b></div>
+            <div>P95 延迟<b>2.4s</b></div>
+            <div>月消耗<b>$74</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state warn">配额 72%</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">LLM</span>
+          <div class="ah">
+            <div class="alogo gold">D</div>
+            <div><h4>DeepSeek<small>deepseek-v3.5 · coder</small></h4></div>
+          </div>
+          <p class="abody">中文语境与代码任务的高性价比兜底模型。</p>
+          <div class="astat">
+            <div>今日调用<b>1,812</b></div>
+            <div>P95 延迟<b>1.4s</b></div>
+            <div>月消耗<b>$28</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">搜索</span>
+          <div class="ah">
+            <div class="alogo green">Ex</div>
+            <div><h4>Exa<small>神经搜索 · neural-query</small></h4></div>
+          </div>
+          <p class="abody">语义搜索引擎，用于「发现」步骤，补齐剪报覆盖盲区。</p>
+          <div class="astat">
+            <div>今日调用<b>208</b></div>
+            <div>P95 延迟<b>612ms</b></div>
+            <div>月消耗<b>$46</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">搜索</span>
+          <div class="ah">
+            <div class="alogo green">Ta</div>
+            <div><h4>Tavily<small>research-api</small></h4></div>
+          </div>
+          <p class="abody">带摘要 & 引用的搜索。Agent 阶段用于事实核查。</p>
+          <div class="astat">
+            <div>今日调用<b>94</b></div>
+            <div>P95 延迟<b>1.8s</b></div>
+            <div>月消耗<b>$22</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">抓取</span>
+          <div class="ah">
+            <div class="alogo">Fc</div>
+            <div><h4>Firecrawl<small>crawl + extract</small></h4></div>
+          </div>
+          <p class="abody">网页 → Markdown 清洗。RSS 之外的网页内容入库。</p>
+          <div class="astat">
+            <div>今日调用<b>1,844</b></div>
+            <div>P95 延迟<b>3.2s</b></div>
+            <div>月消耗<b>$62</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state warn">轻微限流</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">抓取</span>
+          <div class="ah">
+            <div class="alogo">Jn</div>
+            <div><h4>Jina Reader<small>r.jina.ai</small></h4></div>
+          </div>
+          <p class="abody">免费版 URL → 纯文本。Firecrawl 超限时自动回落。</p>
+          <div class="astat">
+            <div>今日调用<b>512</b></div>
+            <div>P95 延迟<b>1.9s</b></div>
+            <div>月消耗<b>$0</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">抓取</span>
+          <div class="ah">
+            <div class="alogo">Pd</div>
+            <div><h4>PDF Extract<small>pdf → markdown · 本地</small></h4></div>
+          </div>
+          <p class="abody">arXiv 原文抓取与表格/公式抽取。本地 MCP Server。</p>
+          <div class="astat">
+            <div>今日调用<b>88</b></div>
+            <div>P95 延迟<b>5.8s</b></div>
+            <div>月消耗<b>$0</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">嵌入</span>
+          <div class="ah">
+            <div class="alogo dark">V</div>
+            <div><h4>Voyage AI<small>voyage-3 · 1024d</small></h4></div>
+          </div>
+          <p class="abody">剪报语义向量化，支撑「相似剪报」与聚类。</p>
+          <div class="astat">
+            <div>今日调用<b>2,812</b></div>
+            <div>P95 延迟<b>180ms</b></div>
+            <div>月消耗<b>$18</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">存储</span>
+          <div class="ah">
+            <div class="alogo gold">R2</div>
+            <div><h4>Cloudflare R2<small>forge-knowledge-bucket</small></h4></div>
+          </div>
+          <p class="abody">原始文件归档（PDF / epub / 截图）。冷存储。</p>
+          <div class="astat">
+            <div>对象数<b>8,412</b></div>
+            <div>占用<b>14.2 GB</b></div>
+            <div>月消耗<b>$2.1</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card">
+          <span class="acat">通知</span>
+          <div class="ah">
+            <div class="alogo green">Tg</div>
+            <div><h4>Telegram Bot<small>@forge_digest_bot</small></h4></div>
+          </div>
+          <p class="abody">日报 & 重要事件推送。早晨 07:15 自动发送。</p>
+          <div class="astat">
+            <div>今日推送<b>14</b></div>
+            <div>P95 延迟<b>410ms</b></div>
+            <div>月消耗<b>$0</b></div>
+          </div>
+          <div class="afoot">
+            <span class="state">健康</span>
+            <div class="actions"><button>调试</button><button>密钥</button></div>
+          </div>
+        </div>
+
+        <div class="api-card add">
+          <div class="plus">+</div>
+          <p>接入新接口<br/><small style="opacity:.7">OpenAPI / REST / MCP / WebHook</small></p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ V2 · Console ============ -->
+    <section class="variant" id="v2">
+      <div class="variant-intro">
+        <b>V2 · 调试控制台</b>
+        左侧 endpoints、右侧 Request/Response 双栏。像 Postman / Bruno，但内嵌在 Forge 内，所有密钥与变量来自 Forge 身份。支持保存为预设 & 导出 cURL。
+      </div>
+
+      <div class="cons">
+        <aside class="cons-side">
+          <h5>Anthropic · v1</h5>
+          <div class="ep-grp">
+            <div class="ep on"><span class="method post">POST</span><span class="path">/v1/messages</span></div>
+            <div class="ep"><span class="method post">POST</span><span class="path">/v1/messages/count_tokens</span></div>
+            <div class="ep"><span class="method">GET</span><span class="path">/v1/models</span></div>
+          </div>
+
+          <h5>OpenAI · v1</h5>
+          <div class="ep-grp">
+            <div class="ep"><span class="method post">POST</span><span class="path">/v1/chat/completions</span></div>
+            <div class="ep"><span class="method post">POST</span><span class="path">/v1/responses</span></div>
+            <div class="ep"><span class="method post">POST</span><span class="path">/v1/embeddings</span></div>
+            <div class="ep"><span class="method">GET</span><span class="path">/v1/models</span></div>
+          </div>
+
+          <h5>Exa · Search</h5>
+          <div class="ep-grp">
+            <div class="ep"><span class="method post">POST</span><span class="path">/search</span></div>
+            <div class="ep"><span class="method post">POST</span><span class="path">/contents</span></div>
+            <div class="ep"><span class="method post">POST</span><span class="path">/findSimilar</span></div>
+          </div>
+
+          <h5>Firecrawl</h5>
+          <div class="ep-grp">
+            <div class="ep"><span class="method post">POST</span><span class="path">/v1/scrape</span></div>
+            <div class="ep"><span class="method post">POST</span><span class="path">/v1/crawl</span></div>
+            <div class="ep"><span class="method">GET</span><span class="path">/v1/crawl/:id</span></div>
+          </div>
+
+          <h5>本地 MCP</h5>
+          <div class="ep-grp">
+            <div class="ep"><span class="method put">PUT</span><span class="path">mcp://knowledge.search</span></div>
+            <div class="ep"><span class="method del">DEL</span><span class="path">mcp://knowledge.delete</span></div>
+          </div>
+        </aside>
+
+        <div class="cons-main">
+          <div class="cons-bar">
+            <span class="method-tag">POST</span>
+            <input class="url" value="https://api.anthropic.com/v1/messages" />
+            <button class="send-btn">Send ↵</button>
+          </div>
+
+          <div class="cons-status">
+            <span class="code"><b>200 OK</b></span>
+            <span>耗时 <b style="color:var(--text-primary)">1,142 ms</b></span>
+            <span>返回大小 <b style="color:var(--text-primary)">2.4 KB</b></span>
+            <span>输入 tokens <b style="color:var(--text-primary)">1,284</b></span>
+            <span>输出 tokens <b style="color:var(--text-primary)">412</b></span>
+            <span>成本 <b style="color:var(--text-primary)">$0.0081</b></span>
+          </div>
+
+          <div class="cons-split">
+            <div class="cons-req">
+              <div class="cons-tabs">
+                <span class="on">Body · JSON</span>
+                <span>Headers · 4</span>
+                <span>Params</span>
+                <span>Auth</span>
+                <span>预设</span>
+              </div>
+
+              <div class="rule" style="margin:12px 0 8px">Headers</div>
+              <div class="kv"><input value="x-api-key" /><input value="{{ ANTHROPIC_KEY }}" /><button class="rm">×</button></div>
+              <div class="kv"><input value="anthropic-version" /><input value="2023-06-01" /><button class="rm">×</button></div>
+              <div class="kv"><input value="content-type" /><input value="application/json" /><button class="rm">×</button></div>
+
+              <div class="rule" style="margin:18px 0 8px">Body</div>
+              <pre class="cons-code"><span class="c">// messages · 从剪报生成每日简报</span>
+{
+  <span class="k">"model"</span>: <span class="s">"claude-sonnet-4-5"</span>,
+  <span class="k">"max_tokens"</span>: <span class="n">1024</span>,
+  <span class="k">"system"</span>: <span class="s">"你是一名冷静的行业观察编辑..."</span>,
+  <span class="k">"messages"</span>: [
+    {
+      <span class="k">"role"</span>: <span class="s">"user"</span>,
+      <span class="k">"content"</span>: <span class="s">"{{ today_clips | join }}"</span>
+    }
+  ]
+}</pre>
+            </div>
+
+            <div class="cons-res">
+              <div class="cons-tabs">
+                <span class="on">Response · JSON</span>
+                <span>Headers</span>
+                <span>原文</span>
+                <span>历史 · 14</span>
+              </div>
+
+              <pre class="cons-code">{
+  <span class="k">"id"</span>: <span class="s">"msg_01Qx8F...9Zc"</span>,
+  <span class="k">"type"</span>: <span class="s">"message"</span>,
+  <span class="k">"role"</span>: <span class="s">"assistant"</span>,
+  <span class="k">"model"</span>: <span class="s">"claude-sonnet-4-5"</span>,
+  <span class="k">"content"</span>: [
+    {
+      <span class="k">"type"</span>: <span class="s">"text"</span>,
+      <span class="k">"text"</span>: <span class="s">"# 今日要闻（2026·04·18）\n\n1. Anthropic 发布 Claude Memory v2..."</span>
+    }
+  ],
+  <span class="k">"stop_reason"</span>: <span class="s">"end_turn"</span>,
+  <span class="k">"stop_sequence"</span>: <span class="null">null</span>,
+  <span class="k">"usage"</span>: {
+    <span class="k">"input_tokens"</span>: <span class="n">1284</span>,
+    <span class="k">"output_tokens"</span>: <span class="n">412</span>,
+    <span class="k">"cache_read_input_tokens"</span>: <span class="n">842</span>
+  }
+}</pre>
+
+              <div class="rule" style="margin:18px 0 8px">操作</div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap">
+                <button class="btn sm">保存为预设</button>
+                <button class="btn sm">导出 cURL</button>
+                <button class="btn sm">绑定到 Pipeline</button>
+                <button class="btn sm">复制到剪贴板</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ V3 · Graph ============ -->
+    <section class="variant" id="v3">
+      <div class="variant-intro">
+        <b>V3 · 管道拓扑 · 接口作为流水线节点</b>
+        把所有接口放在一张图上：左 = 信息源（IN），中 = 加工（PROC），右 = 产出（OUT）。线条的粗细代表今日调用量；红色点 = 最近 24h 有告警。点击任一节点 → 右侧 Inspector 看最近调用 & 健康状态。
+      </div>
+
+      <div class="graph-shell">
+        <div class="g-title">FORGE · 数据流拓扑 · 2026/04/18 07:14</div>
+
+        <div class="graph">
+
+          <svg class="g-svg" viewBox="0 0 900 520" preserveAspectRatio="none">
+            <!-- IN -> PROC -->
+            <path d="M 220 60  C 330 60, 360 190, 430 190" />
+            <path d="M 220 140 C 330 140, 360 190, 430 190" class="hot"/>
+            <path d="M 220 220 C 330 220, 360 190, 430 190" />
+            <path d="M 220 300 C 330 300, 360 320, 430 320" class="hot"/>
+            <path d="M 220 380 C 330 380, 360 320, 430 320" />
+
+            <!-- PROC -> PROC -->
+            <path d="M 430 190 C 500 230, 500 260, 430 320" class="hot"/>
+
+            <!-- PROC -> OUT -->
+            <path d="M 560 190 C 640 190, 640 80, 720 80" class="hot"/>
+            <path d="M 560 190 C 640 190, 640 160, 720 160" />
+            <path d="M 560 320 C 640 320, 640 240, 720 240" />
+            <path d="M 560 320 C 640 320, 640 320, 720 320" class="hot"/>
+            <path d="M 560 320 C 640 320, 640 400, 720 400" />
+          </svg>
+
+          <div class="g-col">
+            <div class="g-col-head">IN · 数据源</div>
+            <div class="g-node in"><div class="gtype">RSS · 412 源</div><h6>订阅源</h6><div class="gflow">2,847 篇/天</div></div>
+            <div class="g-node in bad"><div class="gtype">Crawler</div><h6>Firecrawl</h6><div class="gflow">1,844 次 · 限流</div></div>
+            <div class="g-node in"><div class="gtype">Crawler</div><h6>Jina Reader</h6><div class="gflow">512 次 · 兜底</div></div>
+            <div class="g-node in"><div class="gtype">Search</div><h6>Exa · Tavily</h6><div class="gflow">302 次/天</div></div>
+            <div class="g-node in"><div class="gtype">Local</div><h6>PDF Extract</h6><div class="gflow">88 次/天</div></div>
+          </div>
+
+          <div class="g-col">
+            <div class="g-col-head">PROC · 加工</div>
+            <div class="g-node proc" style="margin-top:140px">
+              <div class="gtype">LLM · Router</div>
+              <h6>Anthropic Claude</h6>
+              <div class="gflow">4,218 次 · P95 1.1s</div>
+            </div>
+            <div class="g-node proc" style="margin-top:40px">
+              <div class="gtype">Embedding</div>
+              <h6>Voyage-3</h6>
+              <div class="gflow">2,812 次 · P95 180ms</div>
+            </div>
+          </div>
+
+          <div class="g-col">
+            <div class="g-col-head">OUT · 产出</div>
+            <div class="g-node out"><div class="gtype">Digest</div><h6>每日简报</h6><div class="gflow">1 × 07:15</div></div>
+            <div class="g-node out"><div class="gtype">Webhook</div><h6>Telegram Bot</h6><div class="gflow">14 条/天</div></div>
+            <div class="g-node out"><div class="gtype">DB</div><h6>知识库写入</h6><div class="gflow">214 条/天</div></div>
+            <div class="g-node out"><div class="gtype">Vector</div><h6>剪报索引</h6><div class="gflow">2,812 向量/天</div></div>
+            <div class="g-node out"><div class="gtype">Storage</div><h6>R2 归档</h6><div class="gflow">42 文件/天</div></div>
+          </div>
+
+          <!-- inspector -->
+          <aside class="g-inspector">
+            <h5>● NODE INSPECTOR</h5>
+            <h4>Firecrawl</h4>
+            <p>crawl + extract · 网页内容抽取</p>
+            <div class="kv-mini">
+              <span>类型</span><b>HTTP · POST</b>
+              <span>端点</span><b>api.firecrawl.dev/v1/scrape</b>
+              <span>今日</span><b>1,844 次</b>
+              <span>P95</span><b>3.2 s</b>
+              <span>失败率</span><b style="color:var(--accent-gold)">2.4%</b>
+              <span>余额</span><b>$138 / $200</b>
+            </div>
+            <p style="color:var(--accent-red)">⚠ 过去 30 分钟出现 429 限流 14 次，已自动切换到 Jina Reader 兜底。</p>
+            <div style="display:flex;gap:4px;flex-wrap:wrap;margin-top:8px">
+              <button class="btn sm">调试</button>
+              <button class="btn sm">切主备</button>
+              <button class="btn sm">日志</button>
+            </div>
+          </aside>
+        </div>
+
+        <div class="g-legend">
+          <span><i></i>IN · 数据入口</span>
+          <span><i class="p"></i>PROC · 加工节点</span>
+          <span><i class="o"></i>OUT · 产出去向</span>
+          <span style="margin-left:auto">热线 = 今日 &gt; 1000 次调用</span>
+          <span>红点 = 24h 内有告警</span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.variant-bar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.variant-bar button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.variant').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.v).classList.add('on');
+    try{localStorage.setItem('forge_api_v', b.dataset.v)}catch(e){}
+  });
+});
+try{const v=localStorage.getItem('forge_api_v');if(v){const btn=document.querySelector(`.variant-bar button[data-v="${v}"]`);if(btn)btn.click()}}catch(e){}
+
+document.querySelectorAll('.api-cat-bar span').forEach(c=>{
+  c.addEventListener('click',()=>{
+    document.querySelectorAll('.api-cat-bar span').forEach(x=>x.classList.remove('on'));
+    c.classList.add('on');
+  });
+});
+document.querySelectorAll('.cons-side .ep').forEach(e=>{
+  e.addEventListener('click',()=>{
+    document.querySelectorAll('.cons-side .ep').forEach(x=>x.classList.remove('on'));
+    e.classList.add('on');
+  });
+});
+document.querySelectorAll('.cons-tabs span').forEach(t=>{
+  t.addEventListener('click',()=>{
+    const siblings=t.parentElement.querySelectorAll('span');
+    siblings.forEach(s=>s.classList.remove('on'));
+    t.classList.add('on');
+  });
+});
+</script>
+</body>
+</html>

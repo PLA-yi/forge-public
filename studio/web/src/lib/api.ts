@@ -77,6 +77,11 @@ export const api = {
   addBookmark: (id: string) => request(`/bookmarks/${id}`, { method: 'POST' }).then(r => r.json()),
   removeBookmark: (id: string) => request(`/bookmarks/${id}`, { method: 'DELETE' }).then(r => r.json()),
 
+  // Mine pipeline monitor (服务器 Mine API :8000)
+  getMinePipeline: () => fetch('http://47.77.183.24:8000/mine/v1/monitor/pipeline').then(r => r.json()),
+  getMineStats: () => fetch('http://47.77.183.24:8000/mine/v1/stats').then(r => r.json()),
+  getMineSources: () => fetch('http://47.77.183.24:8000/mine/v1/monitor/sources').then(r => r.json()),
+
   // Notebooks
   getNotebooks: () => request('/notebooks').then(r => r.json()),
   createNotebook: (data: { title: string; description?: string }) =>

@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Geist } from "next/font/google";
+import { Geist, Noto_Serif_SC, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
 import { ThemeProvider } from "@/lib/theme";
 import MobileGuard from "@/components/MobileGuard";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
+const notoSerifSC = Noto_Serif_SC({ variable: "--font-serif-sc", weight: ["400", "700", "900"], subsets: ["latin"], display: "swap" });
+const jetbrains = JetBrains_Mono({ variable: "--font-mono", weight: ["400", "500"], subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "FORGE - 全球AI信息聚合平台",
@@ -22,7 +24,7 @@ export const viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="zh-CN" className={geistSans.variable} suppressHydrationWarning>
+    <html lang="zh-CN" className={`${geistSans.variable} ${notoSerifSC.variable} ${jetbrains.variable}`} suppressHydrationWarning>
       <head>
         {/* Prevent flash of wrong theme on load */}
         <script dangerouslySetInnerHTML={{ __html: `

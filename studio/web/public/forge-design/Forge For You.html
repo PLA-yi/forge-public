@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 为你推荐</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#faf8f5;
+  --paper:#ffffff;
+  --ink:#1a2332;
+  --ink-dark:#0f1821;
+  --muted:#8b7a6b;
+  --line:#d9d2c4;
+  --line-soft:#e9e3d7;
+  --coral:#c75c3a;
+  --coral-soft:#f0d9cd;
+  --cream-deep:#f0ebdf;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:"Noto Serif SC",serif;
+  font-feature-settings:"palt";
+}
+a{color:inherit;text-decoration:none}
+button{font-family:inherit;cursor:pointer}
+
+/* ===== TOP BAR ===== */
+.topbar{
+  position:sticky;top:0;z-index:50;
+  display:flex;align-items:center;gap:28px;
+  background:var(--bg);
+  padding:12px 32px;
+  border-bottom:1px solid var(--line);
+}
+.tb-brand{display:flex;align-items:center;gap:10px}
+.tb-brand .mark{
+  width:28px;height:28px;border:1.5px solid var(--ink-dark);
+  display:flex;align-items:center;justify-content:center;
+  font-family:"JetBrains Mono",monospace;font-size:11px;font-weight:600;
+  letter-spacing:.5px;
+}
+.tb-brand .name{font-weight:900;font-size:16px;letter-spacing:2px}
+.tb-seg{display:flex;gap:28px;margin-left:24px;border-bottom:1px solid transparent}
+.tb-seg a{font-size:13px;color:var(--muted);padding:14px 2px;border-bottom:2px solid transparent;margin-bottom:-1px;font-weight:500}
+.tb-seg a.on{color:var(--ink);border-bottom-color:var(--ink);font-weight:700}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.foryou-link{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:6px 12px 6px 10px;
+  border:1.5px solid var(--coral);
+  background:var(--coral);color:#fff;
+  font-family:"Noto Serif SC",serif;
+  font-size:13px;font-weight:700;letter-spacing:.4px;
+}
+.foryou-link .fy-mark{font-size:14px;line-height:1}
+.foryou-link .fy-badge{
+  background:#fff;color:var(--coral);
+  font-family:"JetBrains Mono",monospace;
+  font-size:11px;font-weight:600;padding:1px 6px;
+}
+.tb-right .login{background:var(--ink-dark);color:#fff;padding:7px 16px;font-size:12px;border:1px solid var(--ink-dark);font-family:"Noto Serif SC",serif;font-weight:700}
+
+/* ===== SHELL ===== */
+.shell{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:calc(100vh - 57px)}
+.nav{
+  background:var(--cream-deep);
+  border-right:1px solid var(--line);
+  padding:24px 0;
+}
+.nav .item{display:block;padding:10px 24px;font-size:14px;color:var(--ink);font-weight:500;border-left:2px solid transparent}
+.nav .item.on{background:var(--bg);border-left-color:var(--coral);font-weight:700}
+.nav .item:hover{background:var(--bg)}
+.nav .group{padding:24px 24px 6px;font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;font-family:"JetBrains Mono",monospace}
+
+/* ===== MAIN ===== */
+.main{padding:32px 40px 80px;max-width:1400px}
+
+/* masthead */
+.mast{
+  display:flex;align-items:flex-end;justify-content:space-between;
+  gap:32px;margin-bottom:8px;
+  padding-bottom:16px;border-bottom:2px solid var(--ink-dark);
+}
+.mast .left h1{margin:0;font-size:40px;font-weight:900;letter-spacing:.5px;line-height:1}
+.mast .left h1 .amp{color:var(--coral);margin:0 4px}
+.mast .left .sub{margin-top:8px;font-size:13px;color:var(--muted);letter-spacing:.3px}
+.mast .left .sub b{color:var(--ink);font-weight:700}
+.mast .right{display:flex;align-items:center;gap:14px;font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:1.5px}
+.mast .right .num{font-size:28px;color:var(--ink);font-weight:700;font-family:"Noto Serif SC",serif}
+.mast .right .lbl{display:flex;flex-direction:column;line-height:1.3}
+.mast .right .lbl b{color:var(--ink);font-family:"Noto Serif SC",serif;font-size:12px;letter-spacing:.5px}
+
+/* identity strip */
+.identity{
+  background:var(--paper);
+  border:1px solid var(--line);
+  padding:20px 24px;margin:16px 0 28px;
+  display:grid;grid-template-columns:auto 1fr auto;gap:24px;align-items:center;
+}
+.identity .role{
+  display:flex;align-items:center;gap:14px;
+  padding-right:24px;border-right:1px solid var(--line);
+}
+.identity .role .av{
+  width:52px;height:52px;background:var(--ink-dark);color:#fff;
+  display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:18px;letter-spacing:.5px;
+}
+.identity .role .txt h3{margin:0;font-size:16px;font-weight:900;letter-spacing:.3px}
+.identity .role .txt .m{font-size:11px;color:var(--muted);letter-spacing:1px;font-family:"JetBrains Mono",monospace;margin-top:4px}
+.identity .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.identity .chips .chip{
+  display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border:1px solid var(--line);background:var(--bg);
+  font-size:12px;letter-spacing:.2px;
+}
+.identity .chips .chip.on{background:var(--coral);color:#fff;border-color:var(--coral);font-weight:600}
+.identity .chips .chip .w{font-family:"JetBrains Mono",monospace;font-size:10px;opacity:.75}
+.identity .adj{
+  background:transparent;border:1.5px solid var(--ink-dark);
+  color:var(--ink);padding:9px 16px;font-size:12px;letter-spacing:.5px;font-weight:700;
+}
+.identity .adj:hover{background:var(--ink-dark);color:#fff}
+
+/* control bar */
+.ctrl{
+  display:flex;align-items:center;justify-content:space-between;gap:20px;
+  margin-bottom:20px;
+}
+.ctrl .seg{display:inline-flex;border:1.5px solid var(--ink-dark)}
+.ctrl .seg button{
+  background:transparent;border:none;padding:8px 16px;font-size:12px;
+  letter-spacing:.3px;font-weight:600;color:var(--muted);
+  border-right:1px solid var(--ink-dark);
+}
+.ctrl .seg button:last-child{border-right:none}
+.ctrl .seg button.on{background:var(--ink-dark);color:#fff}
+.ctrl .sort{
+  display:flex;align-items:center;gap:10px;
+  font-size:12px;color:var(--muted);letter-spacing:.5px;
+}
+.ctrl .sort .s{padding:4px 10px;border:1px solid var(--line);font-size:12px;background:var(--paper)}
+.ctrl .sort .s.on{border-color:var(--ink-dark);color:var(--ink);font-weight:700}
+
+/* hero recommendation */
+.hero{
+  background:var(--paper);border:1.5px solid var(--ink-dark);
+  display:grid;grid-template-columns:1.2fr 1fr;gap:0;
+  margin-bottom:36px;
+  position:relative;
+}
+.hero::before{
+  content:"#01 · 今日最匹配";
+  position:absolute;top:-1px;left:-1px;
+  background:var(--coral);color:#fff;
+  padding:5px 12px;font-size:11px;font-family:"JetBrains Mono",monospace;
+  letter-spacing:1.5px;font-weight:600;
+}
+.hero .hl{padding:52px 36px 32px;border-right:1px solid var(--line)}
+.hero .hl .meta{display:flex;gap:10px;align-items:center;margin-bottom:14px;font-size:11px;letter-spacing:1px;color:var(--muted);font-family:"JetBrains Mono",monospace}
+.hero .hl .meta .cat{background:var(--ink-dark);color:#fff;padding:3px 8px}
+.hero .hl h2{margin:0 0 16px;font-size:30px;font-weight:900;line-height:1.3;letter-spacing:.5px}
+.hero .hl .lede{margin:0 0 20px;font-size:14px;color:var(--muted);line-height:1.7;letter-spacing:.3px}
+.hero .hl .tags{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:20px}
+.hero .hl .tags span{font-size:11px;padding:3px 8px;border:1px solid var(--line);background:var(--bg);letter-spacing:.3px}
+.hero .hl .foot{display:flex;justify-content:space-between;align-items:center;font-size:11px;color:var(--muted);font-family:"JetBrains Mono",monospace;letter-spacing:.8px;padding-top:16px;border-top:1px dashed var(--line)}
+.hero .hl .heat b{color:var(--coral);font-size:14px}
+
+.hero .hr{padding:32px 28px;background:#fdfbf6;display:flex;flex-direction:column;gap:14px}
+.hero .hr .why-h{font-size:10px;letter-spacing:2px;color:var(--coral);font-family:"JetBrains Mono",monospace;font-weight:600}
+.hero .hr .why-t{
+  font-size:14px;line-height:1.7;letter-spacing:.2px;
+  border-left:3px solid var(--coral);padding:6px 0 6px 14px;
+  color:var(--ink);
+  font-style:italic;
+}
+.hero .hr .break{border:none;border-top:1px dashed var(--line);margin:4px 0}
+.hero .hr .why-list{display:flex;flex-direction:column;gap:10px;font-size:12px}
+.hero .hr .why-list .r{display:grid;grid-template-columns:120px 1fr auto;gap:12px;align-items:center}
+.hero .hr .why-list .r .k{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1px;color:var(--muted)}
+.hero .hr .why-list .r .v{color:var(--ink);letter-spacing:.3px}
+.hero .hr .why-list .r .s{font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--coral);font-weight:600}
+.hero .hr .bar-row{display:flex;align-items:center;gap:10px;margin-top:4px}
+.hero .hr .bar-row .bar{flex:1;height:5px;background:var(--line-soft);position:relative}
+.hero .hr .bar-row .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+.hero .hr .bar-row .lbl{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1px;color:var(--muted)}
+.hero .hr .bar-row .sc{font-family:"JetBrains Mono",monospace;font-size:13px;font-weight:700;color:var(--ink)}
+.hero .hr .acts{display:flex;gap:10px;margin-top:6px}
+.hero .hr .acts .a{flex:1;padding:10px 14px;font-size:12px;font-weight:700;letter-spacing:.5px;border:1.5px solid var(--ink-dark);background:var(--ink-dark);color:#fff}
+.hero .hr .acts .a.ghost{background:transparent;color:var(--ink)}
+
+/* section header */
+.s-head{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:20px;
+  margin:36px 0 16px;padding-bottom:10px;border-bottom:1px solid var(--line);
+}
+.s-head h3{margin:0;font-size:22px;font-weight:900;letter-spacing:.5px}
+.s-head .sub{font-size:11px;color:var(--muted);font-family:"JetBrains Mono",monospace;letter-spacing:1.5px}
+.s-head .aside{font-size:12px;color:var(--muted);letter-spacing:.3px}
+.s-head .aside b{color:var(--coral);font-family:"JetBrains Mono",monospace;font-weight:600}
+
+/* feature strip — topic cluster you follow */
+.topics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px}
+.topic{
+  background:var(--paper);border:1px solid var(--line);padding:18px;
+  display:flex;flex-direction:column;gap:8px;
+  transition:border-color .15s, transform .15s;cursor:pointer;
+}
+.topic:hover{border-color:var(--coral);transform:translateY(-1px)}
+.topic .k{font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:1.5px;color:var(--muted)}
+.topic h5{margin:0;font-size:14px;font-weight:900;letter-spacing:.3px}
+.topic .c{display:flex;align-items:baseline;gap:6px;margin-top:6px}
+.topic .c .n{font-size:22px;font-weight:900;color:var(--coral);font-family:"Noto Serif SC",serif;line-height:1}
+.topic .c .u{font-size:11px;color:var(--muted)}
+.topic .t{font-size:12px;color:var(--muted);letter-spacing:.2px;line-height:1.5}
+
+/* recommendation grid */
+.rec-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.rec{
+  background:var(--paper);border:1px solid var(--line);padding:18px 20px;
+  display:flex;flex-direction:column;gap:10px;position:relative;
+  transition:border-color .15s, box-shadow .15s, transform .15s;cursor:pointer;
+}
+.rec:hover{border-color:var(--ink-dark);transform:translateY(-1px);box-shadow:0 6px 0 -2px rgba(26,35,50,.06)}
+.rec .rk{
+  position:absolute;top:14px;right:14px;
+  font-family:"JetBrains Mono",monospace;font-size:11px;color:var(--muted);letter-spacing:1px;
+}
+.rec .head{display:flex;align-items:center;gap:8px;font-size:10px;font-family:"JetBrains Mono",monospace;letter-spacing:1px;color:var(--muted)}
+.rec .head .cat{background:var(--ink-dark);color:#fff;padding:2px 7px}
+.rec h4{margin:0;font-size:15px;font-weight:900;line-height:1.4;letter-spacing:.3px;padding-right:26px}
+.rec .tags{display:flex;gap:4px;flex-wrap:wrap}
+.rec .tags span{font-size:10px;padding:2px 6px;border:1px solid var(--line);background:var(--bg);letter-spacing:.3px}
+.rec .why{
+  font-size:12px;line-height:1.6;color:var(--ink);
+  background:var(--coral-soft);padding:8px 10px;border-left:2px solid var(--coral);
+  letter-spacing:.2px;
+}
+.rec .why b{color:var(--coral)}
+.rec .foot{
+  display:flex;justify-content:space-between;align-items:center;
+  padding-top:8px;margin-top:auto;
+  border-top:1px dashed var(--line);
+  font-size:10px;font-family:"JetBrains Mono",monospace;color:var(--muted);letter-spacing:.8px;
+}
+.rec .foot .heat{display:flex;align-items:center;gap:5px}
+.rec .foot .heat .bar{width:30px;height:3px;background:var(--line-soft);position:relative}
+.rec .foot .heat .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--coral)}
+.rec .foot .heat b{color:var(--coral);font-size:11px}
+.rec .foot .score{color:var(--coral);font-weight:600}
+
+/* horizontal row pattern */
+.rec-row{
+  background:var(--paper);border:1px solid var(--line);
+  display:grid;grid-template-columns:64px 1fr auto;gap:20px;align-items:center;
+  padding:16px 20px;margin-bottom:8px;
+  transition:border-color .15s, background .15s;cursor:pointer;
+}
+.rec-row:hover{border-color:var(--coral);background:#fffdfa}
+.rec-row .n{
+  font-family:"Noto Serif SC",serif;font-size:30px;font-weight:900;
+  color:var(--coral);line-height:1;text-align:center;
+}
+.rec-row .mid .h{display:flex;align-items:center;gap:8px;margin-bottom:6px;font-size:10px;font-family:"JetBrains Mono",monospace;letter-spacing:1px;color:var(--muted)}
+.rec-row .mid .h .cat{background:var(--ink-dark);color:#fff;padding:2px 7px}
+.rec-row .mid h4{margin:0 0 6px;font-size:15px;font-weight:900;letter-spacing:.3px}
+.rec-row .mid .why{font-size:12px;color:var(--muted);line-height:1.5}
+.rec-row .mid .why b{color:var(--coral)}
+.rec-row .rhs{display:flex;flex-direction:column;align-items:flex-end;gap:6px;font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--muted);letter-spacing:1px}
+.rec-row .rhs .sc{font-size:17px;color:var(--ink);font-weight:700;letter-spacing:.3px}
+.rec-row .rhs .sc b{color:var(--coral)}
+
+/* insight card */
+.insight{
+  background:var(--ink-dark);color:#fff;
+  padding:28px 32px;margin:36px 0;
+}
+.insight h4{margin:0 0 14px;font-size:13px;letter-spacing:2px;color:#c9a88a;font-family:"JetBrains Mono",monospace;font-weight:600}
+.insight p{margin:0;font-size:18px;line-height:1.7;letter-spacing:.3px;color:#f5efe3;font-weight:400}
+.insight p b{color:var(--coral)}
+.insight .bar{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;margin-top:24px;padding-top:20px;border-top:1px solid rgba(255,255,255,.12)}
+.insight .bar .it .n{font-size:22px;font-weight:900;color:#fff;line-height:1}
+.insight .bar .it .k{font-size:10px;color:#c9a88a;font-family:"JetBrains Mono",monospace;letter-spacing:1.5px;margin-top:6px}
+
+/* fn / footer */
+.fn{
+  background:var(--paper);border:1px solid var(--line);
+  padding:18px 24px;margin:32px 0 20px;
+  display:flex;justify-content:space-between;align-items:center;gap:20px;
+  font-size:12px;color:var(--muted);letter-spacing:.3px;
+}
+.fn .eq b{color:var(--coral);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.5px}
+.fn .acts{display:flex;gap:10px}
+.fn .acts button{
+  padding:8px 14px;font-size:11px;letter-spacing:.5px;font-weight:700;
+  border:1.5px solid var(--ink-dark);background:transparent;color:var(--ink);
+}
+.fn .acts button.primary{background:var(--ink-dark);color:#fff}
+
+/* toast */
+.toast{
+  position:fixed;left:50%;bottom:32px;transform:translateX(-50%);
+  background:#1a2332;color:#fff;padding:10px 18px;
+  font-size:13px;letter-spacing:.4px;border-radius:2px;z-index:9000;
+  box-shadow:0 8px 24px rgba(0,0,0,.18);
+  font-family:'Noto Serif SC',serif;
+}
+
+@media(max-width:1100px){
+  .topics{grid-template-columns:repeat(2,1fr)}
+  .rec-grid{grid-template-columns:repeat(2,1fr)}
+  .hero{grid-template-columns:1fr}
+  .hero .hl{border-right:none;border-bottom:1px solid var(--line)}
+}
+</style>
+<link rel="stylesheet" href="embed-overrides.css">
+</head>
+<body>
+
+<!-- TOP BAR -->
+<header class="topbar">
+  <div class="tb-brand">
+    <span class="mark">FI</span>
+    <span class="name">FORGE</span>
+  </div>
+  <nav class="tb-seg">
+    <a href="Forge Hi-Fi v2.html">今日</a>
+    <a href="Forge Hi-Fi v2.html">本周</a>
+    <a href="Forge Hi-Fi v2.html">本月</a>
+  </nav>
+  <div class="tb-right">
+    <a href="Forge For You.html" class="foryou-link">
+      <span class="fy-mark">★</span>
+      <span>为你推荐</span>
+      <span class="fy-badge">48</span>
+    </a>
+    <button class="login">登录 / 注册</button>
+  </div>
+</header>
+
+<div class="shell">
+
+  <!-- LEFT NAV -->
+  <aside class="nav">
+    <a class="item" href="Forge Hi-Fi v2.html">信息聚合</a>
+    <a class="item" href="Forge Pipeline.html">信息处理</a>
+    <a class="item" href="Forge Knowledge.html">知识库</a>
+    <a class="item" href="Forge API.html">各类接口</a>
+    <div class="group">Workspace</div>
+    <a class="item on" href="Forge For You.html">为你推荐</a>
+    <a class="item" href="Forge Bookmarks.html">收藏</a>
+    <a class="item" href="Forge Subscriptions.html">订阅源</a>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+
+    <!-- Masthead -->
+    <header class="mast">
+      <div class="left">
+        <h1>为你<span class="amp">·</span>推荐</h1>
+        <div class="sub">基于你的身份 <b>AI 产品经理 · 独立开发者</b>，从今日 <b>403 篇</b>聚合为 <b>48 条</b>个性化信息 · 每日 09:00 更新</div>
+      </div>
+      <div class="right">
+        <div class="num">48</div>
+        <div class="lbl"><b>FOR YOU</b><span>TODAY / 12 篇未读</span></div>
+      </div>
+    </header>
+
+    <!-- Identity strip -->
+    <section class="identity">
+      <div class="role">
+        <div class="av">PM</div>
+        <div class="txt">
+          <h3>AI 产品经理</h3>
+          <div class="m">身份 · 6 标签 · 权重 73%</div>
+        </div>
+      </div>
+      <div class="chips">
+        <span class="chip on">AI Agent <span class="w">w .34</span></span>
+        <span class="chip on">AI 编程 <span class="w">w .28</span></span>
+        <span class="chip on">独立开发 <span class="w">w .21</span></span>
+        <span class="chip on">LLM <span class="w">w .18</span></span>
+        <span class="chip">Anthropic 动态 <span class="w">w .12</span></span>
+        <span class="chip">RAG <span class="w">w .09</span></span>
+      </div>
+      <button class="adj" id="adjBtn">调整兴趣 ⌥</button>
+    </section>
+
+    <!-- Controls -->
+    <div class="ctrl">
+      <div class="seg" id="modeSeg">
+        <button class="on" data-m="all">全部</button>
+        <button data-m="deep">深度长读</button>
+        <button data-m="news">新闻速报</button>
+        <button data-m="paper">论文 · 前沿</button>
+      </div>
+      <div class="sort">
+        <span>排序</span>
+        <button class="s on" data-s="match">匹配度</button>
+        <button class="s" data-s="time">时间</button>
+        <button class="s" data-s="heat">热度</button>
+      </div>
+    </div>
+
+    <!-- HERO RECOMMENDATION -->
+    <article class="hero">
+      <div class="hl">
+        <div class="meta">
+          <span class="cat">开源项目</span>
+          <span>X GARRYTAN · 3h</span>
+          <span>·</span>
+          <span>同主题 7 篇</span>
+        </div>
+        <h2>GStack：基于 Claude Code 和 Codex 的编程智能体与可编程浏览器</h2>
+        <p class="lede">Garry Tan 开源其内部使用的编程智能体栈 GStack，支持 Claude Code 与 Codex 双模型热切换，并首次公开其「可编程浏览器」—— 一个专为 Agent 设计的、可被代码完全控制的头部浏览器运行时。</p>
+        <div class="tags"><span>AI Agent</span><span>AI 编程</span><span>开源模型</span><span>独立开发</span></div>
+        <div class="foot">
+          <span>3 小时前 · 7 篇聚合</span>
+          <span class="heat">Heat <b>7.7</b> / 10</span>
+        </div>
+      </div>
+      <aside class="hr">
+        <div class="why-h">为什么推给你 · WHY THIS</div>
+        <div class="why-t">"这条信息命中你「AI Agent × AI 编程 × 独立开发」三个高权重兴趣，且与你上周收藏的 Replit Agent v3 强相关。"</div>
+        <hr class="break">
+        <div class="why-list">
+          <div class="r"><span class="k">IDENTITY</span><span class="v">AI Agent · AI 编程</span><span class="s">+3.1</span></div>
+          <div class="r"><span class="k">BOOKMARK</span><span class="v">Replit Agent v3 · 同主题</span><span class="s">+1.8</span></div>
+          <div class="r"><span class="k">SOURCE</span><span class="v">X GARRYTAN · 订阅精选</span><span class="s">+1.2</span></div>
+          <div class="r"><span class="k">EVENT IMP</span><span class="v">事件重要度 8 / 10</span><span class="s">+1.6</span></div>
+        </div>
+        <div class="bar-row">
+          <span class="lbl">MATCH</span>
+          <span class="bar"><i style="width:91%"></i></span>
+          <span class="sc">9.1</span>
+        </div>
+        <div class="acts">
+          <button class="a">阅读原文 →</button>
+          <button class="a ghost">＋ 收藏</button>
+        </div>
+      </aside>
+    </article>
+
+    <!-- Topics you follow -->
+    <div class="s-head">
+      <div>
+        <h3>你关注的主题</h3>
+        <span class="sub">TOPICS YOU FOLLOW · 6 ACTIVE</span>
+      </div>
+      <span class="aside">今日相关 <b>+26 条</b></span>
+    </div>
+    <div class="topics">
+      <div class="topic">
+        <div class="k">TOPIC A</div>
+        <h5>Agent 自我验证</h5>
+        <div class="c"><span class="n">14</span><span class="u">新增 / 昨日 22</span></div>
+        <div class="t">Self-Verification · 长任务可靠性 · 14 条剪报</div>
+      </div>
+      <div class="topic">
+        <div class="k">TOPIC B</div>
+        <h5>Anthropic 动态</h5>
+        <div class="c"><span class="n">9</span><span class="u">新增 / 昨日 12</span></div>
+        <div class="t">Claude Design 发布 · Codex 桌面 · Haiku 4.5</div>
+      </div>
+      <div class="topic">
+        <div class="k">TOPIC C</div>
+        <h5>开源 Infra</h5>
+        <div class="c"><span class="n">6</span><span class="u">新增 / 昨日 8</span></div>
+        <div class="t">vLLM · SGLang · 推理优化 · 量化</div>
+      </div>
+      <div class="topic">
+        <div class="k">TOPIC D</div>
+        <h5>LLM 作为 OS</h5>
+        <div class="c"><span class="n">3</span><span class="u">新增 / 昨日 5</span></div>
+        <div class="t">Karpathy 视角 · Agent 操作系统范式</div>
+      </div>
+    </div>
+
+    <!-- Picks -->
+    <div class="s-head">
+      <div>
+        <h3>今日精选 <span style="color:var(--coral);font-weight:900">12</span></h3>
+        <span class="sub">TOP PICKS · 基于你的 6 个主题</span>
+      </div>
+      <span class="aside">匹配度均 <b>≥ 7.5</b></span>
+    </div>
+    <div class="rec-grid">
+      <article class="rec">
+        <div class="rk">02</div>
+        <div class="head"><span class="cat">产品发布</span><span>MEDIA WIRED · 2h</span></div>
+        <h4>Schematik 是"硬件界的 Cursor"——Anthropic 想杀入局</h4>
+        <div class="tags"><span>AI 编程</span><span>AI Agent</span></div>
+        <div class="why">命中 <b>AI 编程</b>，关联主题 <b>B · Anthropic 动态</b>（18 条）。</div>
+        <div class="foot"><span>2h · 5 篇</span><span class="heat"><span class="bar"><i style="width:76%"></i></span><b>7.6</b></span><span class="score">匹配 8.4</span></div>
+      </article>
+
+      <article class="rec">
+        <div class="rk">03</div>
+        <div class="head"><span class="cat">模型发布</span><span>X GARRYTAN · 3h</span></div>
+        <h4>gbrain v0.11 发布：推出 Minions 智能体编排系统</h4>
+        <div class="tags"><span>AI Agent</span><span>独立开发</span></div>
+        <div class="why">命中 <b>独立开发 × AI Agent</b>，作者在你的<b>订阅精选</b>中。</div>
+        <div class="foot"><span>3h · 3 篇</span><span class="heat"><span class="bar"><i style="width:77%"></i></span><b>7.7</b></span><span class="score">匹配 8.2</span></div>
+      </article>
+
+      <article class="rec">
+        <div class="rk">04</div>
+        <div class="head"><span class="cat">论文</span><span>ARXIV · 昨日</span></div>
+        <h4>Self-Verification in Long-Horizon Tasks: A Survey</h4>
+        <div class="tags"><span>AI Agent</span><span>论文</span></div>
+        <div class="why">延续你已收藏的主题 <b>A「Agent 自我验证」</b>（14 条剪报）。</div>
+        <div class="foot"><span>昨日 · 新</span><span class="heat"><span class="bar"><i style="width:64%"></i></span><b>6.4</b></span><span class="score">匹配 8.0</span></div>
+      </article>
+
+      <article class="rec">
+        <div class="rk">05</div>
+        <div class="head"><span class="cat">观点洞察</span><span>X KARPATHY · 昨日</span></div>
+        <h4>Karpathy 长推：LLM 作为操作系统的范式</h4>
+        <div class="tags"><span>LLM</span><span>观点洞察</span></div>
+        <div class="why">精选作者 · 同时关联主题 <b>A · D</b>。</div>
+        <div class="foot"><span>昨日 21:14</span><span class="heat"><span class="bar"><i style="width:79%"></i></span><b>7.9</b></span><span class="score">匹配 7.9</span></div>
+      </article>
+
+      <article class="rec">
+        <div class="rk">06</div>
+        <div class="head"><span class="cat">工具测评</span><span>X HWCHASE17 · 15h</span></div>
+        <h4>基于评估与爬山算法的数据驱动智能体设计</h4>
+        <div class="tags"><span>AI Agent</span><span>AI 工作流</span></div>
+        <div class="why">命中 <b>AI Agent</b>，事件重要度 <b>8.9</b>（今日 Top 1）。</div>
+        <div class="foot"><span>15h · 7 篇</span><span class="heat"><span class="bar"><i style="width:89%"></i></span><b>8.9</b></span><span class="score">匹配 7.8</span></div>
+      </article>
+
+      <article class="rec">
+        <div class="rk">07</div>
+        <div class="head"><span class="cat">开源项目</span><span>INFRA VLLM · 4h</span></div>
+        <h4>vLLM v0.19.1 发布：Gemma 4 支持与推理优化</h4>
+        <div class="tags"><span>AI Infra</span><span>LLM</span></div>
+        <div class="why">主题 <b>C · 开源 Infra</b> · 你收藏过上一版 release notes。</div>
+        <div class="foot"><span>4h · 2 篇</span><span class="heat"><span class="bar"><i style="width:72%"></i></span><b>7.2</b></span><span class="score">匹配 7.6</span></div>
+      </article>
+    </div>
+
+    <!-- Deeper rows: pattern 2 -->
+    <div class="s-head">
+      <div>
+        <h3>延伸阅读</h3>
+        <span class="sub">EXTENDED READING · 次高匹配</span>
+      </div>
+      <span class="aside">匹配度 <b>6.0 – 7.5</b></span>
+    </div>
+
+    <article class="rec-row">
+      <div class="n">08</div>
+      <div class="mid">
+        <div class="h"><span class="cat">融资动态</span><span>TMTPOST · 3h</span></div>
+        <h4>DeepSeek 新一轮融资估值 500 亿美元，老股东争相加码</h4>
+        <div class="why">× 你关注 <b>LLM × 融资</b>，事件级聚合 7 篇原文</div>
+      </div>
+      <div class="rhs">
+        <div class="sc">匹配 <b>7.3</b></div>
+        <div>HEAT 8.2 · 7 SRC</div>
+      </div>
+    </article>
+
+    <article class="rec-row">
+      <div class="n">09</div>
+      <div class="mid">
+        <div class="h"><span class="cat">行业报告</span><span>XINZHIYUAN · 6h</span></div>
+        <h4>万字拆解：AI 五大门派的底牌、命门与终极棋局</h4>
+        <div class="why">× 多主题命中：<b>LLM · AI Infra · AI Agent</b></div>
+      </div>
+      <div class="rhs">
+        <div class="sc">匹配 <b>7.0</b></div>
+        <div>HEAT 8.4 · 长文</div>
+      </div>
+    </article>
+
+    <article class="rec-row">
+      <div class="n">10</div>
+      <div class="mid">
+        <div class="h"><span class="cat">产品发布</span><span>X GARRYTAN · 3h</span></div>
+        <h4>GStack 1.0 正式发布：工作流 + 上下文管理</h4>
+        <div class="why">× 主题 <b>B · Anthropic 动态</b> 衍生；与 #01 同源</div>
+      </div>
+      <div class="rhs">
+        <div class="sc">匹配 <b>6.8</b></div>
+        <div>HEAT 7.0 · 首发</div>
+      </div>
+    </article>
+
+    <article class="rec-row">
+      <div class="n">11</div>
+      <div class="mid">
+        <div class="h"><span class="cat">市场数据</span><span>ETHANMOLLICK · 12h</span></div>
+        <h4>Claude Opus 4.7 在 Artificial Analysis 智能指数中与 GPT-5.4 并列</h4>
+        <div class="why">× 主题 <b>B · Anthropic 动态</b> + 你的基准测试剪报</div>
+      </div>
+      <div class="rhs">
+        <div class="sc">匹配 <b>6.5</b></div>
+        <div>HEAT 8.8 · 热议</div>
+      </div>
+    </article>
+
+    <article class="rec-row">
+      <div class="n">12</div>
+      <div class="mid">
+        <div class="h"><span class="cat">观点洞察</span><span>X GARRYTAN · 21h</span></div>
+        <h4>在创业学校与 Varun Vummadi 分享舞台</h4>
+        <div class="why">× 精选作者 · 身份信号匹配（独立开发）</div>
+      </div>
+      <div class="rhs">
+        <div class="sc">匹配 <b>6.2</b></div>
+        <div>HEAT 6.3 · 软内容</div>
+      </div>
+    </article>
+
+    <!-- Insight -->
+    <section class="insight">
+      <h4>AI 每日洞察 · 为你定制</h4>
+      <p>今日你的推荐集中体现两条暗线：<b>Agent 编排工具链</b>（GStack / gbrain / LangGraph）正在收敛出可复用模式；<b>推理基础设施</b>（vLLM / Infra 财报 / 光模块）的商业化链条持续加固。两条线的交汇点，就是你本周正在思考的「独立开发者如何构建可持续的 Agent 产品」。</p>
+      <div class="bar">
+        <div class="it"><div class="n">48</div><div class="k">TODAY / PICKS</div></div>
+        <div class="it"><div class="n">12</div><div class="k">UNREAD</div></div>
+        <div class="it"><div class="n">6</div><div class="k">TOPICS ACTIVE</div></div>
+        <div class="it"><div class="n">73%</div><div class="k">MATCH AVG</div></div>
+      </div>
+    </section>
+
+    <!-- Formula -->
+    <div class="fn">
+      <div class="eq">推荐评分 = <b>命中兴趣 × 0.4</b> + <b>订阅信任度 × 0.3</b> + <b>事件重要度 × 0.2</b> + <b>时效衰减 × 0.1</b></div>
+      <div class="acts">
+        <button class="primary">加载更多 36 条</button>
+        <button>导出为简报</button>
+      </div>
+    </div>
+
+  </main>
+
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script>
+/* toast */
+const toastEl=document.getElementById('toast');let _tt;
+function toast(m){toastEl.textContent=m;toastEl.hidden=false;clearTimeout(_tt);_tt=setTimeout(()=>toastEl.hidden=true,1600);}
+
+/* mode seg */
+document.querySelectorAll('#modeSeg button').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('#modeSeg button').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    toast('视图：'+b.textContent.trim());
+  });
+});
+/* sort */
+document.querySelectorAll('.sort .s').forEach(b=>{
+  b.addEventListener('click',()=>{
+    document.querySelectorAll('.sort .s').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    toast('按「'+b.textContent.trim()+'」排序');
+  });
+});
+/* chips */
+document.querySelectorAll('.identity .chip').forEach(c=>{
+  c.addEventListener('click',()=>{c.classList.toggle('on');toast('兴趣权重已更新');});
+});
+document.getElementById('adjBtn').addEventListener('click',()=>toast('打开兴趣调整面板（示意）'));
+
+/* cards click */
+document.querySelectorAll('.rec, .rec-row, .topic, .hero .hl, .hero .hr .a').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const t=el.querySelector('h4,h5,h2')?.textContent?.trim()||'详情';
+    toast('打开详情：'+(t.length>22?t.slice(0,22)+'…':t));
+  });
+});
+
+/* footer actions */
+document.querySelectorAll('.fn .acts button').forEach(b=>b.addEventListener('click',()=>toast(b.textContent.trim())));
+</script>
+</body>
+</html>

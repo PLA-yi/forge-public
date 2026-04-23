@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>FORGE · 知识库</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="forge-shared.css">
+<style>
+/* ============ KNOWLEDGE BASE ============ */
+
+/* V1 — Archive / timeline */
+.kb-arch{margin-top:8px}
+.kb-year{display:grid;grid-template-columns:140px 1fr;gap:24px;padding:20px 0;border-bottom:1px solid var(--line-soft)}
+.kb-year .yr{font-family:var(--serif);font-style:italic;font-weight:900;font-size:64px;line-height:.9;color:var(--text-primary);letter-spacing:-1px}
+.kb-year .yr .d{color:var(--accent-coral)}
+.kb-year .yr-meta{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.08em;margin-top:4px;text-transform:uppercase}
+.kb-month{display:grid;grid-template-columns:90px 1fr;gap:18px;padding:16px 0;border-top:1px dotted var(--line-soft)}
+.kb-month:first-child{border-top:0}
+.kb-month .mo{font-family:var(--serif);font-weight:700;font-size:15px;color:var(--text-primary);letter-spacing:.5px}
+.kb-month .mo small{display:block;font-family:var(--mono);font-size:9px;color:var(--text-muted);letter-spacing:.1em;text-transform:uppercase;font-weight:400;margin-top:2px}
+.kb-issues{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.kb-issue{background:var(--bg-surface);border:1px solid var(--line-soft);padding:12px 14px;cursor:pointer;transition:all .18s}
+.kb-issue:hover{border-color:var(--accent-coral);transform:translateY(-2px);box-shadow:0 2px 0 rgba(199,92,58,.22)}
+.kb-issue .ino{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.1em}
+.kb-issue .dt{font-family:var(--mono);font-size:10px;color:var(--text-muted);float:right}
+.kb-issue h5{font-family:var(--serif);font-weight:700;font-size:13px;line-height:1.4;margin:6px 0 8px;color:var(--text-primary)}
+.kb-issue .kb-m{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em;border-top:1px dashed var(--line-soft);padding-top:6px}
+.kb-issue .kb-m b{color:var(--text-primary);font-weight:500}
+
+/* V2 — Search */
+.kb-search-box{position:relative;margin:4px 0 8px}
+.kb-search-box input{width:100%;font-family:var(--serif);font-size:22px;padding:18px 22px 18px 52px;border:1.5px solid var(--line-strong);background:var(--bg-surface);color:var(--text-primary);letter-spacing:.3px}
+.kb-search-box input:focus{outline:0;border-color:var(--accent-coral)}
+.kb-search-box .sicon{position:absolute;left:20px;top:50%;transform:translateY(-50%);color:var(--accent-coral);font-family:var(--mono);font-size:18px}
+.kb-search-box .hint{position:absolute;right:20px;top:50%;transform:translateY(-50%);font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em}
+.kb-filters{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 16px;align-items:center}
+.kb-filters .flb{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin-right:4px}
+
+.kb-results{display:grid;grid-template-columns:1fr 280px;gap:28px}
+.kb-hit{padding:16px 0;border-bottom:1px solid var(--line-soft);cursor:pointer}
+.kb-hit:hover h4{color:var(--accent-coral)}
+.kb-hit .h-head{display:flex;align-items:baseline;gap:10px;font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.04em}
+.kb-hit .h-head .cat{color:var(--accent-coral);text-transform:uppercase;letter-spacing:.12em}
+.kb-hit .h-head .is{color:var(--text-primary);font-weight:500}
+.kb-hit h4{font-family:var(--serif);font-weight:700;font-size:17px;margin:4px 0 6px;line-height:1.45;transition:color .15s}
+.kb-hit .excerpt{font-family:var(--serif);font-size:13px;line-height:1.7;color:var(--text-primary);margin:0 0 6px}
+.kb-hit .excerpt mark{background:rgba(200,152,86,.28);color:inherit;padding:0 2px}
+.kb-hit .h-src{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em}
+.kb-hit .h-src b{color:var(--text-primary);font-weight:500}
+
+.kb-facets{border-left:1px solid var(--line-soft);padding-left:24px}
+.kb-facets h5{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px;font-weight:500}
+.kb-facets + .kb-facets{margin-top:24px}
+.kb-facet-list{display:flex;flex-direction:column;gap:4px}
+.kb-facet{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;cursor:pointer;border-bottom:1px dotted var(--line-soft)}
+.kb-facet:hover{color:var(--accent-coral)}
+.kb-facet .cnt{font-family:var(--mono);font-size:10px;color:var(--text-muted)}
+.kb-facet.on{color:var(--accent-coral);font-weight:600}
+
+/* V3 — Clipbook (my collection) */
+.kb-cb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:8px}
+.kb-cb-card{background:var(--bg-surface);border:1px solid var(--line-soft);padding:18px 20px 16px;position:relative;cursor:pointer;transition:all .18s}
+.kb-cb-card:hover{border-color:var(--accent-coral);transform:translateY(-2px);box-shadow:0 2px 0 rgba(199,92,58,.22)}
+.kb-cb-card::before{content:"";position:absolute;left:-1px;top:10px;width:4px;height:40px;background:var(--accent-coral)}
+.kb-cb-card .cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.14em;text-transform:uppercase}
+.kb-cb-card h5{font-family:var(--serif);font-weight:700;font-size:14px;margin:4px 0 10px;line-height:1.4}
+.kb-cb-card .cb-ts{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em;padding-top:8px;border-top:1px dotted var(--line-soft)}
+.kb-cb-card .cb-ts b{color:var(--text-primary);font-weight:500}
+
+.kb-graph{background:var(--bg-surface);border:1px solid var(--line-strong);margin-top:16px;padding:20px 24px;position:relative;min-height:380px}
+.kb-graph h4{font-family:var(--serif);font-weight:700;font-size:15px;margin:0 0 4px}
+.kb-graph .sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;margin-bottom:14px}
+.kb-graph svg{width:100%;height:320px}
+
+.kb-mixed-col{display:grid;grid-template-columns:1fr 320px;gap:28px;margin-top:8px}
+.kb-mixed-col .left h4{font-family:var(--serif);font-weight:900;font-size:17px;margin:20px 0 10px;padding-bottom:6px;border-bottom:1.5px solid var(--line-strong)}
+.kb-mixed-col .left h4:first-child{margin-top:0}
+.kb-mixed-col .right h5{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.14em;text-transform:uppercase;margin:0 0 10px;font-weight:500}
+
+/* shared mini-list */
+.mini-list .mi{padding:10px 0;border-bottom:1px dotted var(--line-soft);cursor:pointer}
+.mini-list .mi:hover .ttl{color:var(--accent-coral)}
+.mini-list .mi .cat{font-family:var(--mono);font-size:10px;color:var(--accent-coral);letter-spacing:.1em;text-transform:uppercase}
+.mini-list .mi .ttl{font-family:var(--serif);font-weight:700;font-size:13px;margin:2px 0;line-height:1.4;color:var(--text-primary)}
+.mini-list .mi .meta{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.02em}
+</style>
+<link rel="stylesheet" href="embed-overrides.css">
+</head>
+<body>
+
+<div class="page">
+
+  <aside class="nav">
+    <div class="logo">FORGE<span class="dot">.</span></div>
+    <ul>
+      <li><a href="Forge Hi-Fi v2.html">信息聚合</a></li>
+      <li><a href="Forge Pipeline.html">信息处理</a></li>
+      <li class="on"><a href="Forge Knowledge.html">知识库</a></li>
+      <li><a href="Forge API.html">各类接口</a></li>
+    </ul>
+    <div class="sect">Workspace</div>
+    <ul>
+      <li><a href="Forge Bookmarks.html">收藏</a></li>
+      <li><a href="Forge Subscriptions.html">订阅源</a></li>
+    </ul>
+    <div class="foot">FORGE v1.4<br/>2026 · 04 · 18</div>
+  </aside>
+
+  <main class="work">
+    <a class="back" href="Forge Hi-Fi v2.html">← 返回首页</a>
+
+    <header class="mast">
+      <div>
+        <h1>知识库 <span class="sep">·</span> Archive</h1>
+        <div class="lede">过去 287 期 · 14,206 个事件 · 82,441 篇原文归档</div>
+      </div>
+      <div class="meta">
+        ARCHIVE &nbsp;·&nbsp; <b>全文可搜</b><br/>
+        最早 <b>2024 · 07 · 01</b>
+      </div>
+    </header>
+
+    <nav class="variant-bar">
+      <span class="tag">方向</span>
+      <button class="on" data-v="v1"><span class="vnum">01</span>档案馆（时间线）</button>
+      <button data-v="v2"><span class="vnum">02</span>全文搜索</button>
+      <button data-v="v3"><span class="vnum">03</span>剪报本 + 图谱</button>
+    </nav>
+
+    <!-- ============ V1: Archive timeline ============ -->
+    <section class="variant on" id="v1">
+      <div class="variant-intro">
+        <b>V1 · 档案馆 · 按年/月翻旧刊</b>
+        像翻杂志装订本：一年一栏大年号，一月一行，每张小卡是一期 Issue。悬停点开恢复为整期简报。
+      </div>
+
+      <div class="kb-arch">
+
+        <!-- 2026 -->
+        <div class="kb-year">
+          <div>
+            <div class="yr">20<span class="d">.</span>26</div>
+            <div class="yr-meta">107 期 · 5,342 事件</div>
+          </div>
+          <div>
+            <div class="kb-month">
+              <div class="mo">04月<small>April · 17 期</small></div>
+              <div class="kb-issues">
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 287</span><span class="dt">04·17</span>
+                  <h5>Opus 4.7 · vLLM 0.9 · Cursor Composer 2</h5>
+                  <div class="kb-m"><b>47</b> 事件 · <b>12</b> 为你命中</div>
+                </div>
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 286</span><span class="dt">04·16</span>
+                  <h5>Anthropic D 轮 · 欧盟 AI Act 二阶段</h5>
+                  <div class="kb-m"><b>52</b> 事件 · <b>10</b> 为你命中</div>
+                </div>
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 285</span><span class="dt">04·15</span>
+                  <h5>Karpathy 长推 · Gemini 3 Turbo · RAG 新范式</h5>
+                  <div class="kb-m"><b>38</b> 事件 · <b>14</b> 为你命中</div>
+                </div>
+              </div>
+            </div>
+            <div class="kb-month">
+              <div class="mo">03月<small>March · 31 期</small></div>
+              <div class="kb-issues">
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 270</span><span class="dt">03·31</span>
+                  <h5>GPT-5 Pro 内测开放 · Sora 2 长视频</h5>
+                  <div class="kb-m"><b>61</b> 事件 · <b>15</b> 为你命中</div>
+                </div>
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 265</span><span class="dt">03·26</span>
+                  <h5>DeepSeek v4 · 编程评测登顶</h5>
+                  <div class="kb-m"><b>44</b> 事件 · <b>11</b> 为你命中</div>
+                </div>
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 259</span><span class="dt">03·20</span>
+                  <h5>Meta FAIR 裁员 · 开源战略转向</h5>
+                  <div class="kb-m"><b>33</b> 事件 · <b>9</b> 为你命中</div>
+                </div>
+              </div>
+            </div>
+            <div class="kb-month">
+              <div class="mo">02月<small>February · 28 期</small></div>
+              <div class="kb-issues">
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 242</span><span class="dt">02·28</span>
+                  <h5>春节后第一期 · 国产模型冲刺</h5>
+                  <div class="kb-m"><b>58</b> 事件 · <b>12</b> 为你命中</div>
+                </div>
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 230</span><span class="dt">02·16</span>
+                  <h5>Claude 4 Sonnet 发布 · 智能体元年</h5>
+                  <div class="kb-m"><b>71</b> 事件 · <b>18</b> 为你命中</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2025 -->
+        <div class="kb-year">
+          <div>
+            <div class="yr">20<span class="d">.</span>25</div>
+            <div class="yr-meta">363 期 · 17,821 事件</div>
+          </div>
+          <div>
+            <div class="kb-month">
+              <div class="mo">12月<small>December · 31 期</small></div>
+              <div class="kb-issues">
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 180</span><span class="dt">12·31</span>
+                  <h5>2025 年终 · AI 十大事件回顾</h5>
+                  <div class="kb-m"><b>92</b> 事件 · <b>精选</b></div>
+                </div>
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 170</span><span class="dt">12·21</span>
+                  <h5>o3 正式发布 · 推理新基线</h5>
+                  <div class="kb-m"><b>66</b> 事件 · <b>20</b> 为你命中</div>
+                </div>
+              </div>
+            </div>
+            <div class="kb-month">
+              <div class="mo">07月<small>July · 31 期</small></div>
+              <div class="kb-issues">
+                <div class="kb-issue">
+                  <span class="ino">ISSUE 001</span><span class="dt">07·01</span>
+                  <h5>FORGE 创刊号 · 致读者</h5>
+                  <div class="kb-m"><b>12</b> 事件 · <b>精选</b></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============ V2: Search ============ -->
+    <section class="variant" id="v2">
+      <div class="variant-intro">
+        <b>V2 · 全文搜索</b>
+        一个大搜索框 + 左边结果 + 右侧分面（时间 / 源 / 主题 / 身份）。结果片段高亮命中词，显示命中期数和当时重要度。
+      </div>
+
+      <div class="kb-search-box">
+        <span class="sicon">⌕</span>
+        <input value="&quot;长任务自我验证&quot;" />
+        <span class="hint"><span class="kbd">⌘K</span> &nbsp; · &nbsp; 全文搜 82,441 篇原文</span>
+      </div>
+
+      <div class="kb-filters">
+        <span class="flb">时间</span>
+        <span class="chip on">近 30 天</span>
+        <span class="chip">近 90 天</span>
+        <span class="chip">2026</span>
+        <span class="chip">2025</span>
+        <span class="chip">全部</span>
+        <span style="flex:1"></span>
+        <span class="flb">排序</span>
+        <span class="chip on">相关度</span>
+        <span class="chip">最新</span>
+        <span class="chip">重要度</span>
+      </div>
+
+      <div class="kb-results">
+        <div>
+          <div style="font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:.06em;margin-bottom:14px">共 <b style="color:var(--text-primary)">214</b> 条结果 · 来自 <b style="color:var(--text-primary)">42</b> 期 · 耗时 0.14s</div>
+
+          <div class="kb-hit">
+            <div class="h-head">
+              <span class="cat">模型发布</span>
+              <span>·</span>
+              <span>2026·04·17</span>
+              <span>·</span>
+              <span class="is">ISSUE 287</span>
+              <span>·</span>
+              <span>重要度 8.4</span>
+            </div>
+            <h4>Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</h4>
+            <p class="excerpt">Anthropic 在今晨发布 Opus 4.7，首次在 MLE-Bench 上以 <mark>长任务自我验证</mark> 机制通过 71.4% 的基准，长任务窗口延展至 4.2 小时……</p>
+            <div class="h-src">命中于 <b>7</b> 篇原文 · anthropic.com · arxiv.org · news.ycombinator.com · 36kr.com · <b>+3</b></div>
+          </div>
+
+          <div class="kb-hit">
+            <div class="h-head">
+              <span class="cat">观点</span>
+              <span>·</span>
+              <span>2026·04·09</span>
+              <span>·</span>
+              <span class="is">ISSUE 279</span>
+              <span>·</span>
+              <span>重要度 4.1</span>
+            </div>
+            <h4>Karpathy 深度推文：为什么「自我验证」比「自我反思」更重要</h4>
+            <p class="excerpt">他认为单纯的反思机制容易产生幻觉自洽，而 <mark>长任务自我验证</mark> 需要可执行的验证器闭环，这一点在 Opus 系列上体现得特别明显……</p>
+            <div class="h-src">命中于 <b>1</b> 篇原文 · twitter.com/karpathy</div>
+          </div>
+
+          <div class="kb-hit">
+            <div class="h-head">
+              <span class="cat">研究</span>
+              <span>·</span>
+              <span>2026·03·18</span>
+              <span>·</span>
+              <span class="is">ISSUE 257</span>
+              <span>·</span>
+              <span>重要度 6.2</span>
+            </div>
+            <h4>MLE-Bench 第二版发布：加入 <mark>长任务</mark> 赛道</h4>
+            <p class="excerpt">OpenAI 与 MLCommons 联合发布 MLE-Bench v2，新增「可自我验证长任务」赛道，要求模型在 &gt;2 小时的开放任务中保持目标一致……</p>
+            <div class="h-src">命中于 <b>4</b> 篇原文 · openai.com · mlcommons.org · +2</div>
+          </div>
+
+          <div class="kb-hit">
+            <div class="h-head">
+              <span class="cat">工程</span>
+              <span>·</span>
+              <span>2026·02·22</span>
+              <span>·</span>
+              <span class="is">ISSUE 234</span>
+              <span>·</span>
+              <span>重要度 5.0</span>
+            </div>
+            <h4>把 <mark>自我验证</mark> 做成产品：Replit Agent 更新 v3</h4>
+            <p class="excerpt">Replit Agent v3 引入内置测试生成器，让 Agent 每个子任务都要写出并通过 <mark>验证</mark> 脚本……</p>
+            <div class="h-src">命中于 <b>3</b> 篇原文 · replit.com · thenewstack.io · +1</div>
+          </div>
+
+          <div class="kb-hit">
+            <div class="h-head">
+              <span class="cat">论文</span>
+              <span>·</span>
+              <span>2025·12·04</span>
+              <span>·</span>
+              <span class="is">ISSUE 153</span>
+              <span>·</span>
+              <span>重要度 4.6</span>
+            </div>
+            <h4>Self-Verification in Long-Horizon Tasks: A Survey</h4>
+            <p class="excerpt">…综述 2022 至 2025 年 <mark>长任务</mark> 中 <mark>自我验证</mark> 的 47 种机制，并提出统一评估框架……</p>
+            <div class="h-src">命中于 <b>1</b> 篇原文 · arxiv.org/abs/2512.01041</div>
+          </div>
+        </div>
+
+        <!-- facets -->
+        <aside>
+          <div class="kb-facets">
+            <h5>按主题</h5>
+            <div class="kb-facet-list">
+              <div class="kb-facet on"><span>LLM</span><span class="cnt">112</span></div>
+              <div class="kb-facet"><span>AI Agent</span><span class="cnt">68</span></div>
+              <div class="kb-facet"><span>评测</span><span class="cnt">42</span></div>
+              <div class="kb-facet"><span>开源</span><span class="cnt">31</span></div>
+              <div class="kb-facet"><span>推理</span><span class="cnt">24</span></div>
+              <div class="kb-facet"><span>工具</span><span class="cnt">18</span></div>
+            </div>
+          </div>
+          <div class="kb-facets">
+            <h5>按源</h5>
+            <div class="kb-facet-list">
+              <div class="kb-facet"><span>anthropic.com</span><span class="cnt">34</span></div>
+              <div class="kb-facet"><span>arxiv.org</span><span class="cnt">28</span></div>
+              <div class="kb-facet"><span>openai.com</span><span class="cnt">21</span></div>
+              <div class="kb-facet"><span>36kr.com</span><span class="cnt">18</span></div>
+              <div class="kb-facet"><span>HN</span><span class="cnt">16</span></div>
+              <div class="kb-facet"><span>twitter/karpathy</span><span class="cnt">9</span></div>
+            </div>
+          </div>
+          <div class="kb-facets">
+            <h5>按实体</h5>
+            <div class="kb-facet-list">
+              <div class="kb-facet"><span>Anthropic</span><span class="cnt">47</span></div>
+              <div class="kb-facet"><span>Claude</span><span class="cnt">41</span></div>
+              <div class="kb-facet"><span>MLE-Bench</span><span class="cnt">12</span></div>
+              <div class="kb-facet"><span>Karpathy</span><span class="cnt">9</span></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ============ V3: Clipbook + graph ============ -->
+    <section class="variant" id="v3">
+      <div class="variant-intro">
+        <b>V3 · 我的剪报本 + 关联图谱</b>
+        上半部分是「我收藏/读过」的自动主题归档 —— 系统把我 120 次收藏聚成 6 个主题簇。下半部分是实体图谱（事件 ↔ 公司 ↔ 人物）。
+      </div>
+
+      <div class="rule solid">我的剪报 · 120 条 · 自动归档为 6 个主题</div>
+
+      <div class="kb-cb-grid">
+        <div class="kb-cb-card">
+          <div class="cat">主题 A · 14 条</div>
+          <h5>Agent 自我验证 & 长任务 —— 从论文到产品</h5>
+          <div class="cb-ts">最新 <b>04·17</b> · 跨 <b>9</b> 期</div>
+        </div>
+        <div class="kb-cb-card">
+          <div class="cat">主题 B · 22 条</div>
+          <h5>Anthropic 动态 —— 融资 / 模型 / 政策</h5>
+          <div class="cb-ts">最新 <b>04·16</b> · 跨 <b>18</b> 期</div>
+        </div>
+        <div class="kb-cb-card">
+          <div class="cat">主题 C · 31 条</div>
+          <h5>开源推理栈 —— vLLM / SGLang / TensorRT</h5>
+          <div class="cb-ts">最新 <b>04·17</b> · 跨 <b>24</b> 期</div>
+        </div>
+        <div class="kb-cb-card">
+          <div class="cat">主题 D · 18 条</div>
+          <h5>编程类 Agent 产品线 —— Cursor / Windsurf / Replit</h5>
+          <div class="cb-ts">最新 <b>04·17</b> · 跨 <b>12</b> 期</div>
+        </div>
+        <div class="kb-cb-card">
+          <div class="cat">主题 E · 17 条</div>
+          <h5>AI 监管 & AI Act —— 欧盟 / 中美</h5>
+          <div class="cb-ts">最新 <b>04·16</b> · 跨 <b>11</b> 期</div>
+        </div>
+        <div class="kb-cb-card">
+          <div class="cat">主题 F · 18 条</div>
+          <h5>评测与基准 —— MMLU / MLE-Bench / SWE-Bench</h5>
+          <div class="cb-ts">最新 <b>03·18</b> · 跨 <b>15</b> 期</div>
+        </div>
+      </div>
+
+      <div class="kb-graph">
+        <h4>关联图谱 · 主题 A 「自我验证」</h4>
+        <div class="sub">14 条剪报 · 9 个实体 · 17 条边 · 中心节点：Claude / MLE-Bench / Karpathy</div>
+        <svg viewBox="0 0 900 320" preserveAspectRatio="xMidYMid meet">
+          <!-- edges -->
+          <g stroke="#c75c3a" stroke-opacity=".4">
+            <line x1="450" y1="160" x2="180" y2="80"/>
+            <line x1="450" y1="160" x2="720" y2="80"/>
+            <line x1="450" y1="160" x2="180" y2="240"/>
+            <line x1="450" y1="160" x2="720" y2="240"/>
+            <line x1="450" y1="160" x2="300" y2="40"/>
+            <line x1="450" y1="160" x2="600" y2="40"/>
+            <line x1="450" y1="160" x2="300" y2="280"/>
+            <line x1="450" y1="160" x2="600" y2="280"/>
+            <line x1="180" y1="80" x2="300" y2="40"/>
+            <line x1="720" y1="80" x2="600" y2="40"/>
+            <line x1="180" y1="240" x2="300" y2="280"/>
+            <line x1="720" y1="240" x2="600" y2="280"/>
+          </g>
+          <!-- nodes -->
+          <g font-family="Georgia,serif" font-size="13" font-weight="700" text-anchor="middle">
+            <g>
+              <circle cx="450" cy="160" r="42" fill="#c75c3a"/>
+              <text x="450" y="156" fill="#fff">自我验证</text>
+              <text x="450" y="174" fill="#fff" font-size="10" font-family="ui-monospace,monospace" font-weight="400">14 条</text>
+            </g>
+            <g>
+              <circle cx="180" cy="80" r="26" fill="#1a2332"/>
+              <text x="180" y="84" fill="#fff">Claude</text>
+            </g>
+            <g>
+              <circle cx="720" cy="80" r="26" fill="#1a2332"/>
+              <text x="720" y="84" fill="#fff">Anthropic</text>
+            </g>
+            <g>
+              <circle cx="180" cy="240" r="24" fill="#1a2332"/>
+              <text x="180" y="244" fill="#fff">MLE-Bench</text>
+            </g>
+            <g>
+              <circle cx="720" cy="240" r="24" fill="#1a2332"/>
+              <text x="720" y="244" fill="#fff">Karpathy</text>
+            </g>
+            <g font-size="11" fill="#1a2332">
+              <circle cx="300" cy="40" r="16" fill="#fff" stroke="#1a2332" stroke-width="1.5"/>
+              <text x="300" y="44">Opus 4.7</text>
+              <circle cx="600" cy="40" r="16" fill="#fff" stroke="#1a2332" stroke-width="1.5"/>
+              <text x="600" y="44">OpenAI o3</text>
+              <circle cx="300" cy="280" r="16" fill="#fff" stroke="#1a2332" stroke-width="1.5"/>
+              <text x="300" y="284">Replit</text>
+              <circle cx="600" cy="280" r="16" fill="#fff" stroke="#1a2332" stroke-width="1.5"/>
+              <text x="600" y="284">arXiv</text>
+            </g>
+          </g>
+        </svg>
+      </div>
+
+      <div class="kb-mixed-col" style="margin-top:16px">
+        <div class="left">
+          <h4>主题 A · 剪报清单</h4>
+          <div class="mini-list">
+            <div class="mi"><div class="cat">2026·04·17 · ISSUE 287</div><div class="ttl">Claude Opus 4.7 长任务自我验证首次跑通 MLE-Bench</div><div class="meta">收藏于 07:22 · 原文 7 篇</div></div>
+            <div class="mi"><div class="cat">2026·04·09 · ISSUE 279</div><div class="ttl">Karpathy 深度推文：为什么「自我验证」比「自我反思」更重要</div><div class="meta">收藏于 08:14 · 原文 1 篇</div></div>
+            <div class="mi"><div class="cat">2026·03·18 · ISSUE 257</div><div class="ttl">MLE-Bench v2 发布：加入长任务赛道</div><div class="meta">收藏于 09:02 · 原文 4 篇</div></div>
+            <div class="mi"><div class="cat">2025·12·04 · ISSUE 153</div><div class="ttl">Self-Verification in Long-Horizon Tasks: A Survey</div><div class="meta">收藏于 20:18 · 原文 1 篇</div></div>
+            <div class="mi"><div class="cat">2025·10·22 · ISSUE 111</div><div class="ttl">o3 推理轨迹对齐的早期尝试</div><div class="meta">收藏于 14:40 · 原文 3 篇</div></div>
+          </div>
+        </div>
+        <div class="right">
+          <h5>实体高频共现</h5>
+          <div class="mini-list">
+            <div class="mi"><div class="ttl" style="font-size:12px">Claude × MLE-Bench</div><div class="meta">共现 9 次</div></div>
+            <div class="mi"><div class="ttl" style="font-size:12px">Anthropic × Opus 4.7</div><div class="meta">共现 7 次</div></div>
+            <div class="mi"><div class="ttl" style="font-size:12px">Karpathy × 长任务</div><div class="meta">共现 5 次</div></div>
+            <div class="mi"><div class="ttl" style="font-size:12px">Replit × Agent</div><div class="meta">共现 4 次</div></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.variant-bar button').forEach(b=>{
+  b.addEventListener('click', ()=>{
+    document.querySelectorAll('.variant-bar button').forEach(x=>x.classList.remove('on'));
+    document.querySelectorAll('.variant').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on');
+    document.getElementById(b.dataset.v).classList.add('on');
+    try{localStorage.setItem('forge_kb_v', b.dataset.v)}catch(e){}
+  });
+});
+try{const v=localStorage.getItem('forge_kb_v');if(v){const btn=document.querySelector(`.variant-bar button[data-v="${v}"]`);if(btn)btn.click()}}catch(e){}
+
+document.querySelectorAll('.kb-facet').forEach(f=>{
+  f.addEventListener('click', ()=> f.classList.toggle('on'));
+});
+</script>
+</body>
+</html>
