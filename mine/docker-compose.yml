@@ -49,8 +49,8 @@ services:
       - ./docker-compose.yml:/app/docker-compose.yml:ro
       - /var/run/docker.sock:/var/run/docker.sock
       - ./data:/app/data
-    ports:
-      - "8000:8000"
+    # mine-api 不暴露 host 端口：外部经 mine-nginx (:8000/:8080)，内部走 docker network
+    # 这避免和 studio-api :8001 冲突
     env_file: .env
     environment:
       TZ: Asia/Shanghai
@@ -220,12 +220,24 @@ services:
   nginx:
     restart: unless-stopped
     image: nginx:alpine
-    # Mine nginx 让出 :80 给 studio (主站 forgestudio.cn)
-    # Mine 管理后台从此走 http://47.77.183.24:8080 或 mine.forgestudio.cn 走 studio-nginx 转发
+    # Mine nginx 让出 :80 给 studio 主站
+    # Mine 管理后台通过 :8000（兼容旧 URL）或 :8080 访问
+    # nginx 自动注入 X-API-Key，外部无需感知鉴权
     ports:
+      - "8000:80"
       - "8080:80"
     volumes:
-      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf.tpl:ro
+    environment:
+      MINE_API_KEY: ${MINE_API_KEY:-}
+    # 启动时用 sed 把 __MINE_API_KEY__ 占位符替换为真实 key
+    # 这样 nginx.conf 可以安全进 git，真实 key 仅在运行时注入
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        sed "s|__MINE_API_KEY__|$${MINE_API_KEY}|g" /etc/nginx/conf.d/default.conf.tpl > /etc/nginx/conf.d/default.conf
+        exec nginx -g 'daemon off;'
     depends_on:
       - mine-api
 

@@ -132,22 +132,58 @@ async def add_account(body: AccountIn):
         password = body.password
         email = body.email
         email_password = body.email_password
+    username = body.username.strip()
+    # 预检：账号是否已存在
+    existed_before = False
     try:
+        info_before = await api.pool.accounts_info()
+        existed_before = any(a.get("username") == username for a in info_before)
+    except Exception:
+        pass
+
+    try:
+        # 如果已存在且传了新 cookies，先删再加（更新 cookies）
+        if existed_before and normalized_cookies:
+            try:
+                await api.pool.delete_accounts(username)
+            except Exception:
+                pass
+
         await api.pool.add_account(
-            body.username.strip(),
+            username,
             password,
             email.strip(),
             email_password,
             cookies=normalized_cookies or body.cookies,
         )
-        # Re-query to check if account is active (cookies mode sets active=True)
-        info = await api.pool.accounts_info()
-        this_one = next((a for a in info if a.get("username") == body.username.strip()), None)
+
+        # 复查：真实结果
+        info_after = await api.pool.accounts_info()
+        this_one = next((a for a in info_after if a.get("username") == username), None)
+
+        if not this_one:
+            # 不在 pool 里：twscrape 可能拒绝（无效 cookies / 参数错）
+            return {
+                "status": "failed",
+                "username": username,
+                "message": "账号未成功入池（可能 cookies 无效或其他问题）",
+            }
+
+        if existed_before and not normalized_cookies:
+            # 之前已有，且没传新 cookies → twscrape 跳过添加
+            return {
+                "status": "skipped",
+                "username": username,
+                "message": "账号已存在 · 未修改 · 要更新请重新粘贴 cookies",
+                "active": this_one.get("active", False),
+                "logged_in": this_one.get("logged_in", False),
+            }
+
         return {
-            "status": "added",
-            "username": body.username.strip(),
-            "active": this_one.get("active") if this_one else False,
-            "logged_in": this_one.get("logged_in") if this_one else False,
+            "status": "updated" if existed_before else "added",
+            "username": username,
+            "active": this_one.get("active", False),
+            "logged_in": this_one.get("logged_in", False),
             "mode": "cookies" if body.cookies else "login",
         }
     except Exception as e:

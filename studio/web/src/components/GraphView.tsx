@@ -48,7 +48,7 @@ interface GraphPayload {
 }
 
 // P1-5: 抽出 link endpoint 工具，不再重复 typeof === 'object' 判断
-function linkEnds(l: SimLink): [string, string] {
+function linkEnds(l: any): [string, string] {
   const s = typeof l.source === 'object' ? l.source.id : l.source;
   const t = typeof l.target === 'object' ? l.target.id : l.target;
   return [s, t];
@@ -249,7 +249,7 @@ export default function GraphView() {
   const focusOnNode = useCallback((id: string) => {
     const fg = fgRef.current;
     if (!fg) return;
-    const node = graph.nodes.find((n: SimNode) => n.id === id);
+    const node = graph.nodes.find((n: any) => n.id === id);
     if (!node || !Number.isFinite(node.x) || !Number.isFinite(node.y)) {
       setSelectedId(id);
       return;
@@ -265,7 +265,7 @@ export default function GraphView() {
     const fg = fgRef.current;
     if (!fg) return;
     try {
-      fg.zoomToFit(700, 80, (n: SimNode) => n.cluster_id === cid);
+      fg.zoomToFit(700, 80, (n: any) => n.cluster_id === cid);
     } catch {}
     setSelectedId(null);
   }, []);
@@ -291,7 +291,7 @@ export default function GraphView() {
     [focusId, graph]
   );
   const focusEdges = focusId
-    ? graph.links.filter((l: SimLink) => {
+    ? graph.links.filter((l: any) => {
         const [s, t] = linkEnds(l);
         return s === focusId || t === focusId;
       })
@@ -457,7 +457,7 @@ export default function GraphView() {
               d3VelocityDecay={0.4}
               warmupTicks={30}
               cooldownTicks={180}
-              linkColor={(l: SimLink) => {
+              linkColor={(l: any) => {
                 const k = l.kind || '相关';
                 const base = RELATION_COLORS[k] || RELATION_COLORS['相关'];
                 const [s, t] = linkEnds(l);
@@ -466,7 +466,7 @@ export default function GraphView() {
                 }
                 return base.startsWith('rgba') ? base : base + 'aa';
               }}
-              linkWidth={(l: SimLink) => {
+              linkWidth={(l: any) => {
                 const base = 0.6 + (l.weight || 0.6) * 1.4;
                 const [s, t] = linkEnds(l);
                 return focusId && (s === focusId || t === focusId) ? base + 1.6 : base;
@@ -529,7 +529,7 @@ export default function GraphView() {
                 ctx.fillText(kind, 0, 0);
                 ctx.restore();
               }}
-              onNodeHover={(n: SimNode | null) => throttledSetHover(n ? n.id : null)}
+              onNodeHover={(n: any) => throttledSetHover(n ? n.id : null)}
               onNodeClick={(n: any) => setSelectedId(n?.id || null)}
               onBackgroundClick={() => setSelectedId(null)}
               nodeCanvasObject={(node: any, ctx: CanvasRenderingContext2D, scale: number) => {
@@ -692,7 +692,7 @@ export default function GraphView() {
                 <div>
                   <div style={{ fontFamily: 'var(--font-jb)', fontSize: 9, color: 'var(--muted)', letterSpacing: '.12em', marginBottom: 6 }}>TAGS</div>
                   <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap' }}>
-                    {focusNode.tags.map(t => (
+                    {focusNode.tags.map((t: string) => (
                       <span key={t} style={{
                         padding: '3px 8px', background: 'var(--coral-wash)',
                         color: 'var(--coral)', fontFamily: 'var(--font-jb)', fontSize: 10,

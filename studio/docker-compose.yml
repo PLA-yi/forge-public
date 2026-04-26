@@ -95,7 +95,10 @@ services:
     build:
       context: ./web
       args:
-        NEXT_PUBLIC_API_URL: http://47.77.183.24:3010/api/v1
+        # 相对路径：浏览器访问前端时 fetch 走同源，不触发 CORS
+        # 具体走到哪个后端由 studio-nginx 反代
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-/api/v1}
+        NEXT_PUBLIC_MINE_API_URL: ${NEXT_PUBLIC_MINE_API_URL:-/mine/v1}
     depends_on:
       - studio-api
 

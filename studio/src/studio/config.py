@@ -50,7 +50,8 @@ class Settings(BaseSettings):
     debug: bool = False
 
     # CORS 白名单（逗号分隔，env: CORS_ORIGINS=https://forgestudio.cn,...）
-    cors_origins: str = "http://localhost:3000,http://localhost:3020,http://localhost:3010,https://forgestudio.cn,https://www.forgestudio.cn"
+    # 必须覆盖生产域名的 http + https 两种协议（未上 SSL 时 http 是主访问方式）
+    cors_origins: str = "http://localhost:3000,http://localhost:3020,http://localhost:3010,http://forgestudio.cn,http://www.forgestudio.cn,https://forgestudio.cn,https://www.forgestudio.cn,http://47.77.183.24,http://47.77.183.24:3010"
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
 

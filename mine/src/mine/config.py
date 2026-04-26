@@ -49,8 +49,8 @@ class Settings(BaseSettings):
     # 对外 API Key（X-API-Key 头鉴权）。空值表示允许匿名（仅开发期）
     mine_api_key: str = ""
 
-    # CORS 白名单
-    cors_origins: str = "http://localhost:3000,http://localhost:3020,http://localhost:8080,https://forgestudio.cn,https://www.forgestudio.cn,https://mine.forgestudio.cn"
+    # CORS 白名单（必须覆盖 http + https）
+    cors_origins: str = "http://localhost:3000,http://localhost:3020,http://localhost:8080,http://forgestudio.cn,http://www.forgestudio.cn,http://mine.forgestudio.cn,https://forgestudio.cn,https://www.forgestudio.cn,https://mine.forgestudio.cn,http://47.77.183.24,http://47.77.183.24:8080,http://47.77.183.24:8000"
 
     # Celery
     celery_broker_url: str = "redis://redis:6379/1"
